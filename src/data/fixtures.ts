@@ -13,23 +13,11 @@ export function createFixture(): Snapshot {
     "Camila",
     "Tomás",
   ];
-  const avatars = [
-    "12a39",
-    "00a65",
-    "3382d",
-    "aa96d",
-    "0c8cd",
-    "77cf5",
-    "3dac3",
-    "0cac6",
-    "0b5a0",
-    "21b5e",
-  ];
   const users = names.map((name, i) => ({
     id: i ? "user-" + i : "you",
     name,
     initials: name.slice(0, 2).toUpperCase(),
-    avatarUrl: `./figma/${avatars[i]}.png`,
+    avatarUrl: undefined,
   }));
   const cards = Array.from({ length: 30 }, (_, i) => ({
     id: `moment-${i + 1}`,
@@ -40,17 +28,9 @@ export function createFixture(): Snapshot {
       `Carta por descubrir ${i + 1}`,
     category: i < 18 ? "Común" : i < 26 ? "Rara" : "Especial",
     availableInPacks: i < 3,
-    realisticImageUrl:
-      i === 0
-        ? "./figma/6b38c.png"
-        : i === 1
-          ? "./cards/optimized/rodrigo.jpg"
-          : undefined,
+    realisticImageUrl: undefined,
     realisticImagePosition: "left" as const,
-    imageUrl:
-      i < 3
-        ? `./cards/optimized/${["lucia", "rodrigo", "alfarero"][i]}.jpg`
-        : "",
+    imageUrl: "",
   }));
   return {
     user: users[0],

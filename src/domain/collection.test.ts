@@ -101,9 +101,11 @@ describe("colección familiar", () => {
 });
 
 describe("identidad de las cartas disponibles", () => {
-  it("no asigna una misma ilustración a varias cartas obtenibles", () => {
+  it("conserva identidades distintas aunque las ilustraciones estén pendientes", () => {
     const cards = createFixture().cards.filter((c) => c.availableInPacks);
-    expect(new Set(cards.map((c) => c.imageUrl)).size).toBe(cards.length);
+    expect(cards.length).toBeGreaterThan(0);
+    expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
+    expect(cards.every((c) => !c.imageUrl && !c.realisticImageUrl)).toBe(true);
   });
   it("tres copias ocupan un solo espacio y suman una única al ranking", () => {
     const r = openPack(createFixture(), "pack-1", () => 0).snapshot;

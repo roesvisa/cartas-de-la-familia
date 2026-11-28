@@ -7,7 +7,7 @@ import {resolveImageUrl} from '../data/imageUrls';
 it('resolves exact storage IDs and preserves legacy URLs',()=>{
  expect(resolveImageUrl('cards/illustrated/moment-4.webp')).toBe('https://bkkyustjpclrssqrkrck.supabase.co/storage/v1/object/public/cards/illustrated/moment-4.webp');
  expect(resolveImageUrl('avatars/users/user-id.webp')).toContain('/avatars/users/user-id.webp');
- expect(resolveImageUrl('./cards/optimized/lucia.jpg')).toBe('./cards/optimized/lucia.jpg');
+ expect(resolveImageUrl('./legacy-example.jpg')).toBe('./legacy-example.jpg');
  expect(resolveImageUrl(null)).toBeUndefined();expect(resolveImageUrl('javascript:alert(1)')).toBeUndefined();
 });
 it('renders no image request when absent, handles failures and retries a new resource',()=>{

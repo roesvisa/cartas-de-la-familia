@@ -15,7 +15,7 @@ beforeEach(()=>{
  vi.spyOn(host.querySelector('button')!,'getBoundingClientRect').mockReturnValue({width:300} as DOMRect);
 });
 afterEach(()=>{act(()=>root.unmount());host.remove();vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();});
-function render(category:string,missing=false){act(()=>root.render(<PhysicalCard card={{...createFixture().cards[0],category,realisticImageUrl:missing?undefined:createFixture().cards[0].realisticImageUrl}}/>));}
+function render(category:string,missing=false){act(()=>root.render(<PhysicalCard card={{...createFixture().cards[0],imageUrl:"/test-illustration.png",category,realisticImageUrl:missing?undefined:"/test-photo.png"}}/>));}
 function pointer(type:string,x=0,y=0){const e=new MouseEvent(type,{bubbles:true,clientX:x,clientY:y,button:0});Object.defineProperties(e,{isPrimary:{value:true},pointerId:{value:1},pointerType:{value:'touch'}});act(()=>host.querySelector('button')!.dispatchEvent(e));act(()=>vi.advanceTimersByTime(16));}
 const button=()=>host.querySelector('button')!;
 it.each(['Común','Rara','Especial'])('tilts %s and keeps effects on illustrated face only',category=>{
