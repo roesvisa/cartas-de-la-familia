@@ -31,6 +31,12 @@ export function ProfileMenu({ user, triggerClassName, auth, onSignOut }: {
   }, [passwordOpen]);
   const id = useId();
   const initials = user.initials || user.name.split(/\s+/).map(n => n[0]).slice(0, 2).join('').toUpperCase();
+  const avatarUrl = resolveImageUrl(user.avatarUrl);
+  function renderAvatar(initialsClassName?: string) {
+    return avatarUrl && failedAvatar !== avatarUrl
+      ? <img className={s.profilePhoto} src={avatarUrl} alt="" onError={() => setFailedAvatar(avatarUrl)} />
+      : <span className={initialsClassName} aria-hidden="true">{initials}</span>;
+  }
   function close(restore = false) { setOpen(false); if (restore) trigger.current?.focus({ preventScroll: true }); }
   useLayoutEffect(() => {
     if (!open) return;
@@ -63,14 +69,12 @@ export function ProfileMenu({ user, triggerClassName, auth, onSignOut }: {
       aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
       onClick={() => { setError(''); setOpen(!open); }}
       onKeyDown={e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); } }}>
-      {user.avatarUrl && failedAvatar !== user.avatarUrl
-        ? <img className={s.profilePhoto} src={resolveImageUrl(user.avatarUrl)} alt="" onError={() => setFailedAvatar(user.avatarUrl)} />
-        : <span className={s.initials} aria-hidden="true">{initials}</span>}
+      {renderAvatar(s.initials)}
     </button>
     {open && createPortal(<div ref={menu} className={s.panel} style={position} onBlur={e => {
       if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget !== trigger.current) setOpen(false);
     }}>
-      <div className={s.identity}><span className={s.avatar} aria-hidden="true">{initials}</span><strong>{user.name}</strong></div>
+      <div className={s.identity}><span className={s.avatar} aria-hidden="true">{renderAvatar()}</span><strong>{user.name}</strong></div>
       <div id={id} role="menu" aria-label="Opciones de perfil" onKeyDown={e => {
         const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
         const index = items.indexOf(document.activeElement as HTMLButtonElement);

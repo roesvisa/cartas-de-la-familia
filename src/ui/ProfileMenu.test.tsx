@@ -85,3 +85,31 @@ it('requires current password before submitting',async()=>{
  expect(auth.changePassword).not.toHaveBeenCalled();
  expect(document.querySelector('[role="alert"]')?.textContent).toContain('contraseña actual');
 });
+
+function renderAvatarUser(avatarUrl?: string) {
+ act(()=>root.render(<ProfileMenu user={{id:'one',name:'Nombre de prueba',initials:'NP',avatarUrl}} triggerClassName="avatar" auth={auth} onSignOut={logout}/>));
+}
+it('shows the same photograph in the trigger and menu and retains it on reopening',async()=>{
+ renderAvatarUser('https://example.com/avatar.webp');
+ await click(host.querySelector('button')!);
+ expect(Array.from(document.querySelectorAll('img')).map(img=>img.getAttribute('src'))).toEqual(['https://example.com/avatar.webp','https://example.com/avatar.webp']);
+ await click(host.querySelector('button')!);
+ await click(host.querySelector('button')!);
+ expect(document.querySelectorAll('img')).toHaveLength(2);
+});
+it('shows initials in both places without a photograph',async()=>{
+ renderAvatarUser();await click(host.querySelector('button')!);
+ expect(document.querySelector('img')).toBeNull();
+ expect(host.querySelector('button')!.textContent).toBe('NP');
+ expect(document.querySelector('strong')!.previousElementSibling!.textContent).toBe('NP');
+});
+it.each([0,1])('shares image failure from avatar %s and retries when its URL changes',async(index)=>{
+ renderAvatarUser('https://example.com/broken.webp');await click(host.querySelector('button')!);
+ await act(async()=>document.querySelectorAll('img')[index].dispatchEvent(new Event('error')));
+ expect(document.querySelector('img')).toBeNull();
+ expect(host.querySelector('button')!.textContent).toBe('NP');
+ expect(document.querySelector('strong')!.previousElementSibling!.textContent).toBe('NP');
+ renderAvatarUser('https://example.com/replacement.webp');
+ expect(document.querySelectorAll('img')).toHaveLength(2);
+ expect(Array.from(document.querySelectorAll('img')).every(img=>img.src==='https://example.com/replacement.webp')).toBe(true);
+});
