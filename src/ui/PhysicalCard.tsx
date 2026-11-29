@@ -15,7 +15,7 @@ export function PhysicalCard({card, compact=false, quantity=1, onOpen}: {card:Ca
     onClick={e=>{if (!motion.moved.current || e.detail===0) onOpen?.();}}
     onContextMenu={e=>e.preventDefault()} onDragStart={e=>e.preventDefault()}>
     <span className={s.tilt}><span className={s.flip}>
-      <span className={`${s.face} ${s.illustrated}`} data-rarity={visualRarity(card.category)} aria-hidden={motion.rear}>
+      <span className={`${s.face} ${s.illustrated} ${s.rarityFrame}`} data-rarity={visualRarity(card.category)} aria-hidden={motion.rear}>
         <ResourceImage src={card.imageUrl} alt={`${card.title}, dibujo`} draggable={false}/>
         <RarityEffects category={card.category}/>
         {compact && quantity>1 && <small className={s.copies}>x{quantity}</small>}

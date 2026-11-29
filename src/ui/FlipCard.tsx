@@ -2,6 +2,8 @@ import { ResourceImage } from './ResourceImage';
 import { useEffect, useRef, useState } from "react";
 import type { Card } from "../domain/models";
 import { tearProgress } from "../application/swipe";
+import { visualRarity } from './cardVisualConfig';
+import cardStyle from './PhysicalCard.module.css';
 import { RarityEffects } from './RarityEffects';
 import s from "./FlipCard.module.css";
 
@@ -70,7 +72,7 @@ export function FlipCard({ card, index, revealed, onReveal }: {
       }}>
       <span className={s.rotor} data-dragging={dragging} style={{transform: `rotateY(${revealed ? 180 : angle}deg)`}}>
         <span className={s.back} aria-hidden="true"><img src="./cards/optimized/family-card-back.png" alt="" draggable={false} /></span>
-        <span className={s.front} aria-hidden="true"><ResourceImage src={card.imageUrl} alt="" draggable={false} /><RarityEffects category={card.category}/></span>
+        <span className={`${s.front} ${cardStyle.rarityFrame}`} data-rarity={visualRarity(card.category)} aria-hidden="true"><ResourceImage src={card.imageUrl} alt="" draggable={false} /><RarityEffects category={card.category}/></span>
       </span>
     </button>
   );

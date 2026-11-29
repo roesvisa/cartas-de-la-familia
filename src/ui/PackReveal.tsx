@@ -4,6 +4,7 @@ import type { RevealedCard } from "../domain/models";
 import { Button, Title } from "./Components";
 import { FlipCard } from "./FlipCard";
 import finish from './PhysicalCard.module.css';
+import { visualRarity } from './cardVisualConfig';
 import { RarityEffects } from './RarityEffects';
 import s from "./App.module.css";
 export function PackReveal({
@@ -62,11 +63,12 @@ export function PackReveal({
         {large !== null && (
           <button
             autoFocus
-            className={s.largeCard}
+            className={`${s.largeCard} ${finish.rarityFrame}`}
+            data-rarity={visualRarity(cards[large].card.category)}
             onClick={() => setLarge(null)}
             aria-label="Cerrar carta y continuar"
           >
-            <span className={finish.packArtwork}><ResourceImage
+            <span className={`${finish.packArtwork} ${finish.rarityFrame}`} data-rarity={visualRarity(cards[large].card.category)}><ResourceImage
               src={cards[large].card.imageUrl}
               alt={cards[large].card.title}
             />
