@@ -1,7 +1,7 @@
 begin;
 insert into auth.users(id,email) values('00000000-0000-4000-8000-000000000021','daily-test@example.invalid');
 insert into public.collections values('daily-test','Daily test','','2026');
-insert into public.cards(id,collection_id,number,title,category,image_url,available_in_packs) values('daily-one','daily-test',1,'One','Común','',true);
+insert into public.cards(id,collection_id,number,title,category,image_url,available_in_packs) values('daily-one','daily-test',1,'One','Común','',true),('daily-two','daily-test',2,'Two','Común','',true);
 select private.enroll_user('00000000-0000-4000-8000-000000000021','daily-test','Daily test');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000021',true);
 do $$
