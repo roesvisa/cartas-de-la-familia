@@ -188,20 +188,6 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
             <Back onClick={() => setDetail(null)} />
             <h1>{detail.title}</h1>
             <CardDiscovery key={detail.id} card={detail} />
-            <div className={s.detailInfo}>
-              <p>
-                Una integrante de la colección familiar.
-                <br />
-                Carta de ejemplo para el MVP.
-              </p>
-              <div>
-                <span>{detail.category}</span>
-                <span>
-                  {quantity(detail)} copia{quantity(detail) === 1 ? "" : "s"}
-                </span>
-                <b>N° {String(detail.number).padStart(2, "0")}</b>
-              </div>
-            </div>
           </section>
         ) : (
           <>

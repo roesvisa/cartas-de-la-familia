@@ -714,36 +714,6 @@
   padding: 5px;
   background: #3d2157;
 }
-.detailInfo {
-  background: #fff3e9;
-  color: var(--color-ink);
-  border-radius: 16px;
-  margin-top: 25px;
-  padding: 20px;
-  text-align: left;
-  min-height: 202px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.detailInfo p {
-  line-height: 1.7;
-}
-.detailInfo > div {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: 12px;
-}
-.detailInfo span {
-  background: #e8d5f5;
-  border-radius: 20px;
-  padding: 6px 12px;
-  font-weight: 600;
-}
-.detailInfo b {
-  margin-left: auto;
-}
 .noResults {
   font-size: 13px;
   color: var(--color-muted);
@@ -956,15 +926,6 @@
   max-width: 100%;
   aspect-ratio: 3/4;
   object-fit: cover;
-}
-.detailInfo {
-  margin-top: 16px;
-  min-height: 145px;
-  gap: 24px;
-  padding: 16px;
-}
-.detailInfo > div {
-  flex-wrap: wrap;
 }
 .largeOverlay[open] {
   inset: 0;
