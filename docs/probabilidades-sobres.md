@@ -16,11 +16,19 @@ Se mantiene el bloqueo `FOR UPDATE` de la membresía (usuario+colección), antes
 
 Toda apertura es una transacción PostgreSQL: cualquier fallo revierte consumo, premios, contador y cambios de reposición hechos por esa solicitud. Los auxiliares están en `private`, sin EXECUTE para PUBLIC/anon/authenticated; no se añade una tabla accesible ni permisos de escritura. Producción utiliza `extensions.gen_random_bytes`, no una semilla controlada por el navegador.
 
-## Catálogo revisado el 29/11/2026 — propuesta NO aplicada
+## Catálogo vigente (30/11/2026)
 
-Distribución real: **17 Comunes / 8 Raras / 5 Especiales**. Habilitadas: `moment-1` a `moment-9`; ocho Comunes y `moment-7` Especial. No hay Raras habilitadas. Por eso actualmente las extracciones normales parten de 70/75 y 5/75 (antes de restricciones).
+Distribución aplicada en Supabase: **16 Comunes / 10 Raras / 4 Especiales** (30 cartas).
 
-Propuesta mínima para 17/9/4, pendiente de aprobación: **`moment-30`: Especial → Rara**, manteniendo `available_in_packs=false`. No se cambian las otras 29 categorías, ni títulos, IDs, imágenes o disponibilidad. La migración NO aplica esta propuesta.
+- Común: `moment-1` a `moment-16`.
+- Rara: `moment-17` a `moment-26`.
+- Especial: `moment-27` a `moment-30`.
+
+Cambios aplicados con autorización: `moment-3` y `moment-7` tenían la rareza `común` (minúscula), que el sorteo rechazaba con "Rareza no configurada"; quedaron como `Común`. `moment-17` y `moment-18` pasaron de Común a Rara para llegar a 16/10/4. El orden definitivo de las cartas aún no está decidido y puede reasignarse.
+
+Habilitadas en sobres: `moment-1` a `moment-9`, todas Comunes. Mientras solo haya Comunes habilitadas, cada extracción normal es Común (los pesos se redistribuyen).
+
+La propuesta anterior (`moment-30`: Especial → Rara) quedó descartada.
 
 ## Pruebas sin consumir sobres reales
 
@@ -40,7 +48,20 @@ La demostración antigua del frontend no es un simulador de estas probabilidades
 
 ## Simulación reproducible
 
-`pack_simulation.sql` ejecuta el mismo motor SQL, con un PRNG con semilla 0.20261129 SOLO en la base local. Catálogo 17/9/4 y 1.000 inventarios independientes. Incluye 60.000 extracciones base, normalización de rarezas vacías y garantía entre faltantes. Los resultados se guardan en `docs/pack-simulation-results.json`. La secuencia puede variar entre versiones de PostgreSQL, por lo que las pruebas usan tolerancias estadísticas, no valores idénticos por plataforma.
+`pack_simulation.sql` ejecuta el mismo motor SQL, con un PRNG con semilla 0.20261129 SOLO en la base local. Catálogo 16/10/4 y 1.000 inventarios independientes. Incluye 60.000 extracciones base, normalización de rarezas vacías y garantía entre faltantes. Los resultados se guardan en `docs/pack-simulation-results.json`. La secuencia puede variar entre versiones de PostgreSQL, por lo que las pruebas usan tolerancias estadísticas, no valores idénticos por plataforma.
+
+Resultados (16/10/4, 30.232 sobres, todo el catálogo habilitado):
+
+| | Común | Rara | Especial |
+|---|---|---|---|
+| Sorteo normal observado | 70,042 % | 24,918 % | 5,040 % |
+| Efectivo incluyendo garantías | 68,021 % | 25,613 % | 6,366 % |
+
+- Promedio para 10 distintas: 4,46 sobres (mediana 4).
+- Promedio para 20 distintas: 11,82 sobres (mediana 12).
+- Promedio para 30 distintas: 30,23 sobres (mediana 30; p90 35).
+- Máximo sin progreso mientras faltan elegibles: 2 sobres.
+- Sobres completamente repetidos: 37,4 %; sobres con garantía activada: 14,6 %.
 
 La frecuencia base y la frecuencia efectiva son distintas: al final, la garantía puede aumentar el porcentaje efectivo de Especiales. La simulación no garantiza duraciones personales ni modifica producción.
 

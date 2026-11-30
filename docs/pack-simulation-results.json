@@ -1,28 +1,28 @@
 {
   "seed": 0.20261129,
-  "packs": 29645,
+  "packs": 30232,
   "users": 1000,
-  "catalog": "17 Común / 9 Rara / 4 Especial",
+  "catalog": "16 Común / 10 Rara / 4 Especial",
   "milestones": {
     "10": {
       "p10": 4,
       "p90": 5,
-      "p95": 5,
-      "mean": 4.41,
+      "p95": 6,
+      "mean": 4.46,
       "median": 4
     },
     "20": {
-      "p10": 9,
+      "p10": 10,
       "p90": 14,
       "p95": 15,
-      "mean": 11.65,
-      "median": 11
+      "mean": 11.82,
+      "median": 12
     },
     "30": {
-      "p10": 25,
-      "p90": 34,
-      "p95": 35,
-      "mean": 29.65,
+      "p10": 26,
+      "p90": 35,
+      "p95": 36,
+      "mean": 30.23,
       "median": 30
     }
   },
@@ -33,14 +33,14 @@
   },
   "within_rarity": {
     "Rara": {
-      "max": 1710,
-      "min": 1585,
-      "mean": 1643.56
+      "max": 1564,
+      "min": 1408,
+      "mean": 1479.2
     },
     "Común": {
-      "max": 2569,
-      "min": 2409,
-      "mean": 2480.41
+      "max": 2708,
+      "min": 2560,
+      "mean": 2635.44
     },
     "Especial": {
       "max": 782,
@@ -49,9 +49,9 @@
     }
   },
   "normal_percent": {
-    "Rara": 24.931,
-    "Común": 69.942,
-    "Especial": 5.127
+    "Rara": 24.918,
+    "Común": 70.042,
+    "Especial": 5.04
   },
   "redistribution": {
     "only-rare": {
@@ -68,15 +68,15 @@
   },
   "max_no_progress": 2,
   "effective_percent": {
-    "Rara": 25.254,
-    "Común": 68.264,
-    "Especial": 6.481
+    "Rara": 25.613,
+    "Común": 68.021,
+    "Especial": 6.366
   },
   "guaranteed_positions": {
-    "1": 1510,
-    "2": 1399,
-    "3": 1336
+    "1": 1487,
+    "2": 1450,
+    "3": 1489
   },
-  "duplicate_pack_percent": 36.607,
-  "guarantee_pack_percent": 14.319
+  "duplicate_pack_percent": 37.434,
+  "guarantee_pack_percent": 14.64
 }

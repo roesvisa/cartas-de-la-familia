@@ -8,21 +8,21 @@ declare catalog jsonb; weights jsonb:=private.pack_draw_config()->'weights'; own
  streak integer; max_streak integer; at10 integer; at20 integer; p integer; dup integer; guarantees integer; chosen text;
  u integer; j integer; cat text; guaranteed_position integer; subset jsonb;
 begin
- select jsonb_agg(jsonb_build_object('id',i::text,'category',case when i<=17 then 'Común' when i<=26 then 'Rara' else 'Especial' end,'available',true) order by i)
+ select jsonb_agg(jsonb_build_object('id',i::text,'category',case when i<=16 then 'Común' when i<=26 then 'Rara' else 'Especial' end,'available',true) order by i)
  into catalog from generate_series(1,30) i;
  for j in 1..60000 loop
   chosen:=private.pick_pack_card(catalog,weights);
-  insert into base_draws values(chosen,case when chosen::int<=17 then 'Común' when chosen::int<=26 then 'Rara' else 'Especial' end);
+  insert into base_draws values(chosen,case when chosen::int<=16 then 'Común' when chosen::int<=26 then 'Rara' else 'Especial' end);
  end loop;
  -- Same weighted selector is used for missing-only guarantee candidates.
  for j in 1..15000 loop
   select jsonb_agg(c) into subset from jsonb_array_elements(catalog) c where c->>'category'<>'Especial';
   chosen:=private.pick_pack_card(subset,weights);
-  insert into redistribution values('no-special',case when chosen::int<=17 then 'Común' else 'Rara' end);
+  insert into redistribution values('no-special',case when chosen::int<=16 then 'Común' else 'Rara' end);
   select jsonb_agg(c) into subset from jsonb_array_elements(catalog) c where c->>'category'='Rara';
   chosen:=private.pick_pack_card(subset,weights);
   insert into redistribution values('only-rare','Rara');
-  d:=private.draw_pack(catalog,array['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17'],2);
+  d:=private.draw_pack(catalog,array['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16'],2);
   chosen:=d->'cards'->>((d->>'guaranteed_position')::int-1);
   insert into redistribution values('guarantee-no-common',case when chosen::int<=26 then 'Rara' else 'Especial' end);
  end loop;
@@ -40,7 +40,7 @@ begin
     if selected[guaranteed_position]=any(owned) then raise exception 'Guaranteed card already owned';end if;
    end if;
    for j in 1..3 loop
-    cat:=case when selected[j]::int<=17 then 'Común' when selected[j]::int<=26 then 'Rara' else 'Especial' end;
+    cat:=case when selected[j]::int<=16 then 'Común' when selected[j]::int<=26 then 'Rara' else 'Especial' end;
     insert into simulation_draws values(u,p,j,selected[j],cat,coalesce(j=guaranteed_position,false));
    end loop;
    select array_agg(distinct x) into owned from unnest(owned||selected) x;
@@ -52,7 +52,7 @@ begin
  end loop;
 end $$;
 select jsonb_build_object(
- 'seed',0.20261129,'users',1000,'catalog','17 Común / 9 Rara / 4 Especial',
+ 'seed',0.20261129,'users',1000,'catalog','16 Común / 10 Rara / 4 Especial',
  'packs',(select sum(at30) from simulation_users),
  'base_percent',(select jsonb_object_agg(category,percent) from (select category,round(100.0*count(*)/60000,3) percent from base_draws group by category) q),
  'within_rarity',(select jsonb_object_agg(category,jsonb_build_object('min',lo,'max',hi,'mean',avg_n)) from (select category,min(n) lo,max(n) hi,round(avg(n),2) avg_n from (select category,card_id,count(*) n from base_draws group by category,card_id) q group by category) q),
