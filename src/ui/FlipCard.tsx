@@ -72,7 +72,7 @@ export function FlipCard({ card, index, revealed, onReveal }: {
       }}>
       <span className={s.rotor} data-dragging={dragging} style={{transform: `rotateY(${revealed ? 180 : angle}deg)`}}>
         <span className={s.back} aria-hidden="true"><img src="./cards/optimized/family-card-back.png" alt="" draggable={false} /></span>
-        <span className={`${s.front} ${cardStyle.rarityFrame}`} data-rarity={visualRarity(card.category)} aria-hidden="true"><ResourceImage src={card.imageUrl} alt="" draggable={false} /><RarityEffects category={card.category}/></span>
+        <span className={`${s.front} ${cardStyle.rarityFrame}`} data-rarity={visualRarity(card.category)} aria-hidden="true"><ResourceImage src={card.realisticImageUrl} fallback="Fotografía aún no disponible" style={{objectPosition:card.realisticImagePosition??'center'}} alt="" draggable={false} /><RarityEffects category={card.category}/></span>
       </span>
     </button>
   );

@@ -87,3 +87,12 @@ it.each([1,-1])("completa automáticamente al cruzar el canto en dirección %s",
  act(() => vi.runAllTimers());
  expect(reveal).toHaveBeenCalledTimes(1);
 });
+it("muestra la versión realista al salir del sobre y fallback si falta", () => {
+  const card = { ...createFixture().cards[0], imageUrl: "/ilustracion.png", realisticImageUrl: "/realista.png", realisticImagePosition: "left" as const };
+  act(() => root.render(<FlipCard card={card} index={0} revealed={true} onReveal={() => {}} />));
+  const imgs = [...container.querySelectorAll("img")].map(i => i.getAttribute("src"));
+  expect(imgs).toContain("/realista.png");
+  expect(imgs).not.toContain("/ilustracion.png");
+  act(() => root.render(<FlipCard card={{ ...card, realisticImageUrl: undefined }} index={0} revealed={true} onReveal={() => {}} />));
+  expect(container.textContent).toContain("Fotografía aún no disponible");
+});

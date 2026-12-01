@@ -15,10 +15,11 @@ it.each([true, false])("usa la acción principal correcta con sobres disponibles
   const onCollection = vi.fn();
   const onHome = vi.fn();
   try {
-    act(() => root.render(<PackReveal cards={createFixture().cards.slice(0,3).map(card => ({card, duplicate:false}))} available={available} onAlbum={onCollection} onHome={onHome} onNext={() => {}} />));
+    act(() => root.render(<PackReveal cards={createFixture().cards.slice(0,3).map((card, i) => ({card: {...card, imageUrl: `/ilustracion-${i}.png`, realisticImageUrl: `/realista-${i}.png`}, duplicate:false}))} available={available} onAlbum={onCollection} onHome={onHome} onNext={() => {}} />));
     for (let i=1;i<=3;i++) {
       act(() => container.querySelector<HTMLButtonElement>(`[aria-label="Revelar carta ${i}"]`)!.click());
       act(() => vi.runAllTimers());
+      expect(container.querySelector('dialog img')?.getAttribute('src')).toBe(`/realista-${i - 1}.png`);
       act(() => container.querySelector<HTMLButtonElement>('[aria-label="Cerrar carta y continuar"]')!.click());
     }
     const collection = [...container.querySelectorAll('button')].find(b => b.textContent === 'Ver mi colección')!;
