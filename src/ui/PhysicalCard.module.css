@@ -18,10 +18,10 @@
 .scene[data-motion='drag'] .tilt,.scene[data-motion='drag'] .flip { transition:none;will-change:transform; }
 .scene[data-motion='flip'] .flip { transition-duration:var(--flip-duration,580ms); }
 .face { display:block;position:absolute;inset:0;border:var(--border) solid var(--color-gold);border-radius:var(--radius);background:var(--color-panel);backface-visibility:hidden;-webkit-backface-visibility:hidden; }
-.compact .illustrated { background:linear-gradient(135deg,#32124d,#722b93,#391453);box-shadow:inset 0 0 0 3px #44205d,inset 0 0 0 4px var(--card-frame); }
+.compact .front { background:linear-gradient(135deg,#32124d,#722b93,#391453);box-shadow:inset 0 0 0 3px #44205d,inset 0 0 0 4px var(--card-frame); }
 .face>img { position:absolute;inset:var(--inset);width:calc(100% - var(--inset)*2);height:calc(100% - var(--inset)*2);object-fit:cover;object-position:right;border-radius:var(--image-radius);pointer-events:none; }
-.realistic { transform:rotateY(180deg);border-color:#b8aec8;background:#211a2d; }
-.illustrated[data-rarity='rare'] { border-color:var(--rare-frame);box-shadow:0 0 4px rgb(169 206 221 / var(--rare-glow-opacity)),0 0 12px #83c8e51f; }
+.back { transform:rotateY(180deg);border-color:#b8aec8;background:#211a2d; }
+.front[data-rarity='rare'] { border-color:var(--rare-frame);box-shadow:0 0 4px rgb(169 206 221 / var(--rare-glow-opacity)),0 0 12px #83c8e51f; }
 /* Shared by collection, detail and pack reveal; no effect on the card back. */
 .rarityFrame[data-rarity='common'], .rarityFrame[data-rarity='rare'] { --card-frame:#A9CEDD; border-color:var(--card-frame); }
 .rarityFrame[data-rarity='special'] { --card-frame:#F8CB65; border-color:var(--card-frame); }

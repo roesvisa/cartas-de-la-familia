@@ -18,11 +18,19 @@ afterEach(()=>{act(()=>root.unmount());host.remove();vi.useRealTimers();vi.resto
 function render(category:string,missing=false){act(()=>root.render(<PhysicalCard card={{...createFixture().cards[0],imageUrl:"/test-illustration.png",category,realisticImageUrl:missing?undefined:"/test-photo.png"}}/>));}
 function pointer(type:string,x=0,y=0){const e=new MouseEvent(type,{bubbles:true,clientX:x,clientY:y,button:0});Object.defineProperties(e,{isPrimary:{value:true},pointerId:{value:1},pointerType:{value:'touch'}});act(()=>host.querySelector('button')!.dispatchEvent(e));act(()=>vi.advanceTimersByTime(16));}
 const button=()=>host.querySelector('button')!;
-it.each(['Común','Rara','Especial'])('tilts %s and keeps effects on illustrated face only',category=>{
+it.each(['Común','Rara','Especial'])('tilts %s and keeps effects on realistic front face only',category=>{
  render(category);pointer('pointerdown');pointer('pointermove',45,15);
  expect(button().style.getPropertyValue('--turn')).toBe('30deg');expect(button().style.getPropertyValue('--tilt')).not.toBe('0deg');
  expect(host.querySelectorAll('[data-rarity]').length).toBe(category==='Común'?1:2);
  expect(host.querySelector('[aria-hidden="true"] [data-rarity]')).toBeNull();
+});
+it('shows the realistic photo first and discovers the illustration when flipped',()=>{
+ expect(button().dataset.rear).toBe('false');
+ expect(host.querySelector('[aria-hidden="false"] img')?.getAttribute('src')).toBe('/test-photo.png');
+ expect(host.querySelector('[aria-hidden="true"] img')?.getAttribute('src')).toBe('/test-illustration.png');
+ pointer('pointerdown');pointer('pointermove',135);
+ expect(button().dataset.rear).toBe('true');
+ expect(host.querySelector('[aria-hidden="false"] img')?.getAttribute('src')).toBe('/test-illustration.png');
 });
 it.each([30,80])('returns from %s degrees without changing face',degrees=>{
  pointer('pointerdown');pointer('pointermove',135*degrees/90);pointer('pointerup');
@@ -50,7 +58,7 @@ it('shows a neutral missing photo and still flips back',()=>{
  expect(host.textContent).toContain('Fotografía aún no disponible');expect(button().dataset.rear).toBe('true');
 });
 it('handles failed photos without a broken image',()=>{
- act(()=>host.querySelectorAll('img')[1].dispatchEvent(new Event('error')));expect(host.querySelectorAll('img')).toHaveLength(1);expect(host.textContent).toContain('Fotografía aún no disponible');
+ act(()=>host.querySelector('img[alt$="fotografía"]')!.dispatchEvent(new Event('error')));expect(host.querySelectorAll('img')).toHaveLength(1);expect(host.textContent).toContain('Fotografía aún no disponible');
 });
 it('supports reduced motion and keyboard without a visible flip control',()=>{
  vi.stubGlobal('matchMedia',()=>({matches:true}));

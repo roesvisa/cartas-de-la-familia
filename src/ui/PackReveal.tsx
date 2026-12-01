@@ -69,7 +69,9 @@ export function PackReveal({
             aria-label="Cerrar carta y continuar"
           >
             <span className={`${finish.packArtwork} ${finish.rarityFrame}`} data-rarity={visualRarity(cards[large].card.category)}><ResourceImage
-              src={cards[large].card.imageUrl}
+              src={cards[large].card.realisticImageUrl}
+              fallback="Fotografía aún no disponible"
+              style={{objectPosition:cards[large].card.realisticImagePosition??'center'}}
               alt={cards[large].card.title}
             />
             <RarityEffects category={cards[large].card.category}/></span>

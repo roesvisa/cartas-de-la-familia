@@ -7,21 +7,22 @@ import { RarityEffects } from './RarityEffects';
 import s from './PhysicalCard.module.css';
 export function PhysicalCard({card, compact=false, quantity=1, onOpen}: {card:Card;compact?:boolean;quantity?:number;onOpen?:()=>void}) {
   const motion=useCardMotion({ allowScroll: compact });
-  const [failed,setFailed]=useState(false);
+  const [failedRealistic,setFailedRealistic]=useState<string>();
+  const realisticMissing=!card.realisticImageUrl||failedRealistic===card.realisticImageUrl;
   return <button type="button" ref={motion.ref} className={`${s.scene} ${compact?s.compact:s.detail}`} data-rear={motion.rear}
     style={{'--flip-duration':`${cardMotion.flipMs}ms`,'--return-duration':`${cardMotion.returnMs}ms`} as CSSProperties}
-    aria-label={`${card.title}, ${card.category}, ${quantity} copias, ${motion.rear?'fotografía':'ilustración'}`}
+    aria-label={`${card.title}, ${card.category}, ${quantity} copias, ${motion.rear?'ilustración':'fotografía'}`}
     aria-keyshortcuts="ArrowLeft ArrowRight Space" {...motion.handlers}
     onClick={e=>{if (!motion.moved.current || e.detail===0) onOpen?.();}}
     onContextMenu={e=>e.preventDefault()} onDragStart={e=>e.preventDefault()}>
     <span className={s.tilt}><span className={s.flip}>
-      <span className={`${s.face} ${s.illustrated} ${s.rarityFrame}`} data-rarity={visualRarity(card.category)} aria-hidden={motion.rear}>
-        <ResourceImage src={card.imageUrl} alt={`${card.title}, dibujo`} draggable={false}/>
+      <span className={`${s.face} ${s.front} ${s.rarityFrame}`} data-rarity={visualRarity(card.category)} aria-hidden={motion.rear}>
+        {!realisticMissing ? <ResourceImage fallback="Fotografía aún no disponible" src={card.realisticImageUrl} alt={`${card.title}, fotografía`} draggable={false} style={{objectPosition:card.realisticImagePosition??'center'}} onError={()=>setFailedRealistic(card.realisticImageUrl)}/> : <span className={s.missing}>Fotografía aún no disponible</span>}
         <RarityEffects category={card.category}/>
         {compact && quantity>1 && <small className={s.copies}>x{quantity}</small>}
       </span>
-      <span className={`${s.face} ${s.realistic}`} aria-hidden={!motion.rear}>
-        {card.realisticImageUrl&&!failed ? <ResourceImage fallback="Fotografía aún no disponible" src={card.realisticImageUrl} alt={`${card.title}, fotografía`} draggable={false} loading="lazy" style={{objectPosition:card.realisticImagePosition??'center'}} onError={()=>setFailed(true)}/> : <span className={s.missing}>Fotografía aún no disponible</span>}
+      <span className={`${s.face} ${s.back}`} aria-hidden={!motion.rear}>
+        <ResourceImage src={card.imageUrl} alt={`${card.title}, dibujo`} draggable={false} loading={compact?"lazy":undefined}/>
       </span>
     </span></span>
   </button>;

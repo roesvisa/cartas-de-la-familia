@@ -16,9 +16,9 @@ export interface Card {
   number: number;
   title: string;
   category: string;
-  /** Illustrated version: always used by packs and album. */
+  /** Illustrated version: discovered on the back of owned cards. */
   imageUrl: string;
-  /** Optional only while completing the demo assets. Required for final cards. */
+  /** Realistic version: shown first in packs and collection; optional only while completing assets. */
   realisticImageUrl?: string;
   realisticImagePosition?: "left" | "center" | "right";
   availableInPacks?: boolean;
