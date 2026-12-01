@@ -31,6 +31,7 @@ import type { ProfileAuth } from "../application/profileAuth";
 import { useTheme } from "../theme/ThemeProvider";
 import { SeasonalSnowflakes, SeasonalBadge, SeasonalRibbon } from "./SeasonalDecorations";
 import s from "./App.module.css";
+const SHOW_SEARCH: boolean = false;
 export function App({ repository, authenticated = false, onSignOut, profileAuth }: { repository: CollectionRepository; authenticated?: boolean; onSignOut?: () => Promise<void>; profileAuth?: ProfileAuth }) {
   const festive = useTheme() === "navidad";
   const [session, setSession] = useState<"welcome" | "login" | "signed">(
@@ -254,15 +255,17 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                   capacity={stats.total}
                   ownedTotal={stats.ownedTotal}
                 />
-                <label className={s.search}>
-                  <Search size={22} />
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Buscar por nombre…"
-                    aria-label="Buscar por nombre"
-                  />
-                </label>
+                {SHOW_SEARCH && (
+                  <label className={s.search}>
+                    <Search size={22} />
+                    <input
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Buscar por nombre…"
+                      aria-label="Buscar por nombre"
+                    />
+                  </label>
+                )}
                 <div className={s.filters} aria-label="Filtrar por rareza">
                   {["Todas", "Común", "Rara", "Especial"].map((f) => (
                     <button
