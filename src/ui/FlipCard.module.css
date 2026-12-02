@@ -18,8 +18,8 @@
   border-radius: 8px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
 }
 .back {
-  border: 3px solid #5B426E; overflow: hidden;
-  background: linear-gradient(140deg,#51118b,#a340e7 45%,#38095f 46%,#77289c);
+  border: 3px solid #FFF5E8; overflow: hidden;
+  background: radial-gradient(ellipse at center, #29172F 0%, #211328 55%, #190E20 100%);
 }
 .back img { width: 90%; height: 90%; object-fit: contain; pointer-events: none; filter: grayscale(1) brightness(1.2) sepia(1) hue-rotate(225deg) saturate(1.8); opacity: .4; }
 .front { --radius: 8px; --border: 2px; border: 0; background: #211a2d; transform: rotateY(180deg); }
