@@ -63,8 +63,7 @@ export function PackReveal({
         {large !== null && (
           <button
             autoFocus
-            className={`${s.largeCard} ${finish.rarityFrame}`}
-            data-rarity={visualRarity(cards[large].card.category)}
+            className={s.largeCard}
             onClick={() => setLarge(null)}
             aria-label="Cerrar carta y continuar"
           >

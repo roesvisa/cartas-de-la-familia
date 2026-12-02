@@ -15,12 +15,14 @@
 .rotor[data-dragging="true"] { transition: none; }
 .back, .front {
   position: absolute; inset: 0; display: grid; place-items: center;
-  border: 3px solid var(--color-gold); border-radius: 12px;
-  overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border-radius: 8px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.back {
+  border: 3px solid var(--color-gold); overflow: hidden;
   background: linear-gradient(140deg,#51118b,#a340e7 45%,#38095f 46%,#77289c);
   box-shadow: inset 0 0 0 2px #fff4c4;
 }
 .back img { width: 90%; height: 90%; object-fit: contain; pointer-events: none; filter: grayscale(1) brightness(1.2) sepia(1) hue-rotate(225deg) saturate(1.8); opacity: .4; }
-.front { --border:3px; box-shadow:inset 0 0 0 2px var(--card-frame); transform: rotateY(180deg); }
-.front img { width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
+.front { --radius: 8px; --border: 2px; border: 0; background: #211a2d; transform: rotateY(180deg); }
+.front img { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); object-fit: cover; object-position: center; border-radius: calc(var(--radius) - 1px); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .rotor { transition: none; } }
