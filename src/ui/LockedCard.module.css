@@ -16,7 +16,7 @@
 }
 .slot > .shadow {
   object-fit: cover;
-  object-position: right;
+  object-position: center;
 }
 .slot > .fallback {
   inset: 15% 10% 0;

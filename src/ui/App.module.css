@@ -460,7 +460,7 @@
 }
 .card {
   padding: 4px;
-  aspect-ratio: 110/155;
+  aspect-ratio: 3/4;
   position: relative;
   min-width: 0;
   border: 2px solid #f4d45e;
@@ -477,7 +477,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: right;
+  object-position: center;
   border-radius: 5px;
   min-height: 0;
   position: absolute;
@@ -639,7 +639,7 @@
   margin-top: 118px;
 }
 .revealCard {
-  aspect-ratio: 106/165;
+  aspect-ratio: 3/4;
   background: linear-gradient(
     140deg,
     #51118b,
@@ -680,9 +680,10 @@
 }
 .largeCard > img {
   width: 100%;
-  height: 410px;
+  height: auto;
+  aspect-ratio: 3/4;
   object-fit: cover;
-  object-position: right;
+  object-position: center;
   border: 1px solid #fff6cd;
   border-radius: 18px;
 }
@@ -756,9 +757,6 @@
   .collectionPanel {
     gap: 14px;
   }
-  .largeCard > img {
-    height: 360px;
-  }
 }
 @media (min-width: 600px) {
   .app {
@@ -788,7 +786,7 @@
   background: transparent;
   padding: 0;
   margin: auto;
-  width: min(310px, calc(100vw - 32px));
+  width: min(310px, calc(100vw - 32px), calc((88dvh - 54px) * 0.75 + 20px));
   height: auto;
   overflow: visible;
   inset: auto;
@@ -810,9 +808,6 @@
   inset: 33dvh 0 auto;
   margin: 0 auto;
   max-height: 65dvh;
-}
-.largeCard > img {
-  height: min(410px, 50dvh);
 }
 /* The viewport owns two rows: scrolling content and navigation. The menu
    therefore never covers content, including with enlarged text/safe areas. */
@@ -933,9 +928,6 @@
   margin: auto;
   max-height: 90dvh;
   height: fit-content;
-}
-.largeCard > img {
-  height: min(410px, 65dvh);
 }
 .card small {
   right: 5px;
