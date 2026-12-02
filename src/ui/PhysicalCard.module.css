@@ -1,34 +1,36 @@
 .scene {
   --perspective: 900px; --rare-overlay-opacity: .05; --rare-glow-opacity: .28;
   --foil-strength: .4; --light-x: 50%; --light-y: 50%;
-  --rare-frame: #A9CEDD; --rare-light: #E2F7FF; --rare-deep: #567E98;
+  --card-frame: #A9CEDD; --rare-frame: #A9CEDD; --rare-light: #E2F7FF; --rare-deep: #567E98;
   --foil-colors: #9BEAF4, #B79DF3, #F3A9DB, #9DC8EF, #F1E6FF;
   display:block;position:relative;padding:0;border:0;background:transparent;color:inherit;
   perspective:var(--perspective);touch-action:pan-y;user-select:none;-webkit-touch-callout:none;
   min-width:0;cursor:pointer;
 }
+.scene[data-frame='special'] { --card-frame: #F8CB65; }
 /* Route touch hit-testing to the stable button, never its rotating faces. */
 .scene * { pointer-events:none; }
-.compact { width:100%;aspect-ratio:3/4;--radius:10px;--border:2px;--inset:4px;--image-radius:5px; }
-.detail { touch-action:none; width:min(calc(100% - 24px),calc((100dvh - 200px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .75),480px);aspect-ratio:3/4;margin:auto;--radius:28px;--border:4px;--inset:5px;--image-radius:18px; }
+.compact { width:100%;aspect-ratio:3/4;--radius:8px;--border:2px; }
+.detail { touch-action:none; width:min(calc(100% - 24px),calc((100dvh - 200px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .75),480px);aspect-ratio:3/4;margin:auto;--radius:21px;--border:4px; }
 .scene:focus-visible { outline:2px solid #e3b8fa;outline-offset:5px;border-radius:var(--radius); }
 .tilt,.flip { display:block;position:absolute;inset:0;transform-style:preserve-3d; }
 .tilt { transform:rotateX(var(--tilt,0deg));transition:transform var(--return-duration,350ms) ease-out; }
 .flip { transform:rotateY(var(--turn,0deg));transition:transform var(--return-duration,350ms) ease-out; }
 .scene[data-motion='drag'] .tilt,.scene[data-motion='drag'] .flip { transition:none;will-change:transform; }
 .scene[data-motion='flip'] .flip { transition-duration:var(--flip-duration,580ms); }
-.face { display:block;position:absolute;inset:0;border:var(--border) solid var(--color-gold);border-radius:var(--radius);background:var(--color-panel);backface-visibility:hidden;-webkit-backface-visibility:hidden; }
-.compact .front { background:linear-gradient(135deg,#32124d,#722b93,#391453);box-shadow:inset 0 0 0 3px #44205d,inset 0 0 0 4px var(--card-frame); }
-.face>img { position:absolute;inset:var(--inset);width:calc(100% - var(--inset)*2);height:calc(100% - var(--inset)*2);object-fit:cover;object-position:center;border-radius:var(--image-radius);pointer-events:none; }
-.back { transform:rotateY(180deg);border-color:#b8aec8;background:#211a2d; }
-.front[data-rarity='rare'] { border-color:var(--rare-frame);box-shadow:0 0 4px rgb(169 206 221 / var(--rare-glow-opacity)),0 0 12px #83c8e51f; }
-/* Shared by collection, detail and pack reveal; no effect on the card back. */
-.rarityFrame[data-rarity='common'], .rarityFrame[data-rarity='rare'] { --card-frame:#A9CEDD; border-color:var(--card-frame); }
-.rarityFrame[data-rarity='special'] { --card-frame:#F8CB65; border-color:var(--card-frame); }
+.face { display:block;position:absolute;inset:0;border:0;border-radius:var(--radius);background:#211a2d;backface-visibility:hidden;-webkit-backface-visibility:hidden; }
+.face>img { position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);object-fit:cover;object-position:center;border-radius:calc(var(--radius) - 1px);pointer-events:none; }
+.back { transform:rotateY(180deg); }
+.back::after { content:"";position:absolute;inset:0;border-radius:inherit;border:var(--border) solid var(--card-frame);pointer-events:none; }
+.rarityFrame[data-rarity='rare'] { box-shadow:0 0 4px rgb(169 206 221 / var(--rare-glow-opacity)),0 0 12px #83c8e51f; }
+/* Shared single-frame overlay across collection, detail and pack reveal. */
+.rarityFrame[data-rarity='common'], .rarityFrame[data-rarity='rare'] { --card-frame:#A9CEDD; }
+.rarityFrame[data-rarity='special'] { --card-frame:#F8CB65; }
+.rarityFrame[data-rarity='common']::after { content:"";position:absolute;inset:0;border-radius:inherit;border:var(--border,2px) solid var(--card-frame);pointer-events:none; }
 .effects { display:block!important;padding:0!important;position:absolute;inset:0;border-radius:inherit;pointer-events:none;backface-visibility:hidden;--rare-overlay-opacity:.05;--foil-colors:#9BEAF4,#B79DF3,#F3A9DB,#9DC8EF,#F1E6FF; }
-.foil,.reflection { position:absolute;inset:4px;border-radius:inherit;pointer-events:none; }
-/* The rim is a masked metallic surface; its bright streak follows the gesture. */
-.frame { display:block;position:absolute;inset:calc(-1 * var(--border,2px));padding:var(--border,2px);border-radius:inherit;
+.foil,.reflection { position:absolute;inset:var(--border,2px);border-radius:calc(var(--radius,8px) - var(--border,2px));pointer-events:none; }
+/* The rim is a single masked metallic surface drawn directly over the image edge. */
+.frame { display:block;position:absolute;inset:0;padding:var(--border,2px);border-radius:inherit;
   background:conic-gradient(from var(--rim-angle,0deg),#567e98 0deg,#bde9f5 45deg,#fff 65deg,#a4c8e8 82deg,#52798b 140deg,#def7ff 205deg,#fff 222deg,#9cb4dc 242deg,#567e98 360deg);
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
@@ -50,5 +52,5 @@
 .missing { display:grid;place-items:center;height:100%;padding:12px;font-size:14px;color:#d7cbe5; }
 @media(prefers-reduced-motion:reduce){.tilt,.flip{transition:none!important;}.reflection{display:none;}}
 
-.packArtwork { display:block;position:relative;padding:0!important;width:100%;height:auto;aspect-ratio:3/4;border:1px solid #fff6cd;border-radius:18px; }
-.packArtwork>img { width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit; }
+.packArtwork { --radius:19px;--border:4px;display:block;position:relative;padding:0!important;width:100%;height:auto;aspect-ratio:3/4;border:0;border-radius:var(--radius);background:#211a2d; }
+.packArtwork>img { position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);object-fit:cover;object-position:center;border-radius:calc(var(--radius) - 1px); }
