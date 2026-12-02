@@ -1,7 +1,7 @@
 .card {
   display: block;
   width: 100%;
-  aspect-ratio: 106 / 165;
+  aspect-ratio: 3 / 4;
   border: 0;
   padding: 0;
   background: transparent;
@@ -22,5 +22,5 @@
 }
 .back img { width: 90%; height: 90%; object-fit: contain; pointer-events: none; filter: grayscale(1) brightness(1.2) sepia(1) hue-rotate(225deg) saturate(1.8); opacity: .4; }
 .front { --border:3px; box-shadow:inset 0 0 0 2px var(--card-frame); transform: rotateY(180deg); }
-.front img { width: 100%; height: 100%; object-fit: cover; object-position: right; pointer-events: none; }
+.front img { width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .rotor { transition: none; } }
