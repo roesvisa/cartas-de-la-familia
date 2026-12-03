@@ -12,8 +12,10 @@
   -webkit-touch-callout: none;
   cursor: pointer;
 }
-.card[data-new-flip="true"] .rotor {
-  filter: drop-shadow(0 0 12px #f8cb6573) drop-shadow(0 0 20px #9e53cc52);
+/* Apply glow to faces rather than .rotor so filter never flattens preserve-3d. */
+.card[data-new-flip="true"] .back,
+.card[data-new-flip="true"] .front {
+  box-shadow: 0 0 12px #f8cb6573, 0 0 20px #9e53cc52;
 }
 .newTag {
   position: absolute;
