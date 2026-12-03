@@ -64,7 +64,8 @@
 .missing { display:grid;place-items:center;height:100%;padding:12px;font-size:14px;color:#d7cbe5; }
 @media(prefers-reduced-motion:reduce){.tilt,.flip{transition:none!important;}.reflection{display:none;}}
 
-.packArtwork { --radius:19px;--border:4px;display:block;position:relative;padding:0!important;width:100%;height:auto;aspect-ratio:3/4;border:0;border-radius:var(--radius);background:#211a2d; }
+.revealScene { touch-action:none;aspect-ratio:3/4; }
+.packArtwork { --radius:19px;--border:4px;display:block;position:relative;padding:0!important;width:100%;height:100%;aspect-ratio:3/4;border:0;border-radius:var(--radius);background:#211a2d;backface-visibility:hidden;-webkit-backface-visibility:hidden; }
 .packArtwork>img { position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);object-fit:cover;object-position:center;border-radius:calc(var(--radius) - 1px); }
 .packArtwork[data-new-reveal='true'] { animation:newCardHalo 1.15s ease-out; }
 .packArtwork[data-new-reveal='true']::before {

@@ -1,13 +1,67 @@
 import { ResourceImage } from './ResourceImage';
-import { useEffect, useRef, useState } from "react";
-import type { RevealedCard } from "../domain/models";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { Card, RevealedCard } from "../domain/models";
 import { Button, Title } from "./Components";
 import { FlipCard } from "./FlipCard";
 import finish from './PhysicalCard.module.css';
-import { visualRarity } from './cardVisualConfig';
+import { cardMotion, visualRarity } from './cardVisualConfig';
 import { RarityEffects } from './RarityEffects';
 import { NewSpecialSparkles } from './NewSpecialSparkles';
+import { useCardMotion } from './useCardMotion';
 import s from "./App.module.css";
+
+function RevealedLargeCard({
+  card,
+  isNew,
+  freshReveal,
+  onClose,
+}: {
+  card: Card;
+  isNew: boolean;
+  freshReveal: boolean;
+  onClose: () => void;
+}) {
+  const motion = useCardMotion({ allowScroll: false, allowFlip: false });
+  const rarity = visualRarity(card.category);
+  return (
+    <button
+      ref={motion.ref}
+      type="button"
+      autoFocus
+      className={`${finish.scene} ${finish.revealScene} ${s.largeCard}`}
+      data-frame={rarity}
+      style={{ '--return-duration': `${cardMotion.returnMs}ms` } as CSSProperties}
+      aria-label="Cerrar carta y continuar"
+      {...motion.handlers}
+      onClick={(e) => {
+        if (!motion.moved.current || e.detail === 0) onClose();
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+      onDragStart={(e) => e.preventDefault()}
+    >
+      <span className={finish.tilt}>
+        <span className={finish.flip}>
+          {isNew && <span className={s.newBadge}>Nueva</span>}
+          <span
+            className={`${finish.packArtwork} ${finish.rarityFrame}`}
+            data-rarity={rarity}
+            data-new-reveal={freshReveal && isNew ? 'true' : undefined}
+            aria-hidden={false}
+          >
+            <ResourceImage
+              src={rarity === 'common' ? card.realisticImageUrl : card.imageUrl}
+              fallback={rarity === 'common' ? 'Fotografía aún no disponible' : 'Ilustración aún no disponible'}
+              style={{ objectPosition: rarity === 'common' ? (card.realisticImagePosition ?? 'center') : 'center' }}
+              alt={card.title}
+              draggable={false}
+            />
+            <RarityEffects category={card.category} />
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
 export function PackReveal({
   cards,
   onAlbum,
@@ -84,27 +138,13 @@ export function PackReveal({
         {active && (
           <>
             {freshReveal && isSpecialNew && <NewSpecialSparkles key={sparkleKey} />}
-            <button
-              autoFocus
-              className={s.largeCard}
-              onClick={() => setLarge(null)}
-              aria-label="Cerrar carta y continuar"
-            >
-              {isNewActive && <span className={s.newBadge}>Nueva</span>}
-              <span
-                className={`${finish.packArtwork} ${finish.rarityFrame}`}
-                data-rarity={visualRarity(active.card.category)}
-                data-new-reveal={freshReveal && isNewActive ? 'true' : undefined}
-              >
-                <ResourceImage
-                  src={visualRarity(active.card.category) === 'common' ? active.card.realisticImageUrl : active.card.imageUrl}
-                  fallback={visualRarity(active.card.category) === 'common' ? 'Fotografía aún no disponible' : 'Ilustración aún no disponible'}
-                  style={{objectPosition:visualRarity(active.card.category) === 'common' ? (active.card.realisticImagePosition??'center') : 'center'}}
-                  alt={active.card.title}
-                />
-                <RarityEffects category={active.card.category}/>
-              </span>
-            </button>
+            <RevealedLargeCard
+              key={large}
+              card={active.card}
+              isNew={isNewActive}
+              freshReveal={freshReveal}
+              onClose={() => setLarge(null)}
+            />
           </>
         )}
       </dialog>
