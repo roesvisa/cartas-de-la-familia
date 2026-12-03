@@ -24,6 +24,13 @@ it.each([84,100,120,200,300,444,480])('halves legacy density at width %s and lea
     });
   });
 });
+it('scatters stars organically instead of aligning them in rigid rows and columns', () => {
+  const stars = specialStarLayout(300, 400, 4);
+  const distinctX = new Set(stars.map(s => Math.round(s.x * 10))).size;
+  const distinctY = new Set(stars.map(s => Math.round(s.y * 10))).size;
+  expect(distinctX).toBeGreaterThan(stars.length * 0.7);
+  expect(distinctY).toBeGreaterThan(stars.length * 0.7);
+});
 it('varies individual hue, opacity and scale continuously within the limits', () => {
   const stars=specialStarLayout(300,400,4);
   expect(new Set(stars.map(s=>specialStarAppearance(s.phase,20,3).color)).size).toBeGreaterThan(5);

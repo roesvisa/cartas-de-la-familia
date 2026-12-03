@@ -55,7 +55,7 @@
 .specialStar {
   position:absolute;display:block;pointer-events:none;
   transform:translate(-50%,-50%) scale(1);
-  clip-path:polygon(50% 0%,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0% 50%,42% 42%);
+  clip-path:polygon(50% 0%,55.8% 40%,93.3% 25%,61.5% 50%,93.3% 75%,55.8% 60%,50% 100%,44.2% 60%,6.7% 75%,38.5% 50%,6.7% 25%,44.2% 40%);
   transition:transform 350ms ease-out,opacity 350ms ease-out,background-color 350ms ease-out;
 }
 .scene[data-motion='drag'] .specialStar { transition:none; }
