@@ -20,11 +20,17 @@ afterEach(()=>{act(()=>root.unmount());host.remove();vi.useRealTimers();vi.resto
 function render(category:string,missing=false){act(()=>root.render(<PhysicalCard card={{...createFixture().cards[0],imageUrl:"/test-illustration.png",category,realisticImageUrl:missing?undefined:"/test-photo.png"}}/>));}
 function pointer(type:string,x=0,y=0){const e=new MouseEvent(type,{bubbles:true,clientX:x,clientY:y,button:0});Object.defineProperties(e,{isPrimary:{value:true},pointerId:{value:1},pointerType:{value:'touch'}});act(()=>host.querySelector('button')!.dispatchEvent(e));act(()=>vi.advanceTimersByTime(16));}
 const button=()=>host.querySelector('button')!;
-it.each(['Común','Rara','Especial'])('tilts %s and keeps effects on realistic front face only',category=>{
+it.each(['Común','Rara','Especial'])('tilts %s and applies rarity effects to both faces for rare and special',category=>{
  render(category);pointer('pointerdown');pointer('pointermove',45,15);
  expect(button().style.getPropertyValue('--turn')).toBe('30deg');expect(button().style.getPropertyValue('--tilt')).not.toBe('0deg');
- expect(host.querySelectorAll('[data-rarity]').length).toBe(category==='Común'?1:2);
- expect(host.querySelector('[aria-hidden="true"] [data-rarity]')).toBeNull();
+ if (category==='Común') {
+  expect(host.querySelectorAll('[data-rarity]').length).toBe(1);
+  expect(host.querySelector('[aria-hidden="true"] [data-rarity]')).toBeNull();
+ } else {
+  expect(host.querySelectorAll('[aria-hidden="false"] [data-rarity]').length).toBe(1);
+  expect(host.querySelectorAll('[aria-hidden="true"] [data-rarity]').length).toBe(1);
+  expect(host.querySelectorAll('[data-rarity]').length).toBe(4);
+ }
 });
 it.each(['Rara','Especial'])('shows photo then illustration for %s',category=>{
  render(category);

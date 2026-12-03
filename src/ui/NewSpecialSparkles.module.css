@@ -1,0 +1,58 @@
+.field {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sparkle {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  color: var(--tint);
+  opacity: 0;
+  filter: drop-shadow(0 0 6px var(--tint)) drop-shadow(0 0 2px #fff);
+  will-change: transform, opacity;
+  animation:
+    sparkleFall var(--dur) cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay) both,
+    sparkleTwinkle var(--twinkle) ease-in-out var(--delay) 2;
+}
+
+.sparkle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes sparkleFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.35) rotate(0deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(calc(var(--drift) * 0.25), calc(var(--fall) * 0.14), 0) scale(1) rotate(calc(var(--spin) * 0.2));
+  }
+  58% {
+    opacity: 0.92;
+    transform: translate3d(calc(var(--drift) * 0.72), calc(var(--fall) * 0.6), 0) scale(0.9) rotate(calc(var(--spin) * 0.65));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), var(--fall), 0) scale(0.3) rotate(var(--spin));
+  }
+}
+
+@keyframes sparkleTwinkle {
+  0%, 100% { filter: drop-shadow(0 0 5px var(--tint)) brightness(1); }
+  50% { filter: drop-shadow(0 0 10px var(--tint)) brightness(1.3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field {
+    display: none;
+  }
+}

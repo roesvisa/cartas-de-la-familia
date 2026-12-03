@@ -23,8 +23,19 @@ export function PhysicalCard({card, compact=false, scrollable=false, quantity=1,
         <RarityEffects category={card.category}/>
         {compact && quantity>1 && <small className={s.copies}>x{quantity}</small>}
       </span>
-      <span className={`${s.face} ${s.back} ${rarity === 'common' ? s.commonBack : ''}`} aria-hidden={!motion.rear}>
-        {rarity === 'common' ? <CardBack/> : <ResourceImage src={card.imageUrl} alt={`${card.title}, dibujo`} draggable={false} loading={compact||scrollable?"lazy":undefined}/>}
+      <span
+        className={`${s.face} ${s.back} ${rarity === 'common' ? s.commonBack : s.rarityFrame}`}
+        data-rarity={rarity === 'common' ? undefined : rarity}
+        aria-hidden={!motion.rear}
+      >
+        {rarity === 'common' ? (
+          <CardBack/>
+        ) : (
+          <>
+            <ResourceImage src={card.imageUrl} alt={`${card.title}, dibujo`} draggable={false} loading={compact||scrollable?"lazy":undefined}/>
+            <RarityEffects category={card.category}/>
+          </>
+        )}
       </span>
     </span></span>
   </button>;

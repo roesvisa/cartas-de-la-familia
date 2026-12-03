@@ -8,11 +8,12 @@ import cardStyle from './PhysicalCard.module.css';
 import { RarityEffects } from './RarityEffects';
 import s from "./FlipCard.module.css";
 
-export function FlipCard({ card, index, revealed, onReveal }: {
-  card: Card; index: number; revealed: boolean; onReveal: () => void;
+export function FlipCard({ card, index, revealed, isNew = false, onReveal }: {
+  card: Card; index: number; revealed: boolean; isNew?: boolean; onReveal: () => void;
 }) {
   const [angle, setAngle] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [flippingNew, setFlippingNew] = useState(false);
   const gesture = useRef<{x: number; y: number; width: number; id: number} | null>(null);
   const blocked = useRef(false);
   const moved = useRef(false);
@@ -24,9 +25,11 @@ export function FlipCard({ card, index, revealed, onReveal }: {
     blocked.current = true;
     gesture.current = null;
     setDragging(false);
+    if (isNew) setFlippingNew(true);
     setAngle(direction * 180);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     timer.current = setTimeout(() => {
+      setFlippingNew(false);
       onReveal();
       blocked.current = false;
     }, reduced ? 0 : 220);
@@ -38,7 +41,7 @@ export function FlipCard({ card, index, revealed, onReveal }: {
     if (!blocked.current) setAngle(0);
   }
   return (
-    <button className={s.card} aria-label={revealed ? `Ver ${card.title}` : `Revelar carta ${index + 1}`}
+    <button className={s.card} data-new-flip={flippingNew || (revealed && isNew) ? "true" : undefined} aria-label={revealed ? `Ver ${card.title}` : `Revelar carta ${index + 1}`}
       onPointerDown={(e) => {
         if (blocked.current || !e.isPrimary || e.button !== 0) return;
         moved.current = false;
@@ -75,6 +78,7 @@ export function FlipCard({ card, index, revealed, onReveal }: {
         <span className={s.back} aria-hidden="true"><CardBack/></span>
         <span className={`${s.front} ${cardStyle.rarityFrame}`} data-rarity={visualRarity(card.category)} aria-hidden="true"><ResourceImage src={card.realisticImageUrl} fallback="Fotografía aún no disponible" style={{objectPosition:card.realisticImagePosition??'center'}} alt="" draggable={false} /><RarityEffects category={card.category}/></span>
       </span>
+      {revealed && isNew && <span className={s.newTag}>Nueva</span>}
     </button>
   );
 }
