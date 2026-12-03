@@ -24,7 +24,9 @@
 .back { transform:rotateY(180deg); }
 .rarityFrame[data-rarity='rare'] { box-shadow:0 0 4px rgb(169 206 221 / var(--rare-glow-opacity)),0 0 12px #83c8e51f; }
 /* Shared single-frame overlay across collection, detail and pack reveal. */
-.rarityFrame[data-rarity='common'], .rarityFrame[data-rarity='rare'] { --card-frame:#A9CEDD; }
+.rarityFrame { --common-frame: #CFC0E0; }
+.rarityFrame[data-rarity='common'] { --card-frame:var(--common-frame); }
+.rarityFrame[data-rarity='rare'] { --card-frame:#A9CEDD; }
 .rarityFrame[data-rarity='special'] { --card-frame:#F8CB65; }
 .rarityFrame[data-rarity='common']::after { content:"";position:absolute;inset:0;border-radius:inherit;border:var(--border,2px) solid var(--card-frame);pointer-events:none; }
 .effects { display:block!important;padding:0!important;position:absolute;inset:0;border-radius:inherit;pointer-events:none;backface-visibility:hidden;--rare-overlay-opacity:.05;--foil-colors:#9BEAF4,#B79DF3,#F3A9DB,#9DC8EF,#F1E6FF; }
@@ -46,30 +48,17 @@
 .effects[data-rarity='special'] .frame { background:conic-gradient(from var(--rim-angle,0deg),#a56820,#f8cb65 45deg,#fff9df 65deg,#ffe3a0 85deg,#ae7628 150deg,#fff9df 220deg,#f6d58a 240deg,#a56820); }
 .effects[data-rarity='special'] .foil {
   --star-mask-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg fill='%23fff'%3E%3Cpath d='M26 18Q27.1 26.9 36 28Q27.1 29.1 26 38Q24.9 29.1 16 28Q24.9 26.9 26 18Z'/%3E%3Cpath d='M114 15Q114.9 21.1 121 22Q114.9 22.9 114 29Q113.1 22.9 107 22Q113.1 21.1 114 15Z' opacity='.9'/%3E%3Cpath d='M72 47Q73.3 56.7 83 58Q73.3 59.3 72 69Q70.7 59.3 61 58Q70.7 56.7 72 47Z'/%3E%3Cpath d='M140 69Q140.9 75.1 147 76Q140.9 76.9 140 83Q139.1 76.9 133 76Q139.1 75.1 140 69Z' opacity='.85'/%3E%3Cpath d='M24 99Q24.9 105.1 31 106Q24.9 106.9 24 113Q23.1 106.9 17 106Q23.1 105.1 24 99Z' opacity='.9'/%3E%3Cpath d='M96 108Q97.2 116.8 106 118Q97.2 119.2 96 128Q94.8 119.2 86 118Q94.8 116.8 96 108Z'/%3E%3Cpath d='M52 138Q52.8 143.2 58 144Q52.8 144.8 52 150Q51.2 144.8 46 144Q51.2 143.2 52 138Z' opacity='.85'/%3E%3Cpath d='M64 12Q64.5 15.5 68 16Q64.5 16.5 64 20Q63.5 16.5 60 16Q63.5 15.5 64 12Z' opacity='.7'/%3E%3Cpath d='M18 62Q18.5 65.5 22 66Q18.5 66.5 18 70Q17.5 66.5 14 66Q17.5 65.5 18 62Z' opacity='.7'/%3E%3Cpath d='M126 42Q126.5 45.5 130 46Q126.5 46.5 126 50Q125.5 46.5 122 46Q125.5 45.5 126 42Z' opacity='.75'/%3E%3Cpath d='M48 88Q48.5 91.5 52 92Q48.5 92.5 48 96Q47.5 92.5 44 92Q47.5 91.5 48 88Z' opacity='.7'/%3E%3Cpath d='M136 130Q136.5 133.5 140 134Q136.5 134.5 136 138Q135.5 134.5 132 134Q135.5 133.5 136 130Z' opacity='.75'/%3E%3C/g%3E%3C/svg%3E");
-  background:
-    radial-gradient(circle at 20% 24%, #fff9db 0%, #5ef2ff 12%, #a855f7 24%, transparent 38%),
-    radial-gradient(circle at 78% 22%, #ffffff 0%, #ffe680 11%, #ff7ae6 23%, transparent 37%),
-    radial-gradient(circle at 50% 54%, #ffffff 0%, #72faca 12%, #60a5fa 24%, transparent 39%),
-    radial-gradient(circle at 24% 80%, #fff7d6 0%, #ff85e4 12%, #c084fc 24%, transparent 38%),
-    radial-gradient(circle at 82% 78%, #ffffff 0%, #ffe89a 11%, #5eead4 23%, transparent 37%);
-  background-size:235% 235%;
-  background-position:var(--light-x,50%) var(--light-y,50%);
+  background: var(--star-color, #F5F0FA);
   -webkit-mask-image:var(--star-mask-a);mask-image:var(--star-mask-a);
   -webkit-mask-size:108px 108px;mask-size:108px 108px;
-  mix-blend-mode:screen;opacity:calc(var(--foil-strength,.4) * 1.05);
+  mix-blend-mode:screen;opacity:calc(var(--star-strength,.4) * 1.05);
 }
 .effects[data-rarity='special'] .reflection {
   --star-mask-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 148 148'%3E%3Cg fill='%23fff'%3E%3Cpath d='M44 25Q45 33 53 34Q45 35 44 43Q43 35 35 34Q43 33 44 25Z'/%3E%3Cpath d='M116 35Q116.8 41.2 123 42Q116.8 42.8 116 49Q115.2 42.8 109 42Q115.2 41.2 116 35Z' opacity='.9'/%3E%3Cpath d='M22 74Q22.9 81.1 30 82Q22.9 82.9 22 90Q21.1 82.9 14 82Q21.1 81.1 22 74Z'/%3E%3Cpath d='M84 67Q85.1 74.9 93 76Q85.1 77.1 84 85Q82.9 77.1 75 76Q82.9 74.9 84 67Z'/%3E%3Cpath d='M126 104Q126.9 111.1 134 112Q126.9 112.9 126 120Q125.1 112.9 118 112Q125.1 111.1 126 104Z' opacity='.9'/%3E%3Cpath d='M54 116Q54.8 122.2 61 123Q54.8 123.8 54 130Q53.2 123.8 47 123Q53.2 122.2 54 116Z' opacity='.85'/%3E%3Cpath d='M94 12Q94.5 15.5 98 16Q94.5 16.5 94 20Q93.5 16.5 90 16Q93.5 15.5 94 12Z' opacity='.75'/%3E%3Cpath d='M14 20Q14.5 23.5 18 24Q14.5 24.5 14 28Q13.5 24.5 10 24Q13.5 23.5 14 20Z' opacity='.7'/%3E%3Cpath d='M62 56Q62.5 59.5 66 60Q62.5 60.5 62 64Q61.5 60.5 58 60Q61.5 59.5 62 56Z' opacity='.7'/%3E%3Cpath d='M98 132Q98.5 135.5 102 136Q98.5 136.5 98 140Q97.5 136.5 94 136Q97.5 135.5 98 132Z' opacity='.75'/%3E%3C/g%3E%3C/svg%3E");
-  background:
-    radial-gradient(circle at 30% 28%, #ffffff 0%, #ff7ce5 11%, #60d5ff 23%, transparent 36%),
-    radial-gradient(circle at 74% 34%, #ffffff 0%, #72faca 11%, #ffe57f 23%, transparent 36%),
-    radial-gradient(circle at 46% 72%, #ffffff 0%, #b388ff 11%, #ff85e4 23%, transparent 37%),
-    radial-gradient(circle at 82% 82%, #ffffff 0%, #5ef2ff 11%, #ffe680 23%, transparent 35%);
-  background-size:250% 250%;
-  background-position:calc(100% - var(--light-x,50%)) calc(100% - var(--light-y,50%));
+  background: var(--star-color, #F5F0FA);
   -webkit-mask-image:var(--star-mask-b);mask-image:var(--star-mask-b);
   -webkit-mask-size:92px 92px;mask-size:92px 92px;
-  mix-blend-mode:screen;opacity:calc(var(--foil-strength,.4) * .95);
+  mix-blend-mode:screen;opacity:calc(var(--star-strength,.4) * .95);
 }
 .copies { position:absolute;bottom:5px;right:5px;z-index:1;border-radius:12px;background:#321a47;color:white;padding:4px 7px;border:1px solid #f8cb65;font-size:14px;font-weight:700;min-width:32px; }
 .missing { display:grid;place-items:center;height:100%;padding:12px;font-size:14px;color:#d7cbe5; }
@@ -94,3 +83,13 @@
   100% { opacity:0; }
 }
 .commonBack { border:0; }
+
+.effects[data-rarity='special'] .foil,
+.effects[data-rarity='special'] .reflection {
+  filter: blur(.65px);
+  transition: opacity 350ms ease-in-out, background-color 350ms ease-in-out;
+}
+@media(prefers-reduced-motion:reduce) {
+  .effects[data-rarity='special'] .foil,
+  .effects[data-rarity='special'] .reflection { transition: none; }
+}

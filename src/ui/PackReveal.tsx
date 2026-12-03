@@ -97,9 +97,9 @@ export function PackReveal({
                 data-new-reveal={freshReveal && isNewActive ? 'true' : undefined}
               >
                 <ResourceImage
-                  src={active.card.realisticImageUrl}
-                  fallback="Fotografía aún no disponible"
-                  style={{objectPosition:active.card.realisticImagePosition??'center'}}
+                  src={visualRarity(active.card.category) === 'common' ? active.card.realisticImageUrl : active.card.imageUrl}
+                  fallback={visualRarity(active.card.category) === 'common' ? 'Fotografía aún no disponible' : 'Ilustración aún no disponible'}
+                  style={{objectPosition:visualRarity(active.card.category) === 'common' ? (active.card.realisticImagePosition??'center') : 'center'}}
                   alt={active.card.title}
                 />
                 <RarityEffects category={active.card.category}/>
