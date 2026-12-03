@@ -6,6 +6,7 @@ import { FlipCard } from "./FlipCard";
 import finish from './PhysicalCard.module.css';
 import { visualRarity } from './cardVisualConfig';
 import { RarityEffects } from './RarityEffects';
+import { NewSpecialSparkles } from './NewSpecialSparkles';
 import s from "./App.module.css";
 export function PackReveal({
   cards,
@@ -22,11 +23,18 @@ export function PackReveal({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [shown, setShown] = useState<number[]>([]),
-    [large, setLarge] = useState<number | null>(null);
+    [large, setLarge] = useState<number | null>(null),
+    [freshReveal, setFreshReveal] = useState(false),
+    [sparkleKey, setSparkleKey] = useState(0);
   useEffect(() => {
     if (large !== null) dialog.current?.showModal();
     else dialog.current?.close();
   }, [large]);
+  const active = large !== null ? cards[large] : null;
+  const isNewActive = Boolean(active && !active.duplicate);
+  const isSpecialNew = Boolean(
+    active && !active.duplicate && visualRarity(active.card.category) === 'special',
+  );
   return (
     <section className={s.reveal}>
       <Title>Tus nuevas cartas</Title>
@@ -34,11 +42,21 @@ export function PackReveal({
         <b>{shown.length}</b> de 3 descubiertas
       </p>
       <div className={s.revealCards}>
-        {cards.map(({ card }, i) => (
-          <FlipCard key={i} card={card} index={i} revealed={shown.includes(i)} onReveal={() => {
-            setShown((a) => a.includes(i) ? a : [...a, i]);
-            setLarge(i);
-          }} />
+        {cards.map(({ card, duplicate }, i) => (
+          <FlipCard
+            key={i}
+            card={card}
+            index={i}
+            revealed={shown.includes(i)}
+            isNew={!duplicate}
+            onReveal={() => {
+              const firstTime = !shown.includes(i);
+              setShown((a) => (firstTime ? [...a, i] : a));
+              setFreshReveal(firstTime);
+              if (firstTime) setSparkleKey((k) => k + 1);
+              setLarge(i);
+            }}
+          />
         ))}
       </div>
       {shown.length === 3 && (
@@ -59,26 +77,35 @@ export function PackReveal({
         className={s.largeOverlay}
         aria-label="Carta descubierta"
         onCancel={() => setLarge(null)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setLarge(null);
+        }}
       >
-        {large !== null && (
-          <button
-            autoFocus
-            className={s.largeCard}
-            onClick={() => setLarge(null)}
-            aria-label="Cerrar carta y continuar"
-          >
-            <span className={`${finish.packArtwork} ${finish.rarityFrame}`} data-rarity={visualRarity(cards[large].card.category)}><ResourceImage
-              src={cards[large].card.realisticImageUrl}
-              fallback="Fotografía aún no disponible"
-              style={{objectPosition:cards[large].card.realisticImagePosition??'center'}}
-              alt={cards[large].card.title}
-            />
-            <RarityEffects category={cards[large].card.category}/></span>
-            <span>
-              {cards[large].duplicate ? "Repetida" : "¡Nueva!"} · Toca para
-              continuar
-            </span>
-          </button>
+        {active && (
+          <>
+            {freshReveal && isSpecialNew && <NewSpecialSparkles key={sparkleKey} />}
+            <button
+              autoFocus
+              className={s.largeCard}
+              onClick={() => setLarge(null)}
+              aria-label="Cerrar carta y continuar"
+            >
+              {isNewActive && <span className={s.newBadge}>Nueva</span>}
+              <span
+                className={`${finish.packArtwork} ${finish.rarityFrame}`}
+                data-rarity={visualRarity(active.card.category)}
+                data-new-reveal={freshReveal && isNewActive ? 'true' : undefined}
+              >
+                <ResourceImage
+                  src={active.card.realisticImageUrl}
+                  fallback="Fotografía aún no disponible"
+                  style={{objectPosition:active.card.realisticImagePosition??'center'}}
+                  alt={active.card.title}
+                />
+                <RarityEffects category={active.card.category}/>
+              </span>
+            </button>
+          </>
         )}
       </dialog>
     </section>
