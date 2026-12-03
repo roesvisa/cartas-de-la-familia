@@ -49,12 +49,47 @@ export function specialStarAppearance(phase: number, offset: number, tilt: numbe
     scale: 1 + .03 * (wave - Math.sin(phase)),
   };
 }
-/** Called from the existing gesture RAF. No React renders or independent animation loop. */
+type CachedStar = { el: HTMLElement; phase: number };
+const faceCache = new WeakMap<Element, { first: Element | null; stars: CachedStar[] }>();
+const dirtyFaces = new WeakSet<Element>();
+
+function getFaceStars(face: Element): CachedStar[] {
+  const first = face.querySelector('[data-star-phase]');
+  const cached = faceCache.get(face);
+  if (cached && cached.first === first) return cached.stars;
+  const stars = [...face.querySelectorAll<HTMLElement>('[data-star-phase]')].map(el => ({
+    el,
+    phase: Number(el.dataset.starPhase),
+  }));
+  faceCache.set(face, { first, stars });
+  return stars;
+}
+
+function paintFace(face: Element, offset: number, tilt: number) {
+  const stars = getFaceStars(face);
+  for (let i = 0; i < stars.length; i++) {
+    const { el, phase } = stars[i];
+    const look = specialStarAppearance(phase, offset, tilt);
+    el.style.backgroundColor = look.color;
+    el.style.opacity = String(look.opacity);
+    el.style.transform = `translate(-50%, -50%) scale(${look.scale})`;
+  }
+}
+
+/** Called from the existing gesture RAF. Updates only the visible face during drag to avoid wasted work. */
 export function paintSpecialStars(card: HTMLElement, offset: number, tilt: number) {
-  card.querySelectorAll<HTMLElement>('[data-star-phase]').forEach(star => {
-    const look = specialStarAppearance(Number(star.dataset.starPhase), offset, tilt);
-    star.style.backgroundColor = look.color;
-    star.style.opacity = String(look.opacity);
-    star.style.transform = `translate(-50%, -50%) scale(${look.scale})`;
-  });
+  const atRest = offset === 0 && tilt === 0;
+  if (atRest) {
+    card.querySelectorAll('[aria-hidden]').forEach(face => {
+      if (dirtyFaces.has(face)) {
+        paintFace(face, 0, 0);
+        dirtyFaces.delete(face);
+      }
+    });
+    return;
+  }
+  const visible = card.querySelector('[aria-hidden="false"]');
+  if (!visible) return;
+  dirtyFaces.add(visible);
+  paintFace(visible, offset, tilt);
 }

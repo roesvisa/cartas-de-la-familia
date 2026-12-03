@@ -32,7 +32,7 @@ function SpecialStarField() {
         const look = specialStarAppearance(star.phase, 0, 0);
         return <span key={index} className={s.specialStar} data-star-phase={star.phase} style={{
           left:star.x, top:star.y, width:star.size, height:star.size,
-          backgroundColor:look.color, opacity:look.opacity,
+          backgroundColor:look.color, opacity:look.opacity, transform:'translate(-50%, -50%) scale(1)',
         }}/>;
       })}
     </span>)}
