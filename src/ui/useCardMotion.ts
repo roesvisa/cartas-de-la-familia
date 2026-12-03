@@ -2,7 +2,7 @@ import { paintSpecialStars } from './specialStars';
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
 import { cardMotion, cardFinish, gestureAngles, starFinish, starColor, starDepthModifiers } from './cardVisualConfig';
 // Only the active card schedules frames. React updates only when its face changes.
-export function useCardMotion({ allowScroll = true } = {}) {
+export function useCardMotion({ allowScroll = true, allowFlip = true } = {}) {
   const ref = useRef<HTMLButtonElement>(null);
   const base = useRef(0), busy = useRef(false), moved = useRef(false);
   const gesture = useRef<{id:number;x:number;y:number;width:number} | null>(null);
@@ -75,9 +75,10 @@ export function useCardMotion({ allowScroll = true } = {}) {
       if (allowScroll && Math.abs(dy)>Math.abs(dx) && e.currentTarget.dataset.motion !== 'drag') { settle(); return; }
       if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId);
       const angles=gestureAngles(dx,dy,g.width);
-      if (Math.abs(angles.y)>=cardMotion.threshold) { flip(Math.sign(angles.y)); return; }
+      if (allowFlip && Math.abs(angles.y)>=cardMotion.threshold) { flip(Math.sign(angles.y)); return; }
+      const turnY = allowFlip ? angles.y : Math.tanh(angles.y / cardMotion.maxTurnNoFlip) * cardMotion.maxTurnNoFlip;
       e.currentTarget.dataset.motion='drag'; cancelAnimationFrame(raf.current);
-      raf.current=requestAnimationFrame(()=>paint(base.current+angles.y,angles.x,true));
+      raf.current=requestAnimationFrame(()=>paint(base.current+turnY,angles.x,true));
     },
     onPointerUp(e: PointerEvent<HTMLButtonElement>) {
       if (gesture.current?.id === e.pointerId) settle();
@@ -92,7 +93,7 @@ export function useCardMotion({ allowScroll = true } = {}) {
       if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) settle();
     },
     onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
-      if (['ArrowLeft','ArrowRight',' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) flip(e.key==='ArrowLeft'?-1:1); }
+      if (allowFlip && ['ArrowLeft','ArrowRight',' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) flip(e.key==='ArrowLeft'?-1:1); }
       if (e.key==='Escape') settle();
     },
     onBlur: settle,

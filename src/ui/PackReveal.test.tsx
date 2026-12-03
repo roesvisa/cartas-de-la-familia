@@ -89,3 +89,68 @@ it("muestra tag Nueva sin textos inferiores, brillo en nuevas y lluvia de brillo
     vi.restoreAllMocks();
   }
 });
+
+it("inclina la carta revelada grande de un lado a otro sin voltearla ni cerrarla al soltar el arrastre", () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  vi.useFakeTimers();
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => setTimeout(() => cb(0), 16));
+  vi.stubGlobal("cancelAnimationFrame", clearTimeout);
+  HTMLElement.prototype.setPointerCapture = vi.fn();
+  HTMLDialogElement.prototype.showModal = vi.fn();
+  HTMLDialogElement.prototype.close = vi.fn();
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const base = createFixture().cards;
+  const pack = [
+    { card: { ...base[2], category: "Especial", realisticImageUrl: "/r3.png", imageUrl: "/i3.png" }, duplicate: false },
+    { card: base[0], duplicate: true },
+    { card: base[1], duplicate: true },
+  ];
+  try {
+    act(() => root.render(<PackReveal cards={pack} available={false} onAlbum={() => {}} onHome={() => {}} onNext={() => {}} />));
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Revelar carta 1"]')!.click());
+    act(() => vi.runAllTimers());
+
+    const largeBtn = container.querySelector<HTMLButtonElement>('[aria-label="Cerrar carta y continuar"]')!;
+    vi.spyOn(largeBtn, "getBoundingClientRect").mockReturnValue({ width: 300 } as DOMRect);
+
+    const fire = (type: string, x: number, y = 100) => {
+      const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 });
+      Object.defineProperties(e, { isPrimary: { value: true }, pointerId: { value: 1 }, pointerType: { value: "touch" } });
+      act(() => largeBtn.dispatchEvent(e));
+      act(() => vi.advanceTimersByTime(16));
+    };
+
+    // Drag far to the right and far to the left: tilts smoothly but never flips (>= 90deg)
+    fire("pointerdown", 150, 100);
+    fire("pointermove", 400, 120);
+    const rightTurn = parseFloat(largeBtn.style.getPropertyValue("--turn"));
+    expect(rightTurn).toBeGreaterThan(20);
+    expect(rightTurn).toBeLessThanOrEqual(42);
+    expect(largeBtn.style.getPropertyValue("--rim-angle")).not.toBe("0deg");
+
+    fire("pointermove", -100, 80);
+    const leftTurn = parseFloat(largeBtn.style.getPropertyValue("--turn"));
+    expect(leftTurn).toBeLessThan(-20);
+    expect(leftTurn).toBeGreaterThanOrEqual(-42);
+
+    // Releasing after dragging returns to 0deg without closing the dialog
+    fire("pointerup", -100, 80);
+    act(() => largeBtn.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
+    expect(largeBtn.style.getPropertyValue("--turn")).toBe("0deg");
+    expect(container.querySelector('[aria-label="Cerrar carta y continuar"]')).not.toBeNull();
+
+    // A tap without dragging closes the card
+    fire("pointerdown", 150, 100);
+    fire("pointerup", 150, 100);
+    act(() => largeBtn.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
+    expect(container.querySelector('[aria-label="Cerrar carta y continuar"]')).toBeNull();
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});
