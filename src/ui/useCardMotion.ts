@@ -9,7 +9,7 @@ export function useCardMotion({ allowScroll = true } = {}) {
   const raf = useRef(0), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [rear, setRear] = useState(false);
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  function paint(y: number, x = 0, active = false) {
+  function paint(y: number, x = 0, active = false, skipStars = false) {
     const el = ref.current; if (!el) return;
     el.style.setProperty('--turn', `${reduced() ? base.current : y}deg`);
     el.style.setProperty('--tilt', `${reduced() ? 0 : x}deg`);
@@ -18,7 +18,7 @@ export function useCardMotion({ allowScroll = true } = {}) {
     const shiftX = isReduced ? 0 : Math.sin(offset * Math.PI / 180) * cardFinish.reflectionTravel;
     const shiftY = isReduced ? 0 : x * 4;
     const mods = starDepthModifiers(isReduced ? 0 : offset, isReduced ? 0 : x);
-    if (el.dataset.frame === 'special') paintSpecialStars(el, isReduced ? 0 : offset, isReduced ? 0 : x);
+    if (!skipStars && el.dataset.frame === 'special') paintSpecialStars(el, isReduced ? 0 : offset, isReduced ? 0 : x);
     el.style.setProperty('--light-x', `${50 + shiftX}%`);
     el.style.setProperty('--light-y', `${50 + shiftY}%`);
     el.style.setProperty('--rim-angle', `${offset * 4 + x * 12}deg`);
@@ -43,8 +43,15 @@ export function useCardMotion({ allowScroll = true } = {}) {
     cancelAnimationFrame(raf.current); gesture.current = null; busy.current = true; moved.current = true;
     base.current += direction * 180;
     setRear(Math.abs(base.current / 180) % 2 === 1);
-    ref.current?.setAttribute('data-motion','flip'); paint(base.current);
-    timer.current = setTimeout(() => { busy.current = false; ref.current?.setAttribute('data-motion','idle'); }, reduced() ? 0 : cardMotion.flipMs);
+    ref.current?.setAttribute('data-motion','flip'); paint(base.current, 0, false, true);
+    timer.current = setTimeout(() => {
+      busy.current = false;
+      const el = ref.current;
+      if (el) {
+        el.setAttribute('data-motion','idle');
+        if (el.dataset.frame === 'special') paintSpecialStars(el, 0, 0);
+      }
+    }, reduced() ? 0 : cardMotion.flipMs);
   }
   useEffect(() => {
     const reset = () => settle();
