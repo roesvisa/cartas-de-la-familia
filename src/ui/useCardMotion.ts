@@ -1,3 +1,4 @@
+import { paintSpecialStars } from './specialStars';
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
 import { cardMotion, cardFinish, gestureAngles, starFinish, starColor, starDepthModifiers } from './cardVisualConfig';
 // Only the active card schedules frames. React updates only when its face changes.
@@ -17,6 +18,7 @@ export function useCardMotion({ allowScroll = true } = {}) {
     const shiftX = isReduced ? 0 : Math.sin(offset * Math.PI / 180) * cardFinish.reflectionTravel;
     const shiftY = isReduced ? 0 : x * 4;
     const mods = starDepthModifiers(isReduced ? 0 : offset, isReduced ? 0 : x);
+    if (el.dataset.frame === 'special') paintSpecialStars(el, isReduced ? 0 : offset, isReduced ? 0 : x);
     el.style.setProperty('--light-x', `${50 + shiftX}%`);
     el.style.setProperty('--light-y', `${50 + shiftY}%`);
     el.style.setProperty('--rim-angle', `${offset * 4 + x * 12}deg`);
@@ -25,6 +27,9 @@ export function useCardMotion({ allowScroll = true } = {}) {
     el.style.setProperty('--star-mod-back', `${mods.back}`);
     el.style.setProperty('--star-mod-mid', `${mods.mid}`);
     el.style.setProperty('--star-mod-front', `${mods.front}`);
+    el.style.setProperty('--star-bright-back', `${mods.brightBack}`);
+    el.style.setProperty('--star-bright-mid', `${mods.brightMid}`);
+    el.style.setProperty('--star-bright-front', `${mods.brightFront}`);
     el.style.setProperty('--star-strength', `${active ? starFinish.active : starFinish.rest}`);
     el.style.setProperty('--star-color', starColor(isReduced ? 0 : y, isReduced ? 0 : x));
     el.style.setProperty('--foil-strength', `${active ? cardFinish.foilActive : cardFinish.foilRest}`);
