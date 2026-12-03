@@ -6,7 +6,7 @@ import { PhysicalCard } from './PhysicalCard';
 import { CardDetailFeed } from './CardDiscovery';
 import { App } from './App';
 import { createFixture } from '../data/fixtures';
-import { cardMotion, gestureAngles, visualRarity } from './cardVisualConfig';
+import { cardMotion, gestureAngles, starDepthModifiers, visualRarity } from './cardVisualConfig';
 let host:HTMLDivElement,root:Root;
 beforeEach(()=>{
  vi.useFakeTimers();Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
@@ -20,16 +20,16 @@ afterEach(()=>{act(()=>root.unmount());host.remove();vi.useRealTimers();vi.resto
 function render(category:string,missing=false){act(()=>root.render(<PhysicalCard card={{...createFixture().cards[0],imageUrl:"/test-illustration.png",category,realisticImageUrl:missing?undefined:"/test-photo.png"}}/>));}
 function pointer(type:string,x=0,y=0){const e=new MouseEvent(type,{bubbles:true,clientX:x,clientY:y,button:0});Object.defineProperties(e,{isPrimary:{value:true},pointerId:{value:1},pointerType:{value:'touch'}});act(()=>host.querySelector('button')!.dispatchEvent(e));act(()=>vi.advanceTimersByTime(16));}
 const button=()=>host.querySelector('button')!;
-it.each(['Común','Rara','Especial'])('tilts %s and keeps rarity effects off the photo and on the illustration',category=>{
+it.each(['Común','Rara','Especial'])('tilts %s and applies rarity effects to both faces for rare and special',category=>{
  render(category);pointer('pointerdown');pointer('pointermove',45,15);
  expect(button().style.getPropertyValue('--turn')).toBe('30deg');expect(button().style.getPropertyValue('--tilt')).not.toBe('0deg');
  if (category==='Común') {
   expect(host.querySelectorAll('[data-rarity]').length).toBe(1);
   expect(host.querySelector('[aria-hidden="true"] [data-rarity]')).toBeNull();
  } else {
-  expect(host.querySelectorAll('[aria-hidden="false"] [data-rarity]').length).toBe(0);
+  expect(host.querySelectorAll('[aria-hidden="false"] [data-rarity]').length).toBe(1);
   expect(host.querySelectorAll('[aria-hidden="true"] [data-rarity]').length).toBe(1);
-  expect(host.querySelectorAll('[data-rarity]').length).toBe(2);
+  expect(host.querySelectorAll('[data-rarity]').length).toBe(4);
  }
 });
 it.each(['Rara','Especial'])('shows photo then illustration for %s',category=>{
@@ -185,9 +185,22 @@ it('smooth star targets follow touch without changing flip duration or ambient f
  render('Especial');pointer('pointerdown');
  expect(button().style.getPropertyValue('--star-strength')).toBe('0.56');
  const start=button().style.getPropertyValue('--star-color');
+ const startMid=button().style.getPropertyValue('--star-mod-mid');
  pointer('pointermove',45,10);
  expect(button().style.getPropertyValue('--star-color')).not.toBe(start);
+ expect(button().style.getPropertyValue('--star-mod-mid')).not.toBe(startMid);
+ expect(button().style.getPropertyValue('--star-shift-x')).not.toBe('0.00%');
  pointer('pointerup');
  expect(button().style.getPropertyValue('--star-strength')).toBe('0.4');
  expect(cardMotion.flipMs).toBe(580);
+});
+
+it('keeps star depth opacity modifiers strictly positive, bounded and out of phase',()=>{
+ for (let deg=-90; deg<=90; deg+=15) {
+  const m=starDepthModifiers(deg, 3);
+  expect(m.back).toBeGreaterThanOrEqual(0.4);
+  expect(m.mid).toBeGreaterThanOrEqual(0.55);
+  expect(m.front).toBeGreaterThanOrEqual(0.55);
+  expect(m.back + m.mid + m.front).toBeLessThanOrEqual(2.05);
+ }
 });
