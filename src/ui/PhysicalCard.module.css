@@ -54,3 +54,5 @@
 
 .packArtwork { --radius:19px;--border:4px;display:block;position:relative;padding:0!important;width:100%;height:auto;aspect-ratio:3/4;border:0;border-radius:var(--radius);background:#211a2d; }
 .packArtwork>img { position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);object-fit:cover;object-position:center;border-radius:calc(var(--radius) - 1px); }
+
+.commonBack::after { content: none; }

@@ -1,0 +1,10 @@
+.surface {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  border: 3px solid #7F6F82; border-radius: inherit; overflow: hidden;
+  background: radial-gradient(ellipse at center, #29172F 0%, #211328 55%, #190E20 100%);
+  pointer-events: none;
+}
+.surface img {
+  width: 90%; height: 90%; object-fit: contain; pointer-events: none;
+  filter: grayscale(1) brightness(1.2) sepia(1) hue-rotate(225deg) saturate(1.8); opacity: .4;
+}

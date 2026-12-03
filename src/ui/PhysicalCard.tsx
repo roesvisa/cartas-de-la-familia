@@ -1,3 +1,4 @@
+import { CardBack } from './CardBack';
 import { ResourceImage } from './ResourceImage';
 import { useState, type CSSProperties } from 'react';
 import type { Card } from '../domain/models';
@@ -12,7 +13,7 @@ export function PhysicalCard({card, compact=false, quantity=1, onOpen}: {card:Ca
   const rarity=visualRarity(card.category);
   return <button type="button" ref={motion.ref} className={`${s.scene} ${compact?s.compact:s.detail}`} data-rear={motion.rear} data-frame={rarity}
     style={{'--flip-duration':`${cardMotion.flipMs}ms`,'--return-duration':`${cardMotion.returnMs}ms`} as CSSProperties}
-    aria-label={`${card.title}, ${card.category}, ${quantity} copias, ${motion.rear?'ilustración':'fotografía'}`}
+    aria-label={`${card.title}, ${card.category}, ${quantity} copias, ${motion.rear?(rarity==='common'?'dorso':'ilustración'):'fotografía'}`}
     aria-keyshortcuts="ArrowLeft ArrowRight Space" {...motion.handlers}
     onClick={e=>{if (!motion.moved.current || e.detail===0) onOpen?.();}}
     onContextMenu={e=>e.preventDefault()} onDragStart={e=>e.preventDefault()}>
@@ -22,8 +23,8 @@ export function PhysicalCard({card, compact=false, quantity=1, onOpen}: {card:Ca
         <RarityEffects category={card.category}/>
         {compact && quantity>1 && <small className={s.copies}>x{quantity}</small>}
       </span>
-      <span className={`${s.face} ${s.back}`} aria-hidden={!motion.rear}>
-        <ResourceImage src={card.imageUrl} alt={`${card.title}, dibujo`} draggable={false} loading={compact?"lazy":undefined}/>
+      <span className={`${s.face} ${s.back} ${rarity === 'common' ? s.commonBack : ''}`} aria-hidden={!motion.rear}>
+        {rarity === 'common' ? <CardBack/> : <ResourceImage src={card.imageUrl} alt={`${card.title}, dibujo`} draggable={false} loading={compact?"lazy":undefined}/>}
       </span>
     </span></span>
   </button>;

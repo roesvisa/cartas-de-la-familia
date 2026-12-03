@@ -24,7 +24,8 @@ it.each(['Común','Rara','Especial'])('tilts %s and keeps effects on realistic f
  expect(host.querySelectorAll('[data-rarity]').length).toBe(category==='Común'?1:2);
  expect(host.querySelector('[aria-hidden="true"] [data-rarity]')).toBeNull();
 });
-it('shows the realistic photo first and discovers the illustration when flipped',()=>{
+it.each(['Rara','Especial'])('shows photo then illustration for %s',category=>{
+ render(category);
  expect(button().dataset.rear).toBe('false');
  expect(host.querySelector('[aria-hidden="false"] img')?.getAttribute('src')).toBe('/test-photo.png');
  expect(host.querySelector('[aria-hidden="true"] img')?.getAttribute('src')).toBe('/test-illustration.png');
@@ -113,4 +114,14 @@ it('does not let a second finger cancel the active touch',()=>{
  const cancel=new Event('pointercancel',{bubbles:true});Object.defineProperty(cancel,'pointerId',{value:2});
  act(()=>button().dispatchEvent(cancel));pointer('pointermove',60);
  expect(button().style.getPropertyValue('--turn')).toBe('40deg');
+});
+
+it('shows the shared emblem reverse for common cards after a touch flip',()=>{
+ render('Común');
+ expect(host.querySelector('[aria-hidden="false"] img')?.getAttribute('src')).toBe('/test-photo.png');
+ expect(host.querySelector('img[src="/test-illustration.png"]')).toBeNull();
+ pointer('pointerdown');pointer('pointermove',135);
+ expect(button().dataset.rear).toBe('true');
+ expect(button().getAttribute('aria-label')).toContain('dorso');
+ expect(host.querySelector('[aria-hidden="false"] img')?.getAttribute('src')).toContain('family-card-back.png');
 });
