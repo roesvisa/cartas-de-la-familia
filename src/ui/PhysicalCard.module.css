@@ -27,20 +27,19 @@
 .rarityFrame[data-rarity='common'] { --card-frame:var(--common-frame); }
 .rarityFrame[data-rarity='rare'] { --card-frame:#A9CEDD; }
 .rarityFrame[data-rarity='special'] { --card-frame:#D8B66A; }
-.rarityFrame[data-rarity='common']::after { content:"";position:absolute;inset:0;border-radius:inherit;border:var(--border,2px) solid var(--card-frame);pointer-events:none; }
+.rarityFrame[data-rarity='common']::after { content:"";position:absolute;inset:0;border-radius:inherit;border:calc(var(--border,2px) * 2) solid var(--card-frame);pointer-events:none; }
 .effects { display:block!important;padding:0!important;position:absolute;inset:0;border-radius:inherit;pointer-events:none;backface-visibility:hidden;-webkit-backface-visibility:hidden;--rare-overlay-opacity:.05;--foil-colors:#9BEAF4,#B79DF3,#F3A9DB,#9DC8EF,#F1E6FF; }
 .starField { position:absolute;inset:0;border-radius:inherit;pointer-events:none; }
-.starsBack,.foil,.reflection { position:absolute;inset:var(--border,2px);border-radius:calc(var(--radius,8px) - var(--border,2px));pointer-events:none; }
+.starsBack,.foil,.reflection { position:absolute;inset:calc(var(--border,2px) * 2);border-radius:max(0px,calc(var(--radius,8px) - var(--border,2px) * 2));pointer-events:none; }
 /* The rim is a single masked metallic surface drawn directly over the image edge. */
-.frame { display:block;position:absolute;inset:0;padding:var(--border,2px);border-radius:inherit;
+.frame { display:block;position:absolute;inset:0;padding:calc(var(--border,2px) * 2);border-radius:inherit;
   background:conic-gradient(from var(--rim-angle,0deg),#567e98 0deg,#bde9f5 45deg,#fff 65deg,#a4c8e8 82deg,#52798b 140deg,#def7ff 205deg,#fff 222deg,#9cb4dc 242deg,#567e98 360deg);
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
 }
 .effects[data-rarity='rare'] .starField { display:none; }
-/* One inset metallic rim, shared by both faces; twice the existing 2px/4px variants. */
+/* One inset metallic rim, shared by both faces; matches the unified double-width frame. */
 .effects[data-rarity='special'] .frame {
-  padding:calc(var(--border,2px) * 2);
   background:conic-gradient(from var(--rim-angle,0deg),#95703B 0deg,#D8B66A 45deg,#FFF2CE 65deg,#E6C982 85deg,#A78040 150deg,#FFF2CE 220deg,#D8B66A 240deg,#95703B 360deg);
 }
 .effects[data-rarity='special'] .starField {
