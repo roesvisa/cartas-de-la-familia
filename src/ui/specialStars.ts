@@ -18,6 +18,12 @@ export function previousStarCount(width: number, height: number, border: number)
   }
   return count;
 }
+function unitHash(n: number) {
+  let x = (n | 0) ^ 0x9e3779b9;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
 export type SpecialStar = { x: number; y: number; size: number; depth: number; phase: number };
 export function specialStarLayout(width: number, height: number, border: number): SpecialStar[] {
   const count = Math.floor(previousStarCount(width, height, border) / 2);
@@ -26,14 +32,27 @@ export function specialStarLayout(width: number, height: number, border: number)
   const w = Math.max(0, width - 4 * border), h = Math.max(0, height - 4 * border);
   const columns = Math.max(1, Math.round(Math.sqrt(count * w / Math.max(h, 1))));
   const rows = Math.ceil(count / columns), cellW = w / columns, cellH = h / rows;
+  const lastRowCount = count - (rows - 1) * columns;
+  const lastRowCols = lastRowCount < columns
+    ? Array.from({ length: columns }, (_, c) => c)
+        .sort((a, b) => unitHash(a * 13 + count * 5) - unitHash(b * 13 + count * 5))
+        .slice(0, lastRowCount)
+    : null;
+  const baseSize = Math.min(14, Math.max(0, Math.min(cellW, cellH) - 6) / 1.06, Math.min(cellW, cellH) * .43);
   return Array.from({ length: count }, (_, index) => {
-    const row = Math.floor(index / columns), col = index % columns;
-    const rowCount = Math.min(columns, count - row * columns);
-    const depth = index % 3;
+    const row = Math.floor(index / columns);
+    const colInRow = index % columns;
+    const col = row === rows - 1 && lastRowCols ? lastRowCols[colInRow] : colInRow;
+    const depth = Math.floor(unitHash(index * 17 + count * 3 + 1) * 3);
+    const size = baseSize * [.65, .82, 1][depth];
+    const pad = size * 1.06 / 2 + 1.36;
+    const spanX = Math.max(0, cellW - 2 * pad), spanY = Math.max(0, cellH - 2 * pad);
     return {
-      x: ((col + .5 + (columns-rowCount)/2) * cellW), y: (row + .5) * cellH,
-      size: Math.min(14, Math.max(0, Math.min(cellW, cellH)-6) / 1.06, Math.min(cellW,cellH)*.43) * [.65,.82,1][depth],
-      depth, phase: (index * 2.399963 + row * .47) % (2*Math.PI),
+      x: col * cellW + (spanX > 0 ? pad + unitHash(index * 31 + count * 7 + 2) * spanX : cellW / 2),
+      y: row * cellH + (spanY > 0 ? pad + unitHash(index * 47 + count * 11 + 3) * spanY : cellH / 2),
+      size,
+      depth,
+      phase: unitHash(index * 59 + count * 19 + 5) * 2 * Math.PI,
     };
   });
 }
