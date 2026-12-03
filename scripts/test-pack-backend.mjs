@@ -16,7 +16,17 @@ try {
  create table auth.users(id uuid primary key,email text,invited_at timestamptz,raw_user_meta_data jsonb);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
- for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort()) await db.query(await readFile(`supabase/migrations/${file}`,'utf8'));
+ for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort()) {
+  const sql=await readFile(`supabase/migrations/${file}`,'utf8');
+  if(file.includes('expand_collection_to_45')) {
+   const before=(await db.query('select * from public.cards order by id')).rows;
+   await db.query(sql);await db.query(sql);
+   const after=(await db.query('select * from public.cards order by id')).rows;
+   check(after.length===45,'45 cards after repeated expansion');
+   check(JSON.stringify(after.filter(c=>c.number<=30))===JSON.stringify(before),'Original cards unchanged');
+   check(after.filter(c=>c.number>30).every(c=>!c.available_in_packs && c.image_url==='' && c.realistic_image_url===null),'New positions disabled and without images');
+  } else await db.query(sql);
+ }
  for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql']) {
   await db.query(await readFile(`supabase/tests/${file}`,'utf8'));checks++;console.log(`PASS ${file}`);
  }

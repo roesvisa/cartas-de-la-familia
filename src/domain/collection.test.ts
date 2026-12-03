@@ -4,13 +4,13 @@ import { progress, openPack, ranking } from "./collection";
 import { MockCollectionRepository } from "../data/mockRepository";
 import { login, DEMO_EMAIL, DEMO_PASSWORD } from "../data/mockSession";
 describe("colección familiar", () => {
-  it("comienza vacía con 30 cartas y tres sobres", () => {
+  it("comienza vacía con 45 cartas y tres sobres", () => {
     const d = createFixture();
-    expect(d.cards).toHaveLength(30);
+    expect(d.cards).toHaveLength(45);
     expect(d.packs).toHaveLength(3);
     expect(progress(d.cards, d.inventories[0])).toEqual({
       unique: 0,
-      total: 30,
+      total: 45,
       duplicates: 0,
       ownedTotal: 0,
       percent: 0,
@@ -144,3 +144,10 @@ it('respects the server chronological position for equal unique counts, not name
  ];
  expect(ranking(snapshot).map(row => row.id)).toEqual(['first','later','third']);
 });
+
+ it("counts 30 owned identities against the full 45-card catalog", () => {
+ const d=createFixture(); const quantities=Object.fromEntries(d.cards.slice(0,30).map(c=>[c.id,2]));
+ expect(progress(d.cards,{...d.inventories[0],quantities})).toEqual({unique:30,total:45,duplicates:30,ownedTotal:60,percent:67});
+ expect(d.cards.slice(30).every(c=>c.availableInPacks===false && !c.imageUrl && !c.realisticImageUrl)).toBe(true);
+ expect(d.cards[44].id).toBe('moment-45');
+ });

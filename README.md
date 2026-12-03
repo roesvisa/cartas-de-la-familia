@@ -20,10 +20,10 @@ Para revisar el diseño con datos ficticios, **solo en desarrollo**, abre `http:
 ## Recorrido
 
 1. Ingresar desde bienvenida y completar el login con una cuenta invitada.
-2. Inicio muestra 0/30 cartas y 3 sobres. Colección tiene su estado vacío.
+2. Inicio muestra 0/45 cartas y 3 sobres. Colección tiene su estado vacío.
 3. Abrir sobres, tocar el sobre y revelar sus tres cartas. Tocar la carta ampliada o pulsar Escape para continuar. El diálogo contiene el foco y lo devuelve a la carta.
 4. Ver la colección: el inventario ya contiene las cartas recibidas. Pueden aparecer duplicadas incluso en un mismo sobre; las copias no suman al progreso de únicas.
-5. Buscar por nombre o filtrar Comunes, Raras y Especiales. El filtro Todas muestra los 30 espacios; los filtros de rareza muestran cartas obtenidas.
+5. Buscar por nombre o filtrar Comunes, Raras y Especiales. El filtro Todas muestra los 45 espacios; los filtros de rareza muestran cartas obtenidas.
 6. Tocar una carta obtenida para ver su detalle. Volver a la colección con la flecha.
 7. Ranking muestra miembros de la colección ordenados por cartas únicas. Los usuarios sin cartas no figuran; empates por quien alcanzó antes esa cantidad; los sobres con solo repetidas no cambian la prioridad.
 8. Abrir el siguiente sobre hasta agotar los tres. Inicio pasa por 3, 2, 1 y 0 sobres; el botón queda desactivado al agotarlos.
@@ -61,7 +61,7 @@ Para revisar en teléfono de la misma red: `npm run dev -- --host 0.0.0.0`, y ab
 - `src/ui/tokens.css`: colores, tipografía, radios y espaciado del Design System.
 - `src/main.tsx`: composición e inyección del repositorio y escenarios de prueba.
 
-Cada carta, sobre e inventario está vinculado a una colección. La colección tiene 30 espacios y tres cartas disponibles con identidades e ilustraciones distintas. Los 27 espacios restantes están reservados (`availableInPacks: false`) y no se sortean hasta incorporar su contenido. Cada copia se acumula en el mismo identificador; la colección muestra una carta con xN en la esquina inferior derecha. El catálogo real está en `public.cards` de Supabase. `fixtures.ts` solo alimenta las pruebas y la demo local.
+Cada carta, sobre e inventario está vinculado a una colección. La colección tiene 45 espacios y tres cartas disponibles con identidades e ilustraciones distintas. Los 42 espacios restantes están reservados (`availableInPacks: false`) y no se sortean hasta incorporar su contenido. Cada copia se acumula en el mismo identificador; la colección muestra una carta con xN en la esquina inferior derecha. El catálogo real está en `public.cards` de Supabase. `fixtures.ts` solo alimenta las pruebas y la demo local.
 
 ## Recursos visuales
 
@@ -115,7 +115,7 @@ No hacen falta reglas de reescritura: la navegación de esta demo se maneja en m
 
 ### Resumen de Inicio y Mi colección
 
-Inicio reúne el progreso de cartas únicas y la posición de ranking en una sola tarjeta encima de los sobres. Sin cartas muestra 00/30 y # 0. Mi colección muestra cartas distintas sobre el catálogo de 30 y cartas totales (todas las copias). Las repetidas no aumentan el progreso ni el ranking. La navegación y los textos visibles usan Colección.
+Inicio reúne el progreso de cartas únicas y la posición de ranking en una sola tarjeta encima de los sobres. Sin cartas muestra 00/45 y # 0. Mi colección muestra cartas distintas sobre el catálogo de 45 y cartas totales (todas las copias). Las repetidas no aumentan el progreso ni el ranking. La navegación y los textos visibles usan Colección.
 
 ### Giro de cartas al descubrirlas
 
@@ -186,7 +186,7 @@ Si un administrador crea una cuenta directamente (sin invitación), debe asignar
 
 Migraciones versionadas en `supabase/migrations/`. No volver a aplicarlas sobre el mismo proyecto: ya están instaladas. `supabase/tests/isolation.sql` se ejecuta en SQL Editor como administrador y termina con ROLLBACK: prueba permisos de dos usuarios, inventario, ranking, reintentos, escrituras prohibidas y bloqueo anónimo, sin conservar cuentas de prueba. No prueba el envío de correo.
 
-Pendiente de prueba con cuentas personales: aceptar invitación, definir contraseña, cerrar y abrir sesión desde dos celulares y comprobar el ranking. La colección conserva 30 posiciones y 3 cartas habilitadas; las otras 27 necesitan su contenido definitivo.
+Pendiente de prueba con cuentas personales: aceptar invitación, definir contraseña, cerrar y abrir sesión desde dos celulares y comprobar el ranking. La colección contiene 45 posiciones; las cartas habilitadas se administran en Supabase.
 
 Estado de activación: integración preparada en la rama `codex/supabase-backend`. No publicar en `main` hasta configurar Auth (registro cerrado y URL) y validar una invitación real. Las migraciones sí están aplicadas en el proyecto Supabase.
 

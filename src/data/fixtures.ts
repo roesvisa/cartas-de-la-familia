@@ -19,14 +19,14 @@ export function createFixture(): Snapshot {
     initials: name.slice(0, 2).toUpperCase(),
     avatarUrl: undefined,
   }));
-  const cards = Array.from({ length: 30 }, (_, i) => ({
+  const cards = Array.from({ length: 45 }, (_, i) => ({
     id: `moment-${i + 1}`,
     collectionId: COLLECTION_ID,
     number: i + 1,
     title:
       ["Lucía Sandoval", "Rodrigo", "El alfarero"][i] ??
-      `Carta por descubrir ${i + 1}`,
-    category: i < 18 ? "Común" : i < 26 ? "Rara" : "Especial",
+      (i >= 30 ? `Carta ${i + 1}` : `Carta por descubrir ${i + 1}`),
+    category: i >= 30 ? "Común" : i < 18 ? "Común" : i < 26 ? "Rara" : "Especial",
     availableInPacks: i < 3,
     realisticImageUrl: undefined,
     realisticImagePosition: "left" as const,
