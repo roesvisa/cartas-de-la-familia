@@ -12,6 +12,7 @@
 .scene * { pointer-events:none; }
 .compact { width:100%;aspect-ratio:3/4;--radius:8px;--border:2px; }
 .detail { touch-action:none; width:min(calc(100% - 24px),calc((100dvh - 200px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .75),480px);aspect-ratio:3/4;margin:auto;--radius:21px;--border:4px; }
+.scrollable { touch-action:pan-y; width:min(100%,calc((100dvh - 104px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .75),444px); }
 .scene:focus-visible { outline:2px solid #e3b8fa;outline-offset:5px;border-radius:var(--radius); }
 .tilt,.flip { display:block;position:absolute;inset:0;transform-style:preserve-3d; }
 .tilt { transform:rotateX(var(--tilt,0deg));transition:transform var(--return-duration,350ms) ease-out; }

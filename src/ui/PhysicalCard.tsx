@@ -6,12 +6,12 @@ import { useCardMotion } from './useCardMotion';
 import { cardMotion, visualRarity } from './cardVisualConfig';
 import { RarityEffects } from './RarityEffects';
 import s from './PhysicalCard.module.css';
-export function PhysicalCard({card, compact=false, quantity=1, onOpen}: {card:Card;compact?:boolean;quantity?:number;onOpen?:()=>void}) {
-  const motion=useCardMotion({ allowScroll: compact });
+export function PhysicalCard({card, compact=false, scrollable=false, quantity=1, onOpen}: {card:Card;compact?:boolean;scrollable?:boolean;quantity?:number;onOpen?:()=>void}) {
+  const motion=useCardMotion({ allowScroll: compact || scrollable });
   const [failedRealistic,setFailedRealistic]=useState<string>();
   const realisticMissing=!card.realisticImageUrl||failedRealistic===card.realisticImageUrl;
   const rarity=visualRarity(card.category);
-  return <button type="button" ref={motion.ref} className={`${s.scene} ${compact?s.compact:s.detail}`} data-rear={motion.rear} data-frame={rarity}
+  return <button type="button" ref={motion.ref} className={`${s.scene} ${compact?s.compact:s.detail}${scrollable?` ${s.scrollable}`:''}`} data-rear={motion.rear} data-frame={rarity}
     style={{'--flip-duration':`${cardMotion.flipMs}ms`,'--return-duration':`${cardMotion.returnMs}ms`} as CSSProperties}
     aria-label={`${card.title}, ${card.category}, ${quantity} copias, ${motion.rear?(rarity==='common'?'dorso':'ilustración'):'fotografía'}`}
     aria-keyshortcuts="ArrowLeft ArrowRight Space" {...motion.handlers}
@@ -24,7 +24,7 @@ export function PhysicalCard({card, compact=false, quantity=1, onOpen}: {card:Ca
         {compact && quantity>1 && <small className={s.copies}>x{quantity}</small>}
       </span>
       <span className={`${s.face} ${s.back} ${rarity === 'common' ? s.commonBack : ''}`} aria-hidden={!motion.rear}>
-        {rarity === 'common' ? <CardBack/> : <ResourceImage src={card.imageUrl} alt={`${card.title}, dibujo`} draggable={false} loading={compact?"lazy":undefined}/>}
+        {rarity === 'common' ? <CardBack/> : <ResourceImage src={card.imageUrl} alt={`${card.title}, dibujo`} draggable={false} loading={compact||scrollable?"lazy":undefined}/>}
       </span>
     </span></span>
   </button>;

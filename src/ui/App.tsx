@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
   Search,
   LockKeyhole,
@@ -15,11 +15,10 @@ import {
   Title,
   Navigation,
   EmptyState,
-  Back,
 } from "./Components";
 import type { Page } from "./Components";
 import { Welcome, Login } from "./AuthScreens";
-import { CardDiscovery } from "./CardDiscovery";
+import { CardDetailFeed } from "./CardDiscovery";
 import { CardTile } from "./CardTile";
 import { SwipeToOpen } from "./SwipeToOpen";
 import { PackCountdown } from "./PackCountdown";
@@ -54,6 +53,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     };
   }, [authenticated, model.refresh]);
   const main = useRef<HTMLElement>(null);
+  const albumScrollTop = useRef<number | null>(null);
   const [openingPhase, setOpeningPhase] = useState<
     "idle" | "opening" | "revealing"
   >("idle");
@@ -108,11 +108,26 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
   const rows = data ? ranking(data).filter((r) => r.unique > 0) : [];
   function navigate(p: Page) {
     if (authenticated) void model.refresh();
+    albumScrollTop.current = null;
     setPage(p);
     setDetail(null);
     setOpeningPage(false);
     model.closeReveal();
   }
+  function openDetail(card: Card) {
+    if (!quantity(card)) return;
+    albumScrollTop.current = main.current?.scrollTop ?? 0;
+    setDetail(card);
+  }
+  function closeDetail() {
+    setDetail(null);
+  }
+  useLayoutEffect(() => {
+    if (!detail && albumScrollTop.current !== null && main.current) {
+      main.current.scrollTop = albumScrollTop.current;
+      albumScrollTop.current = null;
+    }
+  }, [detail]);
   function start() {
     model.closeReveal();
     setOpeningPage(true);
@@ -134,7 +149,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
           data-phase={openingPhase}
         />
       )}
-      <main ref={main} tabIndex={-1} className={s.main}>
+      <main ref={main} tabIndex={-1} className={`${s.main} ${detail ? s.detailMain : ""}`}>
         {session === "welcome" ? (
           <Welcome onEnter={() => setSession("login")} />
         ) : session === "login" ? (
@@ -185,11 +200,16 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
             {model.error && <p role="alert">{model.error}</p>}
           </section>
         ) : detail ? (
-          <section className={s.detail}>
-            <Back onClick={() => setDetail(null)} />
-            <h1>{detail.title}</h1>
-            <CardDiscovery key={detail.id} card={detail} />
-          </section>
+          <CardDetailFeed
+            cards={
+              filtered.some((c) => c.id === detail.id && quantity(c) > 0)
+                ? filtered.filter((c) => quantity(c) > 0)
+                : [detail]
+            }
+            initialCardId={detail.id}
+            quantities={quantity}
+            onBack={closeDetail}
+          />
         ) : (
           <>
             {model.error && <p role="alert">{model.error}</p>}
@@ -294,7 +314,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                         key={card.id}
                         card={card}
                         quantity={quantity(card)}
-                        onClick={() => setDetail(card)}
+                        onClick={() => openDetail(card)}
                       />
                     ))}
                   </div>

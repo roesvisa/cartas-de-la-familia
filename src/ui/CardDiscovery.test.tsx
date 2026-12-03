@@ -3,6 +3,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach,beforeEach,expect,it,vi } from 'vitest';
 import { PhysicalCard } from './PhysicalCard';
+import { CardDetailFeed } from './CardDiscovery';
+import { App } from './App';
 import { createFixture } from '../data/fixtures';
 import { cardMotion, gestureAngles, visualRarity } from './cardVisualConfig';
 let host:HTMLDivElement,root:Root;
@@ -124,4 +126,51 @@ it('shows the shared emblem reverse for common cards after a touch flip',()=>{
  expect(button().dataset.rear).toBe('true');
  expect(button().getAttribute('aria-label')).toContain('dorso');
  expect(host.querySelector('[aria-hidden="false"] img')?.getAttribute('src')).toContain('family-card-back.png');
+});
+
+it('renders scrollable owned-only detail feed without external title and starts at selected card',()=>{
+ const cards=createFixture().cards.filter(c=>['moment-1','moment-7','moment-23','moment-28'].includes(c.id));
+ const origOffsetTop=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'offsetTop');
+ Object.defineProperty(HTMLElement.prototype,'offsetTop',{configurable:true,get(){
+  const id=(this as HTMLElement).dataset?.cardId;
+  const idx=cards.findIndex(c=>c.id===id);
+  return idx>=0?idx*700:0;
+ }});
+ try {
+  const onBack=vi.fn();
+  act(()=>root.render(<CardDetailFeed cards={cards} initialCardId="moment-23" quantities={()=>1} onBack={onBack}/>));
+  expect(host.querySelector('h1')).toBeNull();
+  expect([...host.querySelectorAll<HTMLElement>('[data-card-id]')].map(el=>el.dataset.cardId)).toEqual(['moment-1','moment-7','moment-23','moment-28']);
+  const feed=host.querySelector<HTMLElement>('[data-card-id]')!.parentElement!;
+  expect(feed.scrollTop).toBe(1400);
+  const card23=host.querySelector<HTMLButtonElement>('[data-card-id="moment-23"] button')!;
+  vi.spyOn(card23,'getBoundingClientRect').mockReturnValue({width:300} as DOMRect);
+  (HTMLElement.prototype.setPointerCapture as ReturnType<typeof vi.fn>).mockClear();
+  const down=new MouseEvent('pointerdown',{bubbles:true,clientX:100,clientY:200,button:0});Object.defineProperties(down,{isPrimary:{value:true},pointerId:{value:9}});
+  const move=new MouseEvent('pointermove',{bubbles:true,clientX:102,clientY:260,button:0});Object.defineProperties(move,{isPrimary:{value:true},pointerId:{value:9}});
+  act(()=>card23.dispatchEvent(down));act(()=>card23.dispatchEvent(move));
+  expect(HTMLElement.prototype.setPointerCapture).not.toHaveBeenCalled();
+  act(()=>host.querySelector<HTMLButtonElement>('[aria-label="Volver"]')!.click());
+  expect(onBack).toHaveBeenCalledTimes(1);
+ } finally {
+  if (origOffsetTop) Object.defineProperty(HTMLElement.prototype,'offsetTop',origOffsetTop);
+  else delete (HTMLElement.prototype as {offsetTop?:number}).offsetTop;
+ }
+});
+
+it('skips unowned cards in detail and restores collection scroll position when returning',async()=>{
+ const snap=createFixture();
+ snap.inventories[0].quantities={'moment-1':1,'moment-7':2,'moment-23':1,'moment-28':1};
+ const repo={load:vi.fn().mockResolvedValue(snap),open:vi.fn()};
+ await act(async()=>{root.render(<App repository={repo} authenticated/>);});
+ act(()=>[...host.querySelectorAll<HTMLButtonElement>('nav button')].find(b=>b.textContent?.includes('Colección'))!.click());
+ await act(async()=>{});
+ const main=host.querySelector('main')!;
+ main.scrollTop=520;
+ const tile23=[...host.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')?.includes('Carta por descubrir 23'))!;
+ act(()=>tile23.click());
+ expect(host.querySelector('h1')).toBeNull();
+ expect([...host.querySelectorAll<HTMLElement>('[data-card-id]')].map(el=>el.dataset.cardId)).toEqual(['moment-1','moment-7','moment-23','moment-28']);
+ act(()=>host.querySelector<HTMLButtonElement>('[aria-label="Volver"]')!.click());
+ expect(main.scrollTop).toBe(520);
 });
