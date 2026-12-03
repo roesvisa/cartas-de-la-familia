@@ -6,7 +6,7 @@ import { PhysicalCard } from './PhysicalCard';
 import { CardDetailFeed } from './CardDiscovery';
 import { App } from './App';
 import { createFixture } from '../data/fixtures';
-import { cardMotion, gestureAngles, starDepthModifiers, visualRarity } from './cardVisualConfig';
+import { cardMotion, gestureAngles, starDepthModifiers, starFinish, visualRarity } from './cardVisualConfig';
 let host:HTMLDivElement,root:Root;
 beforeEach(()=>{
  vi.useFakeTimers();Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
@@ -195,12 +195,13 @@ it('smooth star targets follow touch without changing flip duration or ambient f
  expect(cardMotion.flipMs).toBe(580);
 });
 
-it('keeps star depth opacity modifiers strictly positive, bounded and out of phase',()=>{
+it('keeps star depth opacity modifiers strictly positive, non-zero and capped at 60% effective opacity',()=>{
  for (let deg=-90; deg<=90; deg+=15) {
   const m=starDepthModifiers(deg, 3);
-  expect(m.back).toBeGreaterThanOrEqual(0.4);
-  expect(m.mid).toBeGreaterThanOrEqual(0.55);
-  expect(m.front).toBeGreaterThanOrEqual(0.55);
-  expect(m.back + m.mid + m.front).toBeLessThanOrEqual(2.05);
+  expect(m.back).toBeGreaterThanOrEqual(0.35);
+  expect(m.mid).toBeGreaterThanOrEqual(0.4);
+  expect(m.front).toBeGreaterThanOrEqual(0.38);
+  expect(starFinish.active * Math.max(m.back, m.mid, m.front)).toBeLessThanOrEqual(0.6);
+  expect(m.brightFront).toBeGreaterThan(0.8);
  }
 });

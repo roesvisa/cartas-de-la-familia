@@ -29,6 +29,7 @@
 .rarityFrame[data-rarity='special'] { --card-frame:#F8CB65; }
 .rarityFrame[data-rarity='common']::after { content:"";position:absolute;inset:0;border-radius:inherit;border:var(--border,2px) solid var(--card-frame);pointer-events:none; }
 .effects { display:block!important;padding:0!important;position:absolute;inset:0;border-radius:inherit;pointer-events:none;backface-visibility:hidden;-webkit-backface-visibility:hidden;--rare-overlay-opacity:.05;--foil-colors:#9BEAF4,#B79DF3,#F3A9DB,#9DC8EF,#F1E6FF; }
+.starField { position:absolute;inset:0;border-radius:inherit;pointer-events:none; }
 .starsBack,.foil,.reflection { position:absolute;inset:var(--border,2px);border-radius:calc(var(--radius,8px) - var(--border,2px));pointer-events:none; }
 /* The rim is a single masked metallic surface drawn directly over the image edge. */
 .frame { display:block;position:absolute;inset:0;padding:var(--border,2px);border-radius:inherit;
@@ -36,7 +37,7 @@
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
 }
-.effects[data-rarity='rare'] .starsBack,.effects[data-rarity='rare'] .foil,.effects[data-rarity='rare'] .reflection { display:none; }
+.effects[data-rarity='rare'] .starField { display:none; }
 .effects[data-rarity='special']::before {
   content:"";position:absolute;inset:var(--border,2px);border-radius:calc(var(--radius,8px) - var(--border,2px));pointer-events:none;
   background:
@@ -46,50 +47,56 @@
 .effects[data-rarity='special'] .frame { background:conic-gradient(from var(--rim-angle,0deg),#a56820,#f8cb65 45deg,#fff9df 65deg,#ffe3a0 85deg,#ae7628 150deg,#fff9df 220deg,#f6d58a 240deg,#a56820); }
 /* Realistic face of Special cards keeps the signature dynamic sky-blue frame. */
 .front .effects[data-rarity='special'] .frame { background:conic-gradient(from var(--rim-angle,0deg),#567e98 0deg,#bde9f5 45deg,#fff 65deg,#a4c8e8 82deg,#52798b 140deg,#def7ff 205deg,#fff 222deg,#9cb4dc 242deg,#567e98 360deg); }
-/* Back depth layer: small, softly diffused stars with very subtle parallax. */
+/* Overall press/release intensity keeps the 350ms transition; max active 0.56 <= 0.60 cap. */
+.effects[data-rarity='special'] .starField {
+  opacity:min(.6, var(--star-strength,.4));
+  transition:opacity 350ms ease-in-out;
+}
+/* Back depth layer: small diffused stars with subtle real-time parallax & color shift. */
 .effects[data-rarity='special'] .starsBack {
   --star-mask-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='%23fff'%3E%3Cpath d='M18 14Q18.6 17.4 22 18Q18.6 18.6 18 22Q17.4 18.6 14 18Q17.4 17.4 18 14Z' opacity='.8'/%3E%3Cpath d='M74 18Q74.5 21 77.5 21.5Q74.5 22 74 25Q73.5 22 70.5 21.5Q73.5 21 74 18Z' opacity='.7'/%3E%3Cpath d='M104 44Q104.6 47.4 108 48Q104.6 48.6 104 52Q103.4 48.6 100 48Q103.4 47.4 104 44Z' opacity='.75'/%3E%3Cpath d='M42 52Q42.6 55.4 46 56Q42.6 56.6 42 60Q41.4 56.6 38 56Q41.4 55.4 42 52Z' opacity='.8'/%3E%3Cpath d='M86 78Q86.6 81.4 90 82Q86.6 82.6 86 86Q85.4 82.6 82 82Q85.4 81.4 86 78Z' opacity='.75'/%3E%3Cpath d='M24 92Q24.5 95 27.5 95.5Q24.5 96 24 99Q23.5 96 20.5 95.5Q23.5 95 24 92Z' opacity='.7'/%3E%3Cpath d='M62 104Q62.5 107 65.5 107.5Q62.5 108 62 111Q61.5 108 58.5 107.5Q61.5 107 62 104Z' opacity='.75'/%3E%3C/g%3E%3C/svg%3E");
   background:
-    radial-gradient(circle at 25% 28%, #f4f1fa 0%, #c6e2f5 36%, #d5c7f4 70%, #efe9f8 100%),
-    linear-gradient(145deg, #f3effa 0%, #c5e3f6 38%, #d7c7f5 68%, #f1d3e6 100%);
-  background-size:180% 180%;
-  background-position:calc(50% + var(--star-shift-x,0%) * .25) calc(50% + var(--star-shift-y,0%) * .25);
+    radial-gradient(circle at 24% 26%, #5ce1ff 0%, #c4a5ff 36%, #f8f4ff 72%),
+    radial-gradient(circle at 78% 72%, #ff8ad4 0%, #9e72ff 40%, #6ce2ff 80%),
+    linear-gradient(145deg, #f8f4ff 0%, #5ce1ff 36%, #b48cff 68%, #ff8ad4 100%);
+  background-size:220% 220%;
+  background-position:calc(50% + var(--star-shift-x,0%) * .5) calc(50% + var(--star-shift-y,0%) * .5);
   -webkit-mask-image:var(--star-mask-back);mask-image:var(--star-mask-back);
   -webkit-mask-size:74px 74px;mask-size:74px 74px;
-  mix-blend-mode:screen;filter:blur(1.05px);
-  opacity:calc(var(--star-strength,.4) * var(--star-mod-back,.49));
+  mix-blend-mode:normal;filter:blur(1.05px) brightness(var(--star-bright-back,1));
+  opacity:var(--star-mod-back,.54);
 }
-/* Mid depth layer: medium stars shifting smoothly across pearl, celeste, lavender, pale rose and soft violet. */
+/* Mid depth layer: medium stars reacting in real time across celeste, lavender, rose, violet and pearl. */
 .effects[data-rarity='special'] .foil {
   --star-mask-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg fill='%23fff'%3E%3Cpath d='M26 18Q27.1 26.9 36 28Q27.1 29.1 26 38Q24.9 29.1 16 28Q24.9 26.9 26 18Z'/%3E%3Cpath d='M114 15Q114.9 21.1 121 22Q114.9 22.9 114 29Q113.1 22.9 107 22Q113.1 21.1 114 15Z' opacity='.9'/%3E%3Cpath d='M72 47Q73.3 56.7 83 58Q73.3 59.3 72 69Q70.7 59.3 61 58Q70.7 56.7 72 47Z'/%3E%3Cpath d='M140 69Q140.9 75.1 147 76Q140.9 76.9 140 83Q139.1 76.9 133 76Q139.1 75.1 140 69Z' opacity='.85'/%3E%3Cpath d='M24 99Q24.9 105.1 31 106Q24.9 106.9 24 113Q23.1 106.9 17 106Q23.1 105.1 24 99Z' opacity='.9'/%3E%3Cpath d='M96 108Q97.2 116.8 106 118Q97.2 119.2 96 128Q94.8 119.2 86 118Q94.8 116.8 96 108Z'/%3E%3Cpath d='M52 138Q52.8 143.2 58 144Q52.8 144.8 52 150Q51.2 144.8 46 144Q51.2 143.2 52 138Z' opacity='.85'/%3E%3Cpath d='M64 12Q64.5 15.5 68 16Q64.5 16.5 64 20Q63.5 16.5 60 16Q63.5 15.5 64 12Z' opacity='.7'/%3E%3Cpath d='M18 62Q18.5 65.5 22 66Q18.5 66.5 18 70Q17.5 66.5 14 66Q17.5 65.5 18 62Z' opacity='.7'/%3E%3Cpath d='M126 42Q126.5 45.5 130 46Q126.5 46.5 126 50Q125.5 46.5 122 46Q125.5 45.5 126 42Z' opacity='.75'/%3E%3Cpath d='M48 88Q48.5 91.5 52 92Q48.5 92.5 48 96Q47.5 92.5 44 92Q47.5 91.5 48 88Z' opacity='.7'/%3E%3Cpath d='M136 130Q136.5 133.5 140 134Q136.5 134.5 136 138Q135.5 134.5 132 134Q135.5 133.5 136 130Z' opacity='.75'/%3E%3C/g%3E%3C/svg%3E");
   background:
-    radial-gradient(circle at 20% 24%, #9ad9f5 0%, #c8b4f4 26%, rgba(246, 243, 252, .65) 54%),
-    radial-gradient(circle at 78% 24%, #f5b9dc 0%, #f8f5fc 28%, rgba(196, 175, 242, .62) 56%),
-    radial-gradient(circle at 50% 56%, #f9f6fd 0%, #b190eb 28%, rgba(154, 217, 245, .64) 56%),
-    radial-gradient(circle at 24% 80%, #c9b5f5 0%, #f4b8dc 28%, rgba(247, 244, 252, .62) 56%),
-    linear-gradient(130deg, #f8f5fc 0%, #9cdbf5 32%, #cbb7f6 64%, #f4b8dc 100%);
-  background-size:210% 210%;
-  background-position:calc(50% + var(--star-shift-x,0%) * .65) calc(50% + var(--star-shift-y,0%) * .65);
+    radial-gradient(circle at 18% 24%, #38d6ff 0%, #8f5bff 28%, rgba(250, 246, 255, .78) 56%),
+    radial-gradient(circle at 80% 22%, #ff6ec7 0%, #faf6ff 28%, rgba(180, 140, 255, .74) 56%),
+    radial-gradient(circle at 50% 54%, #faf6ff 0%, #9e72ff 28%, rgba(56, 214, 255, .76) 56%),
+    radial-gradient(circle at 22% 80%, #b48cff 0%, #ff7ad0 28%, rgba(250, 246, 255, .72) 56%),
+    linear-gradient(130deg, #faf6ff 0%, #38d6ff 30%, #b48cff 62%, #ff6ec7 100%);
+  background-size:260% 260%;
+  background-position:calc(50% + var(--star-shift-x,0%) * 1.35) calc(50% + var(--star-shift-y,0%) * 1.35);
   -webkit-mask-image:var(--star-mask-a);mask-image:var(--star-mask-a);
   -webkit-mask-size:108px 108px;mask-size:108px 108px;
-  mix-blend-mode:screen;filter:blur(.55px);
-  opacity:calc(var(--star-strength,.4) * var(--star-mod-mid,.71));
+  mix-blend-mode:normal;filter:blur(.55px) brightness(var(--star-bright-mid,1));
+  opacity:var(--star-mod-mid,.69);
 }
-/* Front depth layer: crisper accent stars with stronger pastel hues and counter-parallax. */
+/* Front depth layer: crisper accent stars with stronger holographic colors and counter-parallax. */
 .effects[data-rarity='special'] .reflection {
   --star-mask-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 148 148'%3E%3Cg fill='%23fff'%3E%3Cpath d='M44 25Q45 33 53 34Q45 35 44 43Q43 35 35 34Q43 33 44 25Z'/%3E%3Cpath d='M116 35Q116.8 41.2 123 42Q116.8 42.8 116 49Q115.2 42.8 109 42Q115.2 41.2 116 35Z' opacity='.9'/%3E%3Cpath d='M22 74Q22.9 81.1 30 82Q22.9 82.9 22 90Q21.1 82.9 14 82Q21.1 81.1 22 74Z'/%3E%3Cpath d='M84 67Q85.1 74.9 93 76Q85.1 77.1 84 85Q82.9 77.1 75 76Q82.9 74.9 84 67Z'/%3E%3Cpath d='M126 104Q126.9 111.1 134 112Q126.9 112.9 126 120Q125.1 112.9 118 112Q125.1 111.1 126 104Z' opacity='.9'/%3E%3Cpath d='M54 116Q54.8 122.2 61 123Q54.8 123.8 54 130Q53.2 123.8 47 123Q53.2 122.2 54 116Z' opacity='.85'/%3E%3C/g%3E%3C/svg%3E");
   background:
-    radial-gradient(circle at 26% 24%, #8fd4f5 0%, #f5b4db 28%, rgba(248, 245, 252, .68) 54%),
-    radial-gradient(circle at 76% 32%, #bfa4f4 0%, #98d8f5 28%, rgba(245, 184, 220, .62) 56%),
-    radial-gradient(circle at 46% 74%, #f4b2d8 0%, #a986ec 28%, rgba(248, 245, 252, .65) 56%),
-    radial-gradient(circle at 82% 82%, #faf7ff 0%, #8fd4f5 26%, rgba(191, 164, 244, .65) 54%),
-    linear-gradient(225deg, #8fd4f5 0%, #bfa4f4 35%, #f4b2d8 68%, #f8f5fc 100%);
-  background-size:235% 235%;
-  background-position:calc(50% - var(--star-shift-x,0%) * 1.15) calc(50% + var(--star-shift-y,0%) * 1.15);
+    radial-gradient(circle at 24% 24%, #2cc9ff 0%, #ff6ec7 30%, rgba(250, 246, 255, .80) 56%),
+    radial-gradient(circle at 78% 30%, #9b72ff 0%, #38d6ff 30%, rgba(255, 110, 199, .74) 56%),
+    radial-gradient(circle at 46% 74%, #ff6ec7 0%, #8b5cf6 30%, rgba(250, 246, 255, .76) 56%),
+    radial-gradient(circle at 82% 82%, #faf6ff 0%, #2cc9ff 28%, rgba(164, 120, 255, .78) 56%),
+    linear-gradient(225deg, #2cc9ff 0%, #a478ff 34%, #ff6ec7 68%, #faf6ff 100%);
+  background-size:290% 290%;
+  background-position:calc(50% - var(--star-shift-x,0%) * 1.85) calc(50% + var(--star-shift-y,0%) * 1.85);
   -webkit-mask-image:var(--star-mask-b);mask-image:var(--star-mask-b);
   -webkit-mask-size:122px 122px;mask-size:122px 122px;
-  mix-blend-mode:screen;filter:blur(.2px);
-  opacity:calc(var(--star-strength,.4) * var(--star-mod-front,.71));
+  mix-blend-mode:normal;filter:blur(.2px) brightness(var(--star-bright-front,1));
+  opacity:var(--star-mod-front,.70);
 }
 .copies { position:absolute;bottom:5px;right:5px;z-index:1;border-radius:12px;background:#321a47;color:white;padding:4px 7px;border:1px solid #f8cb65;font-size:14px;font-weight:700;min-width:32px; }
 .missing { display:grid;place-items:center;height:100%;padding:12px;font-size:14px;color:#d7cbe5; }
@@ -115,13 +122,6 @@
 }
 .commonBack { border:0; }
 
-.effects[data-rarity='special'] .starsBack,
-.effects[data-rarity='special'] .foil,
-.effects[data-rarity='special'] .reflection {
-  transition: opacity 350ms ease-in-out, background-color 350ms ease-in-out;
-}
 @media(prefers-reduced-motion:reduce) {
-  .effects[data-rarity='special'] .starsBack,
-  .effects[data-rarity='special'] .foil,
-  .effects[data-rarity='special'] .reflection { transition: none; }
+  .effects[data-rarity='special'] .starField { transition: none; }
 }

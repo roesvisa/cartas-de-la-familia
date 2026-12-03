@@ -25,6 +25,9 @@ export function useCardMotion({ allowScroll = true } = {}) {
     el.style.setProperty('--star-mod-back', `${mods.back}`);
     el.style.setProperty('--star-mod-mid', `${mods.mid}`);
     el.style.setProperty('--star-mod-front', `${mods.front}`);
+    el.style.setProperty('--star-bright-back', `${mods.brightBack}`);
+    el.style.setProperty('--star-bright-mid', `${mods.brightMid}`);
+    el.style.setProperty('--star-bright-front', `${mods.brightFront}`);
     el.style.setProperty('--star-strength', `${active ? starFinish.active : starFinish.rest}`);
     el.style.setProperty('--star-color', starColor(isReduced ? 0 : y, isReduced ? 0 : x));
     el.style.setProperty('--foil-strength', `${active ? cardFinish.foilActive : cardFinish.foilRest}`);
