@@ -19,3 +19,12 @@ export function starColor(turn: number, tilt: number) {
   const position=t*(colors.length-1), index=Math.min(colors.length-2,Math.floor(position)), fraction=position-index;
   return `rgb(${colors[index].map((v,i)=>Math.round(v+(colors[index+1][i]-v)*fraction)).join(', ')})`;
 }
+/** Out-of-phase, strictly non-zero opacity multipliers for the 3 star depth layers. */
+export function starDepthModifiers(offset: number, tilt: number) {
+  const rad = (offset * 2.2 + tilt * 6) * Math.PI / 180;
+  return {
+    back: +(0.49 + 0.07 * Math.sin(rad)).toFixed(3),
+    mid: +(0.71 + 0.11 * Math.sin(rad + 2.1)).toFixed(3),
+    front: +(0.71 + 0.13 * Math.sin(rad + 4.2)).toFixed(3),
+  };
+}
