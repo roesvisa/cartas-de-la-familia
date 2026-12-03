@@ -205,3 +205,25 @@ it('keeps star depth opacity modifiers strictly positive, non-zero and capped at
   expect(m.brightFront).toBeGreaterThan(0.8);
  }
 });
+
+it('updates individual Special stars on both faces through the existing touch gesture',()=>{
+ vi.stubGlobal('ResizeObserver',class {
+  constructor(private callback:ResizeObserverCallback){}
+  observe(target:Element){this.callback([{target,contentRect:{width:300,height:400}} as ResizeObserverEntry],this as unknown as ResizeObserver);}
+  disconnect(){}
+ });
+ render('Especial');
+ const faces=host.querySelectorAll('[data-rarity="special"][aria-hidden="true"]');
+ expect(faces.length).toBeGreaterThan(0);
+ const stars=[...host.querySelectorAll<HTMLElement>('[data-star-phase]')];
+ expect(stars.length).toBeGreaterThan(0);
+ const original=stars.map(star=>star.style.backgroundColor);
+ pointer('pointerdown');pointer('pointermove',35,12);
+ expect(stars.some((star,i)=>star.style.backgroundColor!==original[i])).toBe(true);
+ expect(stars.some(star=>star.style.transform.includes('scale('))).toBe(true);
+ const photo=host.querySelector('[aria-hidden="false"]')!;
+ const illustration=host.querySelector('[aria-hidden="true"]')!;
+ expect(photo.querySelectorAll('[data-star-phase]').length).toBe(illustration.querySelectorAll('[data-star-phase]').length);
+ pointer('pointerup');
+ expect(stars.every(star=>star.style.transform.endsWith('scale(1)'))).toBe(true);
+});
