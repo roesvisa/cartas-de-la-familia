@@ -20,16 +20,16 @@ afterEach(()=>{act(()=>root.unmount());host.remove();vi.useRealTimers();vi.resto
 function render(category:string,missing=false){act(()=>root.render(<PhysicalCard card={{...createFixture().cards[0],imageUrl:"/test-illustration.png",category,realisticImageUrl:missing?undefined:"/test-photo.png"}}/>));}
 function pointer(type:string,x=0,y=0){const e=new MouseEvent(type,{bubbles:true,clientX:x,clientY:y,button:0});Object.defineProperties(e,{isPrimary:{value:true},pointerId:{value:1},pointerType:{value:'touch'}});act(()=>host.querySelector('button')!.dispatchEvent(e));act(()=>vi.advanceTimersByTime(16));}
 const button=()=>host.querySelector('button')!;
-it.each(['Común','Rara','Especial'])('tilts %s and applies rarity effects to both faces for rare and special',category=>{
+it.each(['Común','Rara','Especial'])('tilts %s and keeps rarity effects off the photo and on the illustration',category=>{
  render(category);pointer('pointerdown');pointer('pointermove',45,15);
  expect(button().style.getPropertyValue('--turn')).toBe('30deg');expect(button().style.getPropertyValue('--tilt')).not.toBe('0deg');
  if (category==='Común') {
   expect(host.querySelectorAll('[data-rarity]').length).toBe(1);
   expect(host.querySelector('[aria-hidden="true"] [data-rarity]')).toBeNull();
  } else {
-  expect(host.querySelectorAll('[aria-hidden="false"] [data-rarity]').length).toBe(1);
+  expect(host.querySelectorAll('[aria-hidden="false"] [data-rarity]').length).toBe(0);
   expect(host.querySelectorAll('[aria-hidden="true"] [data-rarity]').length).toBe(1);
-  expect(host.querySelectorAll('[data-rarity]').length).toBe(4);
+  expect(host.querySelectorAll('[data-rarity]').length).toBe(2);
  }
 });
 it.each(['Rara','Especial'])('shows photo then illustration for %s',category=>{
@@ -179,4 +179,15 @@ it('skips unowned cards in detail and restores collection scroll position when r
  expect([...host.querySelectorAll<HTMLElement>('[data-card-id]')].map(el=>el.dataset.cardId)).toEqual(['moment-1','moment-7','moment-23','moment-28']);
  act(()=>host.querySelector<HTMLButtonElement>('[aria-label="Volver"]')!.click());
  expect(main.scrollTop).toBe(520);
+});
+
+it('smooth star targets follow touch without changing flip duration or ambient foil',()=>{
+ render('Especial');pointer('pointerdown');
+ expect(button().style.getPropertyValue('--star-strength')).toBe('0.56');
+ const start=button().style.getPropertyValue('--star-color');
+ pointer('pointermove',45,10);
+ expect(button().style.getPropertyValue('--star-color')).not.toBe(start);
+ pointer('pointerup');
+ expect(button().style.getPropertyValue('--star-strength')).toBe('0.4');
+ expect(cardMotion.flipMs).toBe(580);
 });

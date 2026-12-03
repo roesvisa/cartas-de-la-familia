@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
-import { cardMotion, cardFinish, gestureAngles } from './cardVisualConfig';
+import { cardMotion, cardFinish, gestureAngles, starFinish, starColor } from './cardVisualConfig';
 // Only the active card schedules frames. React updates only when its face changes.
 export function useCardMotion({ allowScroll = true } = {}) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -16,6 +16,8 @@ export function useCardMotion({ allowScroll = true } = {}) {
     el.style.setProperty('--light-x', `${50 + Math.sin(offset * Math.PI / 180) * cardFinish.reflectionTravel}%`);
     el.style.setProperty('--light-y', `${50 + x * 4}%`);
     el.style.setProperty('--rim-angle', `${offset * 4 + x * 12}deg`);
+    el.style.setProperty('--star-strength', `${active ? starFinish.active : starFinish.rest}`);
+    el.style.setProperty('--star-color', starColor(reduced() ? 0 : y, reduced() ? 0 : x));
     el.style.setProperty('--foil-strength', `${active ? cardFinish.foilActive : cardFinish.foilRest}`);
   }
   function settle() {
@@ -39,6 +41,7 @@ export function useCardMotion({ allowScroll = true } = {}) {
     onPointerDown(e: PointerEvent<HTMLButtonElement>) {
       if (busy.current || gesture.current || !e.isPrimary || e.button !== 0) return;
       moved.current = false;
+      paint(base.current, 0, true);
       gesture.current = {id:e.pointerId,x:e.clientX,y:e.clientY,width:e.currentTarget.getBoundingClientRect().width};
       if (!allowScroll) e.currentTarget.setPointerCapture(e.pointerId);
     },

@@ -10,3 +10,12 @@ export function gestureAngles(dx: number, dy: number, width: number) {
   return { y: dx / Math.max(1, width * cardMotion.sensitivity) * cardMotion.threshold,
     x: Math.max(-cardMotion.maxTilt, Math.min(cardMotion.maxTilt, -dy / Math.max(1, width) * 12)) };
 }
+
+export const starFinish = { rest: .4, active: .56 };
+/** Continuous, low-saturation tint driven by the existing orientation, not randomness. */
+export function starColor(turn: number, tilt: number) {
+  const t=(Math.sin((turn + tilt * 4)*Math.PI/180)+1)/2;
+  const colors=[[225,242,250],[235,226,248],[250,231,241],[250,248,242]];
+  const position=t*(colors.length-1), index=Math.min(colors.length-2,Math.floor(position)), fraction=position-index;
+  return `rgb(${colors[index].map((v,i)=>Math.round(v+(colors[index+1][i]-v)*fraction)).join(', ')})`;
+}

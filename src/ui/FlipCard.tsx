@@ -76,7 +76,7 @@ export function FlipCard({ card, index, revealed, isNew = false, onReveal }: {
       }}>
       <span className={s.rotor} data-dragging={dragging} style={{transform: `rotateY(${revealed ? 180 : angle}deg)`}}>
         <span className={s.back} aria-hidden="true"><CardBack/></span>
-        <span className={`${s.front} ${cardStyle.rarityFrame}`} data-rarity={visualRarity(card.category)} aria-hidden="true"><ResourceImage src={card.realisticImageUrl} fallback="Fotografía aún no disponible" style={{objectPosition:card.realisticImagePosition??'center'}} alt="" draggable={false} /><RarityEffects category={card.category}/></span>
+        <span className={`${s.front} ${cardStyle.rarityFrame}`} data-rarity={visualRarity(card.category)} aria-hidden="true"><ResourceImage src={visualRarity(card.category) === 'common' ? card.realisticImageUrl : card.imageUrl} fallback={visualRarity(card.category) === 'common' ? 'Fotografía aún no disponible' : 'Ilustración aún no disponible'} style={{objectPosition:visualRarity(card.category) === 'common' ? (card.realisticImagePosition??'center') : 'center'}} alt="" draggable={false} /><RarityEffects category={card.category}/></span>
       </span>
       {revealed && isNew && <span className={s.newTag}>Nueva</span>}
     </button>
