@@ -87,8 +87,8 @@ it.each([1,-1])("completa automáticamente al cruzar el canto en dirección %s",
  act(() => vi.runAllTimers());
  expect(reveal).toHaveBeenCalledTimes(1);
 });
-it("muestra la versión realista al salir del sobre y fallback si falta", () => {
-  const card = { ...createFixture().cards[0], imageUrl: "/ilustracion.png", realisticImageUrl: "/realista.png", realisticImagePosition: "left" as const };
+it.each(["Común", "Rara", "Especial"])("muestra la versión realista al salir del sobre para %s y fallback si falta", (category) => {
+  const card = { ...createFixture().cards[0], category, imageUrl: "/ilustracion.png", realisticImageUrl: "/realista.png", realisticImagePosition: "left" as const };
   act(() => root.render(<FlipCard card={card} index={0} revealed={true} onReveal={() => {}} />));
   const imgs = [...container.querySelectorAll("img")].map(i => i.getAttribute("src"));
   expect(imgs).toContain("/realista.png");

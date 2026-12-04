@@ -70,7 +70,7 @@ it("muestra tag Nueva sin textos inferiores, brillo en nuevas y lluvia de brillo
     act(() => container.querySelector<HTMLButtonElement>('[aria-label="Revelar carta 2"]')!.click());
     act(() => vi.runAllTimers());
     expect(container.querySelector("dialog")!.textContent).toBe("");
-    expect(container.querySelector("dialog img")?.getAttribute("src")).toBe("/i2.png");
+    expect(container.querySelector("dialog img")?.getAttribute("src")).toBe("/r2.png");
     expect(container.querySelector('[data-new-reveal="true"]')).toBeNull();
     expect(container.querySelector('[data-special-sparkles="true"]')).toBeNull();
     act(() => container.querySelector<HTMLButtonElement>('[aria-label="Cerrar carta y continuar"]')!.click());
@@ -81,7 +81,7 @@ it("muestra tag Nueva sin textos inferiores, brillo en nuevas y lluvia de brillo
     expect(container.querySelector("dialog")!.textContent).toBe("Nueva");
     expect(container.querySelector('[data-new-reveal="true"]')).not.toBeNull();
     expect(container.querySelector('[data-special-sparkles="true"]')).not.toBeNull();
-    expect(container.querySelector("dialog img")?.getAttribute("src")).toBe("/i3.png");
+    expect(container.querySelector("dialog img")?.getAttribute("src")).toBe("/r3.png");
     expect(container.querySelectorAll('[data-special-sparkles="true"] svg').length).toBeGreaterThan(20);
   } finally {
     act(() => root.unmount());

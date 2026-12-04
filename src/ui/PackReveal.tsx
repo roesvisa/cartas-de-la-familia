@@ -49,9 +49,9 @@ function RevealedLargeCard({
             aria-hidden={false}
           >
             <ResourceImage
-              src={rarity === 'common' ? card.realisticImageUrl : card.imageUrl}
-              fallback={rarity === 'common' ? 'Fotografía aún no disponible' : 'Ilustración aún no disponible'}
-              style={{ objectPosition: rarity === 'common' ? (card.realisticImagePosition ?? 'center') : 'center' }}
+              src={card.realisticImageUrl}
+              fallback="Fotografía aún no disponible"
+              style={{ objectPosition: card.realisticImagePosition ?? 'center' }}
               alt={card.title}
               draggable={false}
             />
