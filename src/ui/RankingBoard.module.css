@@ -11,7 +11,6 @@
 .medal { position: absolute; bottom: -13px; left: calc(50% - 13px); width: 26px; height: 26px; border-radius: 50%; background: var(--medal); color: #32183d; display: grid; place-items: center; font-size: 14px; border: 2px solid #32183d; }
 .name { display: block; font-size: 18px; overflow-wrap: anywhere; }
 .identity { min-height: 25px; padding-top: 3px; }
-.you { display: inline-block; border-radius: 6px; padding: 2px 6px; font-size: 10px; background: #eee0ff; color: #43245b; vertical-align: middle; }
 .step { height: 92px; border: 1px solid var(--medal); border-bottom: 0; border-radius: 14px 14px 0 0; background: linear-gradient(180deg,var(--step),#37203e); padding-top: 17px; display: flex; flex-direction: column; gap: 3px; }
 .step strong { font-size: 25px; }
 .step span { font-size: 12px; color: #f4e8fa; }
@@ -24,6 +23,5 @@
 .position { min-width: 25px; text-align: center; font-size: 18px; color: #e8d4ef; }
 .list img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
 .list strong { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
-.list .you { margin-left: 5px; }
 .count { font-size: 14px; font-weight: 700; white-space: nowrap; }
 @media (max-width: 350px) { .list li { gap: 6px; padding-inline: 6px; } .list strong { font-size: 12px; } .name { font-size: 16px; } }

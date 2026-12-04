@@ -30,6 +30,10 @@
   min-height: 44px;
 }
 .ranking svg { width: 25px; flex-shrink: 0; color: #8845e7; }
+/* Deeper medal tones remain legible on the cream summary surface. */
+.ranking svg[data-podium="1"] { color: #B8860B; }
+.ranking svg[data-podium="2"] { color: #8A8F99; }
+.ranking svg[data-podium="3"] { color: #B87333; }
 .centerIcon { width: 36px; height: 42px; object-fit: contain; }
 .collection .metric { justify-content: center; }
 @media (max-width: 350px) {

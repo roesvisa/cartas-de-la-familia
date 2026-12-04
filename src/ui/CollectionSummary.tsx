@@ -27,7 +27,7 @@ export function CollectionSummary({ unique, capacity, ownedTotal, rank, onRankin
       </Metric>
       {home ? (
         <button className={s.ranking} onClick={onRanking}>
-          <Trophy aria-hidden="true" />
+          <Trophy aria-hidden="true" data-podium={rank >= 1 && rank <= 3 ? rank : undefined} />
           <div><span>Mi ranking</span><p><strong># {rank}</strong></p></div>
         </button>
       ) : (
