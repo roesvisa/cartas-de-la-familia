@@ -6,6 +6,13 @@ const INFINITE_TEST_PACK_USER_IDS = new Set([
   '07ee9584-aab0-4589-aa21-e4e9505f28c7', // Camila (cuenta de pruebas)
 ]);
 
+function normalizeRarity(category: string): 'common' | 'rare' | 'special' {
+  const value = category.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (value === 'especial' || value === 'special') return 'special';
+  if (value === 'rara' || value === 'rare') return 'rare';
+  return 'common';
+}
+
 function withInfiniteTestPacks(snapshot: Snapshot, openedCount: number): Snapshot {
   const userId = snapshot.user.id;
   const collectionId = snapshot.collection.id;
@@ -52,19 +59,21 @@ export class SupabaseCollectionRepository implements CollectionRepository {
   async open(collectionId: string, packId: string): Promise<OpenPackResult> {
     const testSnapshot = this.testSnapshots.get(collectionId);
     if (testSnapshot && INFINITE_TEST_PACK_USER_IDS.has(testSnapshot.user.id)) {
-      const pool = testSnapshot.cards.filter(
-        (c) => c.collectionId === collectionId && c.availableInPacks !== false,
-      );
+      const pool = testSnapshot.cards.filter((c) => c.collectionId === collectionId);
       if (!pool.length) throw new Error('Esta colección todavía no tiene cartas.');
       let seen = this.testSeenCards.get(collectionId);
       if (!seen) {
         seen = new Set<string>();
         this.testSeenCards.set(collectionId, seen);
       }
-      const revealed = Array.from({ length: 3 }, () => {
-        const card = pool[Math.floor(Math.random() * pool.length)];
-        const duplicate = seen.has(card.id);
-        seen.add(card.id);
+      const rarities = ['common', 'rare', 'special'] as const;
+      const revealed = rarities.map((targetRarity) => {
+        const bucket = pool.filter((c) => normalizeRarity(c.category) === targetRarity);
+        const withPhoto = bucket.filter((c) => Boolean(c.realisticImageUrl));
+        const candidates = withPhoto.length ? withPhoto : bucket.length ? bucket : pool;
+        const card = candidates[Math.floor(Math.random() * candidates.length)];
+        const duplicate = seen!.has(card.id);
+        seen!.add(card.id);
         return { card, duplicate };
       });
       const nextOpened = (this.testOpenedCounts.get(collectionId) ?? 0) + 1;
