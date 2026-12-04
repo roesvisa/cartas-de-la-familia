@@ -41,7 +41,7 @@ it.each([true, false])("usa la acción principal correcta con sobres disponibles
   }
 });
 
-it("muestra tag Nueva sin textos inferiores, brillo en nuevas y lluvia de brillos solo en nueva Especial", () => {
+it("muestra solo el tag Nueva sin destello en nuevas, y fuegos dorados con destello detrás en toda Especial", () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.useFakeTimers();
   HTMLDialogElement.prototype.showModal = vi.fn();
@@ -56,31 +56,35 @@ it("muestra tag Nueva sin textos inferiores, brillo en nuevas y lluvia de brillo
   ];
   try {
     act(() => root.render(<PackReveal cards={pack} available={false} onAlbum={() => {}} onHome={() => {}} onNext={() => {}} />));
-    // 1. Nueva Común: tiene tag Nueva y brillo, sin lluvia especial ni textos antiguos
+    // 1. Nueva Común: tiene tag Nueva, SIN destello de nueva ni fuegos artificiales
     act(() => container.querySelector<HTMLButtonElement>('[aria-label="Revelar carta 1"]')!.click());
     act(() => vi.runAllTimers());
     expect(container.querySelector("dialog")!.textContent).toBe("Nueva");
-    expect(container.querySelector('[data-new-reveal="true"]')).not.toBeNull();
+    expect(container.querySelector('[data-new-reveal]')).toBeNull();
     expect(container.querySelector('[data-special-sparkles="true"]')).toBeNull();
     expect(container.textContent).not.toContain("Toca para continuar");
     expect(container.textContent).not.toContain("Repetida");
     act(() => container.querySelector<HTMLButtonElement>('[aria-label="Cerrar carta y continuar"]')!.click());
 
-    // 2. Repetida Especial: sin tag Nueva, sin brillo de nueva y sin lluvia de brillos
+    // 2. Repetida Especial: sin tag Nueva, pero SÍ muestra destello y fuegos dorados detrás de la carta
     act(() => container.querySelector<HTMLButtonElement>('[aria-label="Revelar carta 2"]')!.click());
     act(() => vi.runAllTimers());
     expect(container.querySelector("dialog")!.textContent).toBe("");
     expect(container.querySelector("dialog img")?.getAttribute("src")).toBe("/r2.png");
-    expect(container.querySelector('[data-new-reveal="true"]')).toBeNull();
-    expect(container.querySelector('[data-special-sparkles="true"]')).toBeNull();
+    expect(container.querySelector('[data-new-reveal]')).toBeNull();
+    const fireworks2 = container.querySelector('[data-special-sparkles="true"]');
+    expect(fireworks2).not.toBeNull();
+    expect(fireworks2!.nextElementSibling?.getAttribute("aria-label")).toBe("Cerrar carta y continuar");
     act(() => container.querySelector<HTMLButtonElement>('[aria-label="Cerrar carta y continuar"]')!.click());
 
-    // 3. Nueva Especial: tag Nueva + brillo + lluvia de brillos cayendo
+    // 3. Nueva Especial: tag Nueva + destello y fuegos dorados detrás de la carta
     act(() => container.querySelector<HTMLButtonElement>('[aria-label="Revelar carta 3"]')!.click());
     act(() => vi.runAllTimers());
     expect(container.querySelector("dialog")!.textContent).toBe("Nueva");
-    expect(container.querySelector('[data-new-reveal="true"]')).not.toBeNull();
-    expect(container.querySelector('[data-special-sparkles="true"]')).not.toBeNull();
+    expect(container.querySelector('[data-new-reveal]')).toBeNull();
+    const fireworks3 = container.querySelector('[data-special-sparkles="true"]');
+    expect(fireworks3).not.toBeNull();
+    expect(fireworks3!.nextElementSibling?.getAttribute("aria-label")).toBe("Cerrar carta y continuar");
     expect(container.querySelector("dialog img")?.getAttribute("src")).toBe("/r3.png");
     expect(container.querySelectorAll('[data-special-sparkles="true"] svg').length).toBeGreaterThan(20);
   } finally {

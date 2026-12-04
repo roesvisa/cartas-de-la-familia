@@ -13,12 +13,10 @@ import s from "./App.module.css";
 function RevealedLargeCard({
   card,
   isNew,
-  freshReveal,
   onClose,
 }: {
   card: Card;
   isNew: boolean;
-  freshReveal: boolean;
   onClose: () => void;
 }) {
   const motion = useCardMotion({ allowScroll: false, allowFlip: false });
@@ -45,7 +43,6 @@ function RevealedLargeCard({
           <span
             className={`${finish.packArtwork} ${finish.rarityFrame}`}
             data-rarity={rarity}
-            data-new-reveal={freshReveal && isNew ? 'true' : undefined}
             aria-hidden={false}
           >
             <ResourceImage
@@ -86,8 +83,8 @@ export function PackReveal({
   }, [large]);
   const active = large !== null ? cards[large] : null;
   const isNewActive = Boolean(active && !active.duplicate);
-  const isSpecialNew = Boolean(
-    active && !active.duplicate && visualRarity(active.card.category) === 'special',
+  const isSpecialActive = Boolean(
+    active && visualRarity(active.card.category) === 'special',
   );
   return (
     <section className={s.reveal}>
@@ -137,12 +134,11 @@ export function PackReveal({
       >
         {active && (
           <>
-            {freshReveal && isSpecialNew && <NewSpecialSparkles key={sparkleKey} />}
+            {freshReveal && isSpecialActive && <NewSpecialSparkles key={sparkleKey} />}
             <RevealedLargeCard
               key={large}
               card={active.card}
               isNew={isNewActive}
-              freshReveal={freshReveal}
               onClose={() => setLarge(null)}
             />
           </>

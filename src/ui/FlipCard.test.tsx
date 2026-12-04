@@ -97,18 +97,18 @@ it.each(["Común", "Rara", "Especial"])("muestra la versión realista al salir d
   expect(container.textContent).toContain("Fotografía aún no disponible");
 });
 
-it("voltea una carta nueva a 180deg y mantiene el brillo y el tag Nueva al revelarse", () => {
+it("voltea una carta nueva a 180deg mostrando solo el tag Nueva sin destello", () => {
   const card = createFixture().cards[0];
   const reveal = vi.fn();
   act(() => root.render(<FlipCard card={card} index={0} revealed={false} isNew={true} onReveal={reveal} />));
   const btn = container.querySelector("button")!;
   act(() => btn.click());
-  expect(btn.getAttribute("data-new-flip")).toBe("true");
+  expect(btn.getAttribute("data-new-flip")).toBeNull();
   expect(container.querySelector("span")!.style.transform).toBe("rotateY(180deg)");
   act(() => vi.runAllTimers());
   expect(reveal).toHaveBeenCalledTimes(1);
   act(() => root.render(<FlipCard card={card} index={0} revealed={true} isNew={true} onReveal={reveal} />));
-  expect(btn.getAttribute("data-new-flip")).toBe("true");
+  expect(btn.getAttribute("data-new-flip")).toBeNull();
   expect(container.querySelector("span")!.style.transform).toBe("rotateY(180deg)");
   expect(container.textContent).toContain("Nueva");
 });

@@ -13,7 +13,6 @@ export function FlipCard({ card, index, revealed, isNew = false, onReveal }: {
 }) {
   const [angle, setAngle] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const [flippingNew, setFlippingNew] = useState(false);
   const gesture = useRef<{x: number; y: number; width: number; id: number} | null>(null);
   const blocked = useRef(false);
   const moved = useRef(false);
@@ -25,11 +24,9 @@ export function FlipCard({ card, index, revealed, isNew = false, onReveal }: {
     blocked.current = true;
     gesture.current = null;
     setDragging(false);
-    if (isNew) setFlippingNew(true);
     setAngle(direction * 180);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     timer.current = setTimeout(() => {
-      setFlippingNew(false);
       onReveal();
       blocked.current = false;
     }, reduced ? 0 : 220);
@@ -41,7 +38,7 @@ export function FlipCard({ card, index, revealed, isNew = false, onReveal }: {
     if (!blocked.current) setAngle(0);
   }
   return (
-    <button className={s.card} data-new-flip={flippingNew || (revealed && isNew) ? "true" : undefined} aria-label={revealed ? `Ver ${card.title}` : `Revelar carta ${index + 1}`}
+    <button className={s.card} aria-label={revealed ? `Ver ${card.title}` : `Revelar carta ${index + 1}`}
       onPointerDown={(e) => {
         if (blocked.current || !e.isPrimary || e.button !== 0) return;
         moved.current = false;
