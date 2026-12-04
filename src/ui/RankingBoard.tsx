@@ -17,7 +17,7 @@ export function RankingBoard({ rows, currentUserId }: { rows: RankedUser[]; curr
               <b className={s.medal} aria-label={`Puesto ${index + 1}`}>{index + 1}</b>
             </div>
             <strong className={s.name}>{user.name}</strong>
-            <div className={s.identity}>{user.id === currentUserId && <small className={s.you}>Tú</small>}</div>
+            <div className={s.identity} aria-hidden="true" />
             <div className={s.step}>
               <strong>{String(user.unique).padStart(2, "0")}</strong>
               <span>cartas</span>
@@ -31,7 +31,7 @@ export function RankingBoard({ rows, currentUserId }: { rows: RankedUser[]; curr
             <li key={user.id} value={index + 4} data-you={user.id === currentUserId}>
               <span className={s.position} aria-label={`Puesto ${index + 4}`}>{index + 4}</span>
               <div style={{width:38,height:38,flexShrink:0}}><ResourceImage src={user.avatarUrl} alt="" fallback={user.initials}/></div>
-              <strong>{user.name}{user.id === currentUserId && <small className={s.you}>Tú</small>}</strong>
+              <strong>{user.name}</strong>
               <span className={s.count}>{String(user.unique).padStart(2, "0")} cartas</span>
             </li>
           ))}
