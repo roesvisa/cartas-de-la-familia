@@ -31,7 +31,9 @@ describe('remote repository', () => {
   const first = await repo.open(base.collection.id, loaded.packs[0].id);
   const second = await repo.open(base.collection.id, first.snapshot.packs.find((p) => p.status === 'available')!.id);
   expect(first.revealed).toHaveLength(3);
+  expect(first.revealed.map((r) => r.card.category)).toEqual(['Común', 'Rara', 'Especial']);
   expect(second.revealed).toHaveLength(3);
+  expect(second.revealed.map((r) => r.card.category)).toEqual(['Común', 'Rara', 'Especial']);
   expect(second.snapshot.packs.filter((p) => p.status === 'available')).toHaveLength(3);
   expect(second.snapshot.packs.filter((p) => p.status === 'opened')).toHaveLength(2);
   expect(second.snapshot.inventories).toEqual(camilaSnapshot.inventories);
