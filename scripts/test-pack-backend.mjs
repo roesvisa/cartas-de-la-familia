@@ -25,9 +25,17 @@ try {
    check(after.length===45,'45 cards after repeated expansion');
    check(JSON.stringify(after.filter(c=>c.number<=30))===JSON.stringify(before),'Original cards unchanged');
    check(after.filter(c=>c.number>30).every(c=>!c.available_in_packs && c.image_url==='' && c.realistic_image_url===null),'New positions disabled and without images');
+  } else if(file.includes('normalize_card_categories')) {
+   // Reproduce the production incident before applying the repair migration.
+   const before=(await db.query('select * from public.cards order by id')).rows;
+   await db.query("update public.cards set category=lower(category) where id in ('moment-23','moment-24')");
+   await assert.rejects(db.query(`select private.draw_pack((select jsonb_agg(jsonb_build_object('id',id,'category',category,'available',true)) from public.cards),'{}',0)`),/Rareza no configurada/);
+   await db.query(sql);
+   const after=(await db.query('select * from public.cards order by id')).rows;
+   check(JSON.stringify(after)===JSON.stringify(before),'Migration repairs lowercase rarity without changing any other card fields');
   } else await db.query(sql);
  }
- for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql']) {
+ for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','category_normalization.sql']) {
   await db.query(await readFile(`supabase/tests/${file}`,'utf8'));checks++;console.log(`PASS ${file}`);
  }
  await db.query(await readFile('supabase/tests/weighted_packs.sql','utf8'));checks++;console.log('PASS weighted_packs.sql');
