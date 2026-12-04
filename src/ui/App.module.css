@@ -826,6 +826,7 @@
   width: 100%;
   aspect-ratio: 3 / 4;
   touch-action: none;
+  z-index: 2;
 }
 .largeOverlay[open] {
   inset: 33dvh 0 auto;

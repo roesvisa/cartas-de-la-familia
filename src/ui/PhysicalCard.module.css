@@ -67,22 +67,6 @@
 .revealScene { touch-action:none;aspect-ratio:3/4; }
 .packArtwork { --radius:19px;--border:4px;display:block;position:relative;padding:0!important;width:100%;height:100%;aspect-ratio:3/4;border:0;border-radius:var(--radius);background:#211a2d;backface-visibility:hidden;-webkit-backface-visibility:hidden; }
 .packArtwork>img { position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);object-fit:cover;object-position:center;border-radius:calc(var(--radius) - 1px); }
-.packArtwork[data-new-reveal='true'] { animation:newCardHalo 1.15s ease-out; }
-.packArtwork[data-new-reveal='true']::before {
-  content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(circle at 50% 42%, #fff8dc99 0%, #f8cb6547 36%, #b589ff24 62%, transparent 78%);
-  animation:newCardSheen 1.05s ease-out forwards;
-}
-@keyframes newCardHalo {
-  0% { box-shadow:0 0 0 0 #f8cb6500, 0 0 0 0 #a855f700; }
-  28% { box-shadow:0 0 26px 6px #f8cb6580, 0 0 46px 14px #a855f759; }
-  100% { box-shadow:0 0 14px 2px #f8cb6533, 0 0 24px 4px #a855f724; }
-}
-@keyframes newCardSheen {
-  0% { opacity:0; }
-  24% { opacity:.9; }
-  100% { opacity:0; }
-}
 .commonBack { border:0; }
 
 @media(prefers-reduced-motion:reduce) {
