@@ -34,6 +34,9 @@
 .ranking svg[data-podium="1"] { color: #B8860B; }
 .ranking svg[data-podium="2"] { color: #8A8F99; }
 .ranking svg[data-podium="3"] { color: #B87333; }
+/* A light reflection derived from each medal color, contained inside the solid cup. */
+.trophyHighlight { stop-color: color-mix(in srgb, currentColor 58%, white); }
+.trophyGlint { stroke: color-mix(in srgb, currentColor 45%, white); opacity: .75; }
 .centerIcon { width: 36px; height: 42px; object-fit: contain; }
 .collection .metric { justify-content: center; }
 @media (max-width: 350px) {
