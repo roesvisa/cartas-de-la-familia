@@ -86,7 +86,8 @@ it("muestra solo el tag Nueva sin destello en nuevas, y fuegos dorados con deste
     expect(fireworks3).not.toBeNull();
     expect(fireworks3!.nextElementSibling?.getAttribute("aria-label")).toBe("Cerrar carta y continuar");
     expect(container.querySelector("dialog img")?.getAttribute("src")).toBe("/r3.png");
-    expect(container.querySelectorAll('[data-special-sparkles="true"] svg').length).toBeGreaterThan(20);
+    expect(container.querySelectorAll('[data-special-sparkles="true"] svg').length).toBe(160);
+    expect(fireworks3!.children.length).toBe(290);
   } finally {
     act(() => root.unmount());
     vi.useRealTimers();

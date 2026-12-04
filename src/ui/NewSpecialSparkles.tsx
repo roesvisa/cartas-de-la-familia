@@ -1,7 +1,15 @@
 import type { CSSProperties } from 'react';
 import s from './NewSpecialSparkles.module.css';
 
-const GOLD_PALETTE = ['#FFFDF2', '#FFF2B2', '#FFE07D', '#F8CB65', '#EBA937'];
+const GOLD_PALETTE = ['#FFFDF4', '#FFF3B8', '#FFE180', '#F8CB65', '#EBA937'];
+const GOLDEN_ANGLE = 2.399963229728653;
+
+function hash(n: number): number {
+  let x = (n | 0) ^ 0x9e3779b9;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
 
 type SparkParticle = {
   bx: number;
@@ -16,61 +24,47 @@ type SparkParticle = {
   tint: string;
 };
 
-const STAR_SPARKS: SparkParticle[] = Array.from({ length: 32 }, (_, i) => {
-  const wave2 = i >= 20;
-  let bx: number;
-  let by: number;
-  if (i % 3 !== 2) {
-    // Upper crown fan emerging above the top and upper corners of the card
-    const slot = Math.floor((i * 2) / 3);
-    const t = (slot / 21) * 2 - 1; // -1 .. +1
-    bx = Math.round(t * 152 + ((i % 2 === 0 ? 1 : -1) * ((i * 7) % 14)));
-    by = -(220 + ((i * 19) % 76)) + Math.round(Math.abs(t) * 18);
-  } else {
-    // Left and right side firework plumes emerging past the card edges
-    const side = i % 2 === 0 ? 1 : -1;
-    bx = side * (164 + ((i * 11) % 28));
-    by = -182 + ((i * 29) % 220);
-  }
+// 32 * 5 = 160 golden star sparkles exploding far out in 360° around the card
+const STAR_SPARKS: SparkParticle[] = Array.from({ length: 160 }, (_, i) => {
+  const angle = i * GOLDEN_ANGLE + (hash(i * 11 + 3) - 0.5) * 0.28;
+  // Stratified far radial explosion: 240px .. 680px away from card center
+  const tRadius = hash(i * 17 + 7);
+  const radius = 240 + Math.pow(tRadius, 0.78) * 440;
+  const bx = Math.round(Math.cos(angle) * radius);
+  const by = Math.round(Math.sin(angle) * radius * 0.96 - 48);
   const outward = bx >= 0 ? 1 : -1;
-  const drift = outward * (10 + ((i * 13) % 22));
-  const fall = 145 + ((i * 17) % 95);
-  const size = 10 + ((i * 7) % 10);
-  const delay = wave2 ? 170 + ((i * 23) % 170) : (i * 19) % 110;
-  const dur = (wave2 ? 2680 : 2840) + ((i * 37) % 260);
-  const twinkle = 460 + ((i * 41) % 280);
-  const spin = outward * (45 + ((i * 29) % 75));
+  const drift = Math.round(Math.cos(angle) * (32 + hash(i * 23 + 11) * 58));
+  const fall = Math.round(165 + hash(i * 29 + 13) * 145);
+  const size = Math.round(9 + hash(i * 31 + 17) * 13);
+  const wave = i % 3;
+  const delay = Math.round(wave * 95 + hash(i * 37 + 19) * 140);
+  const dur = Math.round(2620 + hash(i * 41 + 23) * 560);
+  const twinkle = Math.round(420 + hash(i * 43 + 29) * 320);
+  const spin = Math.round(outward * (50 + hash(i * 47 + 31) * 95));
   const tint = GOLD_PALETTE[i % GOLD_PALETTE.length];
   return { bx, by, drift, fall, size, delay, dur, twinkle, spin, tint };
 });
 
-const EMBER_SPARKS = Array.from({ length: 26 }, (_, i) => {
-  let bx: number;
-  let by: number;
-  if (i < 14) {
-    const t = (i / 13) * 2 - 1;
-    bx = Math.round(t * 166 + ((i % 2 === 0 ? -1 : 1) * ((i * 9) % 12)));
-    by = -(216 + ((i * 23) % 84));
-  } else {
-    const side = i % 2 === 0 ? 1 : -1;
-    bx = side * (162 + ((i * 13) % 30));
-    by = -165 + (((i - 14) * 31) % 235);
-  }
-  const outward = bx >= 0 ? 1 : -1;
-  const drift = outward * (8 + ((i * 11) % 20));
-  const fall = 175 + ((i * 19) % 95);
-  const size = 4 + ((i * 5) % 4);
-  const delay = 35 + ((i * 31) % 310);
-  const dur = 2720 + ((i * 43) % 320);
-  const tint = GOLD_PALETTE[(i + 1) % GOLD_PALETTE.length];
+// 26 * 5 = 130 glowing golden embers exploding far out and cascading down
+const EMBER_SPARKS = Array.from({ length: 130 }, (_, i) => {
+  const angle = (i + 0.5) * GOLDEN_ANGLE + (hash(i * 53 + 5) - 0.5) * 0.32;
+  const tRadius = hash(i * 59 + 9);
+  const radius = 230 + Math.pow(tRadius, 0.75) * 460;
+  const bx = Math.round(Math.cos(angle) * radius);
+  const by = Math.round(Math.sin(angle) * radius * 0.96 - 44);
+  const drift = Math.round(Math.cos(angle) * (28 + hash(i * 61 + 15) * 64));
+  const fall = Math.round(185 + hash(i * 67 + 21) * 155);
+  const size = Math.round(8 + hash(i * 71 + 27) * 8);
+  const wave = i % 3;
+  const delay = Math.round(wave * 105 + hash(i * 73 + 33) * 155);
+  const dur = Math.round(2580 + hash(i * 79 + 37) * 600);
+  const tint = GOLD_PALETTE[(i + 2) % GOLD_PALETTE.length];
   return { bx, by, drift, fall, size, delay, dur, tint };
 });
 
 export function NewSpecialSparkles() {
   return (
     <span className={s.field} data-special-sparkles="true" aria-hidden="true">
-      <span className={s.backdropFlash} />
-      <span className={s.shockRing} />
       {STAR_SPARKS.map((p, i) => (
         <span
           key={`star-${i}`}
@@ -94,7 +88,7 @@ export function NewSpecialSparkles() {
                 fill="currentColor"
                 d="M12 0.8Q13.1 10.9 23.2 12Q13.1 13.1 12 23.2Q10.9 13.1 0.8 12Q10.9 10.9 12 0.8Z"
               />
-              <circle cx="12" cy="12" r="2.1" fill="#FFFDF8" />
+              <circle cx="12" cy="12" r="2.2" fill="#FFFDF8" />
             </svg>
           </span>
         </span>
