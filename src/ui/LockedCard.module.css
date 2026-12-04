@@ -4,30 +4,25 @@
   box-shadow: none;
   isolation: isolate;
 }
-.slot > .shadow,
-.slot > .fallback {
+.slot > .symbol {
   position: absolute;
-  inset: 4px;
-  width: calc(100% - 8px);
-  height: calc(100% - 8px);
+  width: 80%;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.18;
+  opacity: .18;
+  filter: brightness(0);
 }
-.slot > .shadow {
-  object-fit: cover;
-  object-position: center;
+/* Reuse the logo's exact card shapes without its colors or new remote artwork. */
+.symbol > div {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 116 / 56;
 }
-.slot > .fallback {
-  inset: 15% 10% 0;
-  width: 80%;
-  height: 85%;
-  fill: #08050e;
-}
+.symbol > div > img { width: 63%; height: auto; }
+.symbol > div > img:nth-child(n + 2) { width: 15%; }
 .slot > .number {
   position: relative;
   color: #c8bcd6;
   font-size: 23px;
   font-weight: 600;
 }
-.filter { position: absolute; width: 0; height: 0; overflow: hidden; }

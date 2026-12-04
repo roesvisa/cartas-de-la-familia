@@ -17,7 +17,7 @@ it('renders 30/45, all 45 slots and keeps the last pending slot accessible in th
  await act(async()=>nav.click());
  expect(el.querySelectorAll('button[aria-label*="copias"],button[aria-label*="por descubrir"]')).toHaveLength(45);
  const last=el.querySelector('button[aria-label="Carta 45, por descubrir"]');
- expect(last).not.toBeNull();expect(last?.querySelector('svg')).not.toBeNull();
+ expect(last).not.toBeNull();expect(last?.querySelector('img[src="./figma/39744.svg"]')).not.toBeNull();
  expect(el.textContent).toContain('30 / 45');
  }finally{act(()=>root.unmount());el.remove();}
 });
