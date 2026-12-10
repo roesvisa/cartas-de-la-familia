@@ -1,6 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RevealedCard, Snapshot } from "../domain/models";
 import type { CollectionRepository } from "../data/repository";
+import { resolveImageUrl } from "../data/imageUrls";
+
+function preloadRevealedImages(cards: RevealedCard[]) {
+  if (typeof Image === "undefined") return;
+  for (let i = 0; i < cards.length; i++) {
+    const url = resolveImageUrl(cards[i].card.realisticImageUrl);
+    if (!url) continue;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+    img.decode?.().catch(() => {});
+  }
+}
+
 export function useCollection(
   repository: CollectionRepository,
   collectionId: string,
@@ -51,6 +65,8 @@ export function useCollection(
     setError("");
     try {
       const result = await repository.open(collectionId, pack.id);
+      // Warm & decode the 3 card photos while the 850ms opening flash plays.
+      preloadRevealedImages(result.revealed);
       setSnapshot(result.snapshot);
       setRevealed(result.revealed);
       return true;

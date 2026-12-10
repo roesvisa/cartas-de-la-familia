@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 import s from './NewSpecialSparkles.module.css';
 
 const GOLD_PALETTE = ['#FFFDF4', '#FFF3B8', '#FFE180', '#F8CB65', '#EBA937'];
@@ -19,7 +19,6 @@ type SparkParticle = {
   size: number;
   delay: number;
   dur: number;
-  twinkle: number;
   spin: number;
   tint: string;
 };
@@ -39,10 +38,9 @@ const STAR_SPARKS: SparkParticle[] = Array.from({ length: 160 }, (_, i) => {
   const wave = i % 3;
   const delay = Math.round(wave * 95 + hash(i * 37 + 19) * 140);
   const dur = Math.round(2620 + hash(i * 41 + 23) * 560);
-  const twinkle = Math.round(420 + hash(i * 43 + 29) * 320);
   const spin = Math.round(outward * (50 + hash(i * 47 + 31) * 95));
   const tint = GOLD_PALETTE[i % GOLD_PALETTE.length];
-  return { bx, by, drift, fall, size, delay, dur, twinkle, spin, tint };
+  return { bx, by, drift, fall, size, delay, dur, spin, tint };
 });
 
 // 26 * 5 = 130 glowing golden embers exploding far out and cascading down
@@ -62,7 +60,7 @@ const EMBER_SPARKS = Array.from({ length: 130 }, (_, i) => {
   return { bx, by, drift, fall, size, delay, dur, tint };
 });
 
-export function NewSpecialSparkles() {
+export const NewSpecialSparkles = memo(function NewSpecialSparkles() {
   return (
     <span className={s.field} data-special-sparkles="true" aria-hidden="true">
       {STAR_SPARKS.map((p, i) => (
@@ -77,20 +75,17 @@ export function NewSpecialSparkles() {
             '--size': `${p.size}px`,
             '--delay': `${p.delay}ms`,
             '--dur': `${p.dur}ms`,
-            '--twinkle': `${p.twinkle}ms`,
             '--spin': `${p.spin}deg`,
             '--tint': p.tint,
           } as CSSProperties}
         >
-          <span className={s.sparkInner}>
-            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M12 0.8Q13.1 10.9 23.2 12Q13.1 13.1 12 23.2Q10.9 13.1 0.8 12Q10.9 10.9 12 0.8Z"
-              />
-              <circle cx="12" cy="12" r="2.2" fill="#FFFDF8" />
-            </svg>
-          </span>
+          <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M12 0.8Q13.1 10.9 23.2 12Q13.1 13.1 12 23.2Q10.9 13.1 0.8 12Q10.9 10.9 12 0.8Z"
+            />
+            <circle cx="12" cy="12" r="2.2" fill="#FFFDF8" />
+          </svg>
         </span>
       ))}
       {EMBER_SPARKS.map((e, i) => (
@@ -111,4 +106,4 @@ export function NewSpecialSparkles() {
       ))}
     </span>
   );
-}
+});

@@ -52,7 +52,7 @@ function RevealedLargeCard({
               alt={card.title}
               draggable={false}
             />
-            <RarityEffects category={card.category} />
+            <RarityEffects category={card.category} borderHint={4} />
           </span>
         </span>
       </span>

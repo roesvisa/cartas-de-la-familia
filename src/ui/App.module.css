@@ -1135,12 +1135,14 @@
   position: absolute;
   left: 0;
   top: 14%;
-  width: var(--tear-percent);
+  width: 100%;
   height: 3px;
   background: #fff7ca;
   box-shadow: 0 0 10px 4px #ffce65;
+  transform-origin: left center;
+  transform: scaleX(var(--tear-progress));
   transition:
-    width 0.24s,
+    transform 0.24s,
     opacity 0.24s;
   opacity: var(--tear-progress);
 }
@@ -1160,8 +1162,7 @@
     opacity 0.24s;
 }
 .swipeZone[data-direction="left"] .tearTrack {
-  left: auto;
-  right: 0;
+  transform-origin: right center;
 }
 .swipeZone[data-direction="left"] .tearSpark {
   left: auto;

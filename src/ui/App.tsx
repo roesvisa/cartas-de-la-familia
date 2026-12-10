@@ -309,11 +309,12 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                   <EmptyState available={available > 0} onOpen={start} />
                 ) : filtered.length ? (
                   <div className={s.albumGrid}>
-                    {filtered.map((card) => (
+                    {filtered.map((card, index) => (
                       <CardTile
                         key={card.id}
                         card={card}
                         quantity={quantity(card)}
+                        eager={index < 9}
                         onClick={() => openDetail(card)}
                       />
                     ))}

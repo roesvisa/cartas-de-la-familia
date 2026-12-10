@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { tearProgress } from "../application/swipe";
 import s from "./App.module.css";
+
 export function SwipeToOpen({
   disabled,
   onOpen,
@@ -8,6 +9,7 @@ export function SwipeToOpen({
   disabled: boolean;
   onOpen: () => Promise<boolean>;
 }) {
+  const zone = useRef<HTMLDivElement>(null);
   const packet = useRef<HTMLButtonElement>(null);
   const start = useRef<{
     x: number;
@@ -16,45 +18,62 @@ export function SwipeToOpen({
     width: number;
   } | null>(null);
   const locked = useRef(false),
-    suppressClick = useRef(false);
-  const [progress, setProgress] = useState(0),
-    [direction, setDirection] = useState(1),
-    [completed, setCompleted] = useState(false),
+    suppressClick = useRef(false),
+    progressRef = useRef(0),
+    directionRef = useRef(1);
+  const [completed, setCompleted] = useState(false),
     [dragging, setDragging] = useState(false);
+
+  function applyTear(progress: number, direction = directionRef.current) {
+    progressRef.current = progress;
+    directionRef.current = direction;
+    const el = zone.current;
+    if (!el) return;
+    el.style.setProperty("--tear-progress", String(progress));
+    el.style.setProperty("--tear-percent", `${progress * 100}%`);
+    el.style.setProperty("--tear-direction", String(direction));
+    const dirLabel = direction === 1 ? "right" : "left";
+    if (el.dataset.direction !== dirLabel) el.dataset.direction = dirLabel;
+  }
+
   async function complete() {
     if (locked.current || disabled) return;
     locked.current = true;
+    start.current = null;
+    applyTear(1);
     setCompleted(true);
     setDragging(false);
-    setProgress(1);
-    start.current = null;
     try {
       if (await onOpen()) return;
     } catch {
       /* Parent reports repository errors. */
     }
     locked.current = false;
+    applyTear(0);
     setCompleted(false);
-    setProgress(0);
   }
+
   function cancel() {
     start.current = null;
     setDragging(false);
-    if (!locked.current) setProgress(0);
+    if (!locked.current) applyTear(0);
     suppressClick.current = true;
   }
+
   const style = {
-    "--tear-progress": progress,
-    "--tear-percent": `${progress * 100}%`,
-    "--tear-direction": direction,
+    "--tear-progress": progressRef.current,
+    "--tear-percent": `${progressRef.current * 100}%`,
+    "--tear-direction": directionRef.current,
   } as CSSProperties;
+
   return (
     <div
+      ref={zone}
       className={s.swipeZone}
       style={style}
       data-tearing={dragging}
       data-complete={completed}
-      data-direction={direction === 1 ? "right" : "left"}
+      data-direction={directionRef.current === 1 ? "right" : "left"}
       onPointerDown={(e) => {
         if (disabled || locked.current || !e.isPrimary || e.button !== 0)
           return;
@@ -70,8 +89,7 @@ export function SwipeToOpen({
         const dx = e.clientX - p.x,
           dy = e.clientY - p.y;
         const value = tearProgress(dx, dy, p.width);
-        setDirection(dx < 0 ? -1 : 1);
-        setProgress(value);
+        applyTear(value, dx < 0 ? -1 : 1);
         if (Math.hypot(dx, dy) > 12) suppressClick.current = true;
         if (value >= 1) void complete();
       }}
@@ -84,8 +102,8 @@ export function SwipeToOpen({
           void complete();
         } else {
           start.current = null;
+          applyTear(0);
           setDragging(false);
-          setProgress(0);
           if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12)
             suppressClick.current = true;
         }
@@ -114,6 +132,7 @@ export function SwipeToOpen({
           className={s.packetBody}
           src="./figma/1bbb6.png"
           alt="Sobre de prueba"
+          decoding="async"
           draggable={false}
         />
         <span className={s.packetInterior} aria-hidden="true" />
@@ -121,6 +140,7 @@ export function SwipeToOpen({
           className={s.packetSeal}
           src="./figma/1bbb6.png"
           alt=""
+          decoding="async"
           draggable={false}
         />
         <span className={s.tearTrack} aria-hidden="true" />

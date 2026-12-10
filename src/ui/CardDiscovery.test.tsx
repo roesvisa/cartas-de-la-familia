@@ -227,3 +227,41 @@ it('updates individual Special stars on both faces through the existing touch ge
  pointer('pointerup');
  expect(stars.every(star=>star.style.transform.endsWith('scale(1)'))).toBe(true);
 });
+
+it('coalesces high-frequency pointermove samples into a single RAF per frame and skips non-special star vars',()=>{
+ const rafSpy=vi.fn((cb:FrameRequestCallback)=>setTimeout(()=>cb(0),16));
+ const cancelSpy=vi.fn(clearTimeout);
+ vi.stubGlobal('requestAnimationFrame',rafSpy);
+ vi.stubGlobal('cancelAnimationFrame',cancelSpy);
+ render('Rara');
+ act(()=>{
+  const down=new MouseEvent('pointerdown',{bubbles:true,clientX:0,clientY:0,button:0});
+  Object.defineProperties(down,{isPrimary:{value:true},pointerId:{value:1},pointerType:{value:'touch'}});
+  button().dispatchEvent(down);
+  for (const x of [15,30,45]) {
+   const move=new MouseEvent('pointermove',{bubbles:true,clientX:x,clientY:10,button:0});
+   Object.defineProperties(move,{isPrimary:{value:true},pointerId:{value:1},pointerType:{value:'touch'}});
+   button().dispatchEvent(move);
+  }
+ });
+ expect(rafSpy).toHaveBeenCalledTimes(1);
+ expect(cancelSpy).not.toHaveBeenCalled();
+ act(()=>vi.advanceTimersByTime(16));
+ expect(button().style.getPropertyValue('--turn')).toBe('30deg');
+ expect(button().style.getPropertyValue('--star-color')).toBe('');
+});
+
+it('virtualizes offscreen Special star fields in CardDetailFeed beyond adjacent slides',()=>{
+ vi.stubGlobal('ResizeObserver',class {
+  constructor(private callback:ResizeObserverCallback){}
+  observe(target:Element){this.callback([{target,contentRect:{width:300,height:400}} as ResizeObserverEntry],this as unknown as ResizeObserver);}
+  disconnect(){}
+ });
+ const specials=createFixture().cards.slice(0,5).map((c,i)=>({...c,id:`sp-${i}`,category:'Especial',imageUrl:`/i-${i}.png`,realisticImageUrl:`/r-${i}.png`}));
+ act(()=>root.render(<CardDetailFeed cards={specials} initialCardId="sp-0" quantities={()=>1} onBack={()=>{}}/>));
+ const slides=[...host.querySelectorAll<HTMLElement>('[data-card-id]')];
+ expect(slides[0].querySelectorAll('[data-star-phase]').length).toBeGreaterThan(0);
+ expect(slides[1].querySelectorAll('[data-star-phase]').length).toBeGreaterThan(0);
+ expect(slides[3].querySelectorAll('[data-star-phase]').length).toBe(0);
+ expect(slides[4].querySelectorAll('[data-star-phase]').length).toBe(0);
+});

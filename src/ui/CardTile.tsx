@@ -1,18 +1,21 @@
+import { memo } from "react";
 import { Logo } from "./Components";
 import { PhysicalCard } from './PhysicalCard';
 import locked from "./LockedCard.module.css";
 import type { Card } from "../domain/models";
 import s from "./App.module.css";
-export function CardTile({
+export const CardTile = memo(function CardTile({
   card,
   quantity,
+  eager = false,
   onClick,
 }: {
   card: Card;
   quantity: number;
+  eager?: boolean;
   onClick?: () => void;
 }) {
-  if (quantity) return <PhysicalCard key={card.id} card={card} quantity={quantity} compact onOpen={onClick}/>;
+  if (quantity) return <PhysicalCard key={card.id} card={card} quantity={quantity} compact eager={eager} onOpen={onClick}/>;
   return (
     <button
       className={`${s.card} ${locked.slot}`}
@@ -24,4 +27,4 @@ export function CardTile({
       <span className={locked.number}>{String(card.number).padStart(2, "0")}</span>
     </button>
   );
-}
+});

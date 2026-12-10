@@ -1,6 +1,6 @@
 import { CardBack } from './CardBack';
 import { ResourceImage } from './ResourceImage';
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { Card } from "../domain/models";
 import { tearProgress } from "../application/swipe";
 import { visualRarity } from './cardVisualConfig';
@@ -8,35 +8,53 @@ import cardStyle from './PhysicalCard.module.css';
 import { RarityEffects } from './RarityEffects';
 import s from "./FlipCard.module.css";
 
-export function FlipCard({ card, index, revealed, isNew = false, onReveal }: {
+export const FlipCard = memo(function FlipCard({ card, index, revealed, isNew = false, onReveal }: {
   card: Card; index: number; revealed: boolean; isNew?: boolean; onReveal: () => void;
 }) {
-  const [angle, setAngle] = useState(0);
+  const rotorRef = useRef<HTMLSpanElement>(null);
+  const committedAngleRef = useRef(0);
+  const [committedAngle, setCommittedAngle] = useState(0);
   const [dragging, setDragging] = useState(false);
   const gesture = useRef<{x: number; y: number; width: number; id: number} | null>(null);
   const blocked = useRef(false);
   const moved = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  function writeAngle(deg: number) {
+    if (rotorRef.current) rotorRef.current.style.transform = `rotateY(${deg}deg)`;
+  }
+
   function finish(direction = 1) {
     if (blocked.current) return;
     if (revealed) { onReveal(); return; }
     blocked.current = true;
     gesture.current = null;
+    const target = direction * 180;
+    committedAngleRef.current = target;
+    writeAngle(target);
     setDragging(false);
-    setAngle(direction * 180);
+    setCommittedAngle(target);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     timer.current = setTimeout(() => {
       onReveal();
       blocked.current = false;
     }, reduced ? 0 : 220);
   }
+
   function cancel() {
     gesture.current = null;
     moved.current = true;
+    if (!blocked.current) {
+      committedAngleRef.current = 0;
+      writeAngle(0);
+      setCommittedAngle(0);
+    }
     setDragging(false);
-    if (!blocked.current) setAngle(0);
   }
+
+  const displayAngle = revealed ? (committedAngle || 180) : committedAngle;
+
   return (
     <button className={s.card} aria-label={revealed ? `Ver ${card.title}` : `Revelar carta ${index + 1}`}
       onPointerDown={(e) => {
@@ -56,13 +74,17 @@ export function FlipCard({ card, index, revealed, isNew = false, onReveal }: {
         const direction = dx < 0 ? -1 : 1;
         // At the edge, commit the reveal before the user can inspect the front.
         if (progress > 0.5) finish(direction);
-        else setAngle(progress * 180 * direction);
+        else writeAngle(progress * 180 * direction);
       }}
       onPointerUp={() => {
         if (!gesture.current) return;
         gesture.current = null;
+        if (!blocked.current) {
+          committedAngleRef.current = 0;
+          writeAngle(0);
+          setCommittedAngle(0);
+        }
         setDragging(false);
-        if (!blocked.current) setAngle(0);
       }}
       onPointerCancel={cancel}
       onLostPointerCapture={() => { if (gesture.current) cancel(); }}
@@ -71,11 +93,11 @@ export function FlipCard({ card, index, revealed, isNew = false, onReveal }: {
         if (moved.current && e.detail !== 0) { moved.current = false; return; }
         finish();
       }}>
-      <span className={s.rotor} data-dragging={dragging} style={{transform: `rotateY(${revealed ? 180 : angle}deg)`}}>
+      <span ref={rotorRef} className={s.rotor} data-dragging={dragging} style={{transform: `rotateY(${displayAngle}deg)`}}>
         <span className={s.back} aria-hidden="true"><CardBack/></span>
-        <span className={`${s.front} ${cardStyle.rarityFrame}`} data-rarity={visualRarity(card.category)} aria-hidden="true"><ResourceImage src={card.realisticImageUrl} fallback="Fotografía aún no disponible" style={{objectPosition:card.realisticImagePosition??'center'}} alt="" draggable={false} /><RarityEffects category={card.category}/></span>
+        <span className={`${s.front} ${cardStyle.rarityFrame}`} data-rarity={visualRarity(card.category)} aria-hidden="true"><ResourceImage src={card.realisticImageUrl} fallback="Fotografía aún no disponible" style={{objectPosition:card.realisticImagePosition??'center'}} alt="" draggable={false} /><RarityEffects category={card.category} borderHint={2}/></span>
       </span>
       {revealed && isNew && <span className={s.newTag}>Nueva</span>}
     </button>
   );
-}
+});
