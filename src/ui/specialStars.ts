@@ -25,7 +25,14 @@ function unitHash(n: number) {
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 }
 export type SpecialStar = { x: number; y: number; size: number; depth: number; phase: number };
+
+const layoutCache = new Map<string, SpecialStar[]>();
+
 export function specialStarLayout(width: number, height: number, border: number): SpecialStar[] {
+  const cacheKey = `${width}:${height}:${border}`;
+  const hit = layoutCache.get(cacheKey);
+  if (hit) return hit;
+
   const count = Math.floor(previousStarCount(width, height, border) / 2);
   if (!count) return [];
   // The new single rim is twice the original width. Keep blur and maximum scale inside it.
@@ -39,7 +46,7 @@ export function specialStarLayout(width: number, height: number, border: number)
         .slice(0, lastRowCount)
     : null;
   const baseSize = Math.min(14, Math.max(0, Math.min(cellW, cellH) - 6) / 1.06, Math.min(cellW, cellH) * .43);
-  return Array.from({ length: count }, (_, index) => {
+  const result = Array.from({ length: count }, (_, index) => {
     const row = Math.floor(index / columns);
     const colInRow = index % columns;
     const col = row === rows - 1 && lastRowCols ? lastRowCols[colInRow] : colInRow;
@@ -55,8 +62,12 @@ export function specialStarLayout(width: number, height: number, border: number)
       phase: unitHash(index * 59 + count * 19 + 5) * 2 * Math.PI,
     };
   });
+  if (layoutCache.size < 32) layoutCache.set(cacheKey, result);
+  return result;
 }
+
 const pearlPalette = [[248,243,255],[119,211,239],[184,157,231],[238,162,207],[164,133,221],[139,180,233]];
+
 export function specialStarAppearance(phase: number, offset: number, tilt: number) {
   const orientation = (offset * 2.6 + tilt * 8) * Math.PI / 180;
   const wave = Math.sin(orientation + phase);
@@ -68,7 +79,46 @@ export function specialStarAppearance(phase: number, offset: number, tilt: numbe
     scale: 1 + .03 * (wave - Math.sin(phase)),
   };
 }
-type CachedStar = { el: HTMLElement; phase: number };
+
+// Pre-allocated 64-angle lookup tables eliminate per-frame allocations and skip sub-perceptual repaints.
+const LUT_SIZE = 64;
+const LUT_MASK = LUT_SIZE - 1;
+const TWO_PI = 2 * Math.PI;
+const COLOR_LUT: string[] = new Array(LUT_SIZE);
+const OPACITY_LUT: string[] = new Array(LUT_SIZE);
+const SIN_LUT = new Float32Array(LUT_SIZE);
+for (let k = 0; k < LUT_SIZE; k++) {
+  const theta = (k / LUT_SIZE) * TWO_PI;
+  const wave = Math.sin(theta);
+  SIN_LUT[k] = wave;
+  // 32 perceptual opacity steps across [0.50, 1.00]
+  OPACITY_LUT[k] = String(+(Math.round((.75 + .25 * wave) * 64) / 64).toFixed(4));
+  const pos = (k / LUT_SIZE) * pearlPalette.length;
+  const idx = Math.floor(pos), nxt = (idx + 1) % pearlPalette.length, mix = pos - idx;
+  const c0 = pearlPalette[idx], c1 = pearlPalette[nxt];
+  COLOR_LUT[k] = `rgb(${Math.round(c0[0]+(c1[0]-c0[0])*mix)}, ${Math.round(c0[1]+(c1[1]-c0[1])*mix)}, ${Math.round(c0[2]+(c1[2]-c0[2])*mix)})`;
+}
+
+const SCALE_STEPS = 12; // -12 .. +12 covers wave - sin(phase) in [-2, +2] across 0.94..1.06
+const SCALE_TRANSFORM_LUT: string[] = new Array(SCALE_STEPS * 2 + 1);
+for (let s = -SCALE_STEPS; s <= SCALE_STEPS; s++) {
+  const scale = s === 0 ? 1 : +(1 + 0.03 * (s / 6)).toFixed(4);
+  SCALE_TRANSFORM_LUT[s + SCALE_STEPS] = `translate(-50%, -50%) scale(${scale})`;
+}
+const REST_TRANSFORM = 'translate(-50%, -50%) scale(1)';
+
+type CachedStar = {
+  el: HTMLElement;
+  phase: number;
+  phaseIdx: number;
+  sinPhase: number;
+  restColor: string;
+  restOpacity: string;
+  lastColor: string;
+  lastOpacity: string;
+  lastTransform: string;
+};
+
 const faceCache = new WeakMap<Element, { first: Element | null; stars: CachedStar[] }>();
 const dirtyFaces = new WeakSet<Element>();
 
@@ -76,22 +126,50 @@ function getFaceStars(face: Element): CachedStar[] {
   const first = face.querySelector('[data-star-phase]');
   const cached = faceCache.get(face);
   if (cached && cached.first === first) return cached.stars;
-  const stars = [...face.querySelectorAll<HTMLElement>('[data-star-phase]')].map(el => ({
-    el,
-    phase: Number(el.dataset.starPhase),
-  }));
+  const stars = [...face.querySelectorAll<HTMLElement>('[data-star-phase]')].map(el => {
+    const phase = Number(el.dataset.starPhase);
+    const rest = specialStarAppearance(phase, 0, 0);
+    const restOpacity = String(rest.opacity);
+    return {
+      el,
+      phase,
+      phaseIdx: Math.round((((phase / TWO_PI) % 1 + 1) % 1) * LUT_SIZE) & LUT_MASK,
+      sinPhase: Math.sin(phase),
+      restColor: rest.color,
+      restOpacity,
+      lastColor: rest.color,
+      lastOpacity: restOpacity,
+      lastTransform: REST_TRANSFORM,
+    };
+  });
   faceCache.set(face, { first, stars });
   return stars;
 }
 
-function paintFace(face: Element, offset: number, tilt: number) {
+function resetFace(face: Element) {
   const stars = getFaceStars(face);
   for (let i = 0; i < stars.length; i++) {
-    const { el, phase } = stars[i];
-    const look = specialStarAppearance(phase, offset, tilt);
-    el.style.backgroundColor = look.color;
-    el.style.opacity = String(look.opacity);
-    el.style.transform = `translate(-50%, -50%) scale(${look.scale})`;
+    const s = stars[i];
+    if (s.lastColor !== s.restColor) { s.el.style.backgroundColor = s.restColor; s.lastColor = s.restColor; }
+    if (s.lastOpacity !== s.restOpacity) { s.el.style.opacity = s.restOpacity; s.lastOpacity = s.restOpacity; }
+    if (s.lastTransform !== REST_TRANSFORM) { s.el.style.transform = REST_TRANSFORM; s.lastTransform = REST_TRANSFORM; }
+  }
+}
+
+function paintFace(face: Element, offset: number, tilt: number) {
+  const stars = getFaceStars(face);
+  const orientDeg = offset * 2.6 + tilt * 8;
+  const orientIdx = Math.round((((orientDeg / 360) % 1 + 1) % 1) * LUT_SIZE);
+  for (let i = 0; i < stars.length; i++) {
+    const s = stars[i];
+    const idx = (s.phaseIdx + orientIdx) & LUT_MASK;
+    const color = COLOR_LUT[idx];
+    const opacity = OPACITY_LUT[idx];
+    const step = Math.max(-SCALE_STEPS, Math.min(SCALE_STEPS, Math.round((SIN_LUT[idx] - s.sinPhase) * 6)));
+    const transform = SCALE_TRANSFORM_LUT[step + SCALE_STEPS];
+    if (s.lastColor !== color) { s.el.style.backgroundColor = color; s.lastColor = color; }
+    if (s.lastOpacity !== opacity) { s.el.style.opacity = opacity; s.lastOpacity = opacity; }
+    if (s.lastTransform !== transform) { s.el.style.transform = transform; s.lastTransform = transform; }
   }
 }
 
@@ -101,7 +179,7 @@ export function paintSpecialStars(card: HTMLElement, offset: number, tilt: numbe
   if (atRest) {
     card.querySelectorAll('[aria-hidden]').forEach(face => {
       if (dirtyFaces.has(face)) {
-        paintFace(face, 0, 0);
+        resetFace(face);
         dirtyFaces.delete(face);
       }
     });

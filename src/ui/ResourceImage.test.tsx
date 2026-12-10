@@ -14,6 +14,7 @@ it('renders no image request when absent, handles failures and retries a new res
  Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});const host=document.createElement('div');const root=createRoot(host);
  act(()=>root.render(<ResourceImage src={undefined}/>));expect(host.querySelector('img')).toBeNull();expect(host.textContent).toContain('Imagen aún no disponible');
  act(()=>root.render(<ResourceImage src="cards/illustrated/moment-4.webp"/>));expect(host.querySelector('img')!.src).toContain('/cards/illustrated/moment-4.webp');
+ expect(host.querySelector('img')!.getAttribute('decoding')).toBe('async');
  act(()=>host.querySelector('img')!.dispatchEvent(new Event('error')));expect(host.querySelector('img')).toBeNull();
  act(()=>root.render(<ResourceImage src="cards/realistic/moment-4.webp"/>));expect(host.querySelector('img')).not.toBeNull();
  act(()=>root.unmount());
