@@ -1,0 +1,14 @@
+.entry {
+  display: block;
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.back {
+  position: absolute;
+  inset: 0;
+  border-radius: 19px;
+  transform: rotateY(180deg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}

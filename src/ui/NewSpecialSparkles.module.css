@@ -106,3 +106,46 @@
     display: none;
   }
 }
+
+/* Mobile-only branch: one transform/opacity animation per sparkle. Soft light
+   is painted once with gradients, without per-particle blur or box shadows. */
+.mobileField {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  contain: layout style paint;
+  pointer-events: none;
+  z-index: 0;
+}
+.mobileSpark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) * -.5);
+  opacity: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf8 0%, var(--tint) 15%, transparent 70%);
+}
+.mobileSpark::after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  background: radial-gradient(circle, #fff 0%, #fffdf4 16%, var(--tint) 48%);
+  clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%);
+}
+.mobileField[data-ready='true'] .mobileSpark {
+  animation: mobileBurst var(--dur) cubic-bezier(.12,.5,.3,1) var(--delay) both;
+}
+@keyframes mobileBurst {
+  0% { opacity: 0; transform: translate3d(var(--start-x), var(--start-y), 0) scale(.45); }
+  18% { opacity: 1; transform: translate3d(var(--target-x), var(--target-y), 0) scale(1.15); }
+  48% { opacity: .8; transform: translate3d(var(--target-x), var(--target-y), 0) scale(.9) rotate(0deg); }
+  66% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--end-x), var(--end-y), 0) scale(.35) rotate(var(--spin)); }
+}
+@media (prefers-reduced-motion: reduce) { .mobileField { display: none; } }
