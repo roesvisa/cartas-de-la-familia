@@ -1,5 +1,5 @@
 import { ResourceImage } from './ResourceImage';
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Card, RevealedCard } from "../domain/models";
 import { Button, Title } from "./Components";
 import { FlipCard } from "./FlipCard";
@@ -9,18 +9,35 @@ import { RarityEffects } from './RarityEffects';
 import { NewSpecialSparkles } from './NewSpecialSparkles';
 import { useCardMotion } from './useCardMotion';
 import s from "./App.module.css";
+import { CardBack } from './CardBack';
+import mobileStyle from './MobileSpecialReveal.module.css';
+import { prepareMobileSparkles, type MobileRevealEntry } from './mobileSpecialReveal';
 
 function RevealedLargeCard({
   card,
   isNew,
+  mobile,
   onClose,
 }: {
   card: Card;
   isNew: boolean;
+  mobile: boolean;
   onClose: () => void;
 }) {
-  const motion = useCardMotion({ allowScroll: false, allowFlip: false });
+  const motion = useCardMotion({ allowScroll: false, allowFlip: false, mobileReveal: mobile });
   const rarity = visualRarity(card.category);
+  const artwork = <span className={finish.tilt}>
+    <span className={finish.flip}>
+      {isNew && <span className={s.newBadge}>Nueva</span>}
+      <span className={`${finish.packArtwork} ${finish.rarityFrame}`} data-rarity={rarity} aria-hidden={false}>
+        <ResourceImage src={card.realisticImageUrl} fallback="Fotografía aún no disponible"
+          style={{ objectPosition: card.realisticImagePosition ?? 'center' }}
+          alt={card.title} draggable={false} />
+        <RarityEffects category={card.category} borderHint={4} />
+      </span>
+      {mobile && <span className={mobileStyle.back}><CardBack /></span>}
+    </span>
+  </span>;
   return (
     <button
       ref={motion.ref}
@@ -28,6 +45,7 @@ function RevealedLargeCard({
       autoFocus
       className={`${finish.scene} ${finish.revealScene} ${s.largeCard}`}
       data-frame={rarity}
+      data-mobile-special-reveal={mobile || undefined}
       style={{ '--return-duration': `${cardMotion.returnMs}ms` } as CSSProperties}
       aria-label="Cerrar carta y continuar"
       {...motion.handlers}
@@ -37,25 +55,7 @@ function RevealedLargeCard({
       onContextMenu={(e) => e.preventDefault()}
       onDragStart={(e) => e.preventDefault()}
     >
-      <span className={finish.tilt}>
-        <span className={finish.flip}>
-          {isNew && <span className={s.newBadge}>Nueva</span>}
-          <span
-            className={`${finish.packArtwork} ${finish.rarityFrame}`}
-            data-rarity={rarity}
-            aria-hidden={false}
-          >
-            <ResourceImage
-              src={card.realisticImageUrl}
-              fallback="Fotografía aún no disponible"
-              style={{ objectPosition: card.realisticImagePosition ?? 'center' }}
-              alt={card.title}
-              draggable={false}
-            />
-            <RarityEffects category={card.category} borderHint={4} />
-          </span>
-        </span>
-      </span>
+      {mobile ? <span className={mobileStyle.entry} data-mobile-entry>{artwork}</span> : artwork}
     </button>
   );
 }
@@ -73,14 +73,42 @@ export function PackReveal({
   available: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [entry, setEntry] = useState<MobileRevealEntry | null>(null);
   const [shown, setShown] = useState<number[]>([]),
     [large, setLarge] = useState<number | null>(null),
     [freshReveal, setFreshReveal] = useState(false),
     [sparkleKey, setSparkleKey] = useState(0);
   useEffect(() => {
+    if (entry) return;
     if (large !== null) dialog.current?.showModal();
     else dialog.current?.close();
-  }, [large]);
+  }, [large, entry]);
+  useLayoutEffect(() => {
+    if (!entry || large === null) return;
+    const modal = dialog.current;
+    if (!modal) return;
+    modal.showModal();
+    const card = modal.querySelector<HTMLElement>('[data-mobile-special-reveal]');
+    const rotor = modal.querySelector<HTMLElement>('[data-mobile-entry]');
+    if (!card || !rotor) return;
+    // Measure before any animation/style writes. Only the outer entrance
+    // transform changes size/position; touch tilt stays on its existing layers.
+    const target = card.getBoundingClientRect();
+    const field = modal.querySelector<HTMLElement>('[data-mobile-celebration]');
+    if (field) prepareMobileSparkles(field, window.innerWidth, window.innerHeight, target);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !card.animate || !target.width) return;
+    const dx = entry.bounds.left + entry.bounds.width / 2 - target.left - target.width / 2;
+    const dy = entry.bounds.top + entry.bounds.height / 2 - target.top - target.height / 2;
+    const zoom = card.animate([
+      { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${entry.bounds.width / target.width}, ${entry.bounds.height / target.height})` },
+      { transform: 'translate3d(0, 0, 0) scale(1)' },
+    ], { duration: 220, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    const startAngle = entry.angle - entry.direction * 180;
+    const turn = rotor.animate([{ transform: `rotateY(${startAngle}deg)` }, { transform: 'rotateY(0deg)' }],
+      { duration: 220, easing: 'ease-out' });
+    return () => { zoom.cancel(); turn.cancel(); };
+  }, [large, entry]);
+  function closeLarge() { setLarge(null); setEntry(null); }
   const active = large !== null ? cards[large] : null;
   const isNewActive = Boolean(active && !active.duplicate);
   const isSpecialActive = Boolean(
@@ -100,7 +128,8 @@ export function PackReveal({
             index={i}
             revealed={shown.includes(i)}
             isNew={!duplicate}
-            onReveal={() => {
+            onReveal={(origin) => {
+              setEntry(origin ?? null);
               const firstTime = !shown.includes(i);
               setShown((a) => (firstTime ? [...a, i] : a));
               setFreshReveal(firstTime);
@@ -127,19 +156,20 @@ export function PackReveal({
         ref={dialog}
         className={s.largeOverlay}
         aria-label="Carta descubierta"
-        onCancel={() => setLarge(null)}
+        onCancel={closeLarge}
         onClick={(e) => {
-          if (e.target === e.currentTarget) setLarge(null);
+          if (e.target === e.currentTarget) closeLarge();
         }}
       >
         {active && (
           <>
-            {freshReveal && isSpecialActive && <NewSpecialSparkles key={sparkleKey} />}
+            {freshReveal && isSpecialActive && <NewSpecialSparkles key={sparkleKey} mobile={Boolean(entry)} />}
             <RevealedLargeCard
               key={large}
               card={active.card}
               isNew={isNewActive}
-              onClose={() => setLarge(null)}
+              mobile={Boolean(entry)}
+              onClose={closeLarge}
             />
           </>
         )}

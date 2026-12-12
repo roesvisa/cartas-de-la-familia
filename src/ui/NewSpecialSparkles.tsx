@@ -1,5 +1,6 @@
 import { memo, type CSSProperties } from 'react';
 import s from './NewSpecialSparkles.module.css';
+import { MOBILE_SPARKS } from './mobileSpecialReveal';
 
 const GOLD_PALETTE = ['#FFFDF4', '#FFF3B8', '#FFE180', '#F8CB65', '#EBA937'];
 const GOLDEN_ANGLE = 2.399963229728653;
@@ -60,7 +61,15 @@ const EMBER_SPARKS = Array.from({ length: 130 }, (_, i) => {
   return { bx, by, drift, fall, size, delay, dur, tint };
 });
 
-export const NewSpecialSparkles = memo(function NewSpecialSparkles() {
+export const NewSpecialSparkles = memo(function NewSpecialSparkles({ mobile = false }: { mobile?: boolean }) {
+  if (mobile) return (
+    <span className={s.mobileField} data-special-sparkles="true" data-mobile-celebration aria-hidden="true">
+      {MOBILE_SPARKS.map((p, i) => <span key={i} className={s.mobileSpark} data-mobile-spark style={{
+        '--size': `${p.size}px`, '--tint': p.tint, '--delay': `${p.delay}ms`,
+        '--dur': `${p.duration}ms`, '--spin': `${p.spin}deg`,
+      } as CSSProperties} />)}
+    </span>
+  );
   return (
     <span className={s.field} data-special-sparkles="true" aria-hidden="true">
       {STAR_SPARKS.map((p, i) => (

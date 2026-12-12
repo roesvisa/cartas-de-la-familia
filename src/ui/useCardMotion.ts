@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } fr
 import { cardMotion, cardFinish, gestureAngles, starFinish, starColor, starDepthModifiers } from './cardVisualConfig';
 
 // Only the active card schedules frames (coalesced once per vsync). React updates only when its face changes.
-export function useCardMotion({ allowScroll = true, allowFlip = true } = {}) {
+export function useCardMotion({ allowScroll = true, allowFlip = true, mobileReveal = false } = {}) {
   const ref = useRef<HTMLButtonElement>(null);
   const base = useRef(0), busy = useRef(false), moved = useRef(false);
   const gesture = useRef<{id:number;x:number;y:number;width:number} | null>(null);
@@ -98,7 +98,8 @@ export function useCardMotion({ allowScroll = true, allowFlip = true } = {}) {
     onPointerDown(e: PointerEvent<HTMLButtonElement>) {
       if (busy.current || gesture.current || !e.isPrimary || e.button !== 0) return;
       moved.current = false;
-      const width = e.currentTarget.getBoundingClientRect().width;
+      // Use the final width even if the user touches during the entrance zoom.
+      const width = (mobileReveal && e.currentTarget.offsetWidth) || e.currentTarget.getBoundingClientRect().width;
       gesture.current = {id:e.pointerId,x:e.clientX,y:e.clientY,width};
       paint(base.current, 0, true);
       if (!allowScroll) e.currentTarget.setPointerCapture(e.pointerId);

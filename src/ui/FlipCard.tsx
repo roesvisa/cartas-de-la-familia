@@ -7,10 +7,12 @@ import { visualRarity } from './cardVisualConfig';
 import cardStyle from './PhysicalCard.module.css';
 import { RarityEffects } from './RarityEffects';
 import s from "./FlipCard.module.css";
+import { isMobileSpecialReveal, type MobileRevealEntry } from './mobileSpecialReveal';
 
 export const FlipCard = memo(function FlipCard({ card, index, revealed, isNew = false, onReveal }: {
-  card: Card; index: number; revealed: boolean; isNew?: boolean; onReveal: () => void;
+  card: Card; index: number; revealed: boolean; isNew?: boolean; onReveal: (entry?: MobileRevealEntry) => void;
 }) {
+  const button = useRef<HTMLButtonElement>(null);
   const rotorRef = useRef<HTMLSpanElement>(null);
   const committedAngleRef = useRef(0);
   const [committedAngle, setCommittedAngle] = useState(0);
@@ -22,11 +24,21 @@ export const FlipCard = memo(function FlipCard({ card, index, revealed, isNew = 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function writeAngle(deg: number) {
+    committedAngleRef.current = deg;
     if (rotorRef.current) rotorRef.current.style.transform = `rotateY(${deg}deg)`;
   }
 
   function finish(direction = 1) {
     if (blocked.current) return;
+    if (isMobileSpecialReveal(card.category) && button.current) {
+      const bounds = button.current.getBoundingClientRect();
+      gesture.current = null;
+      setDragging(false);
+      // Hand off the current flip angle and geometry; enlargement and the
+      // remaining flip run together, instead of waiting 220ms to open a modal.
+      onReveal({ bounds, angle: revealed ? 180 : committedAngleRef.current, direction });
+      return;
+    }
     if (revealed) { onReveal(); return; }
     blocked.current = true;
     gesture.current = null;
@@ -56,7 +68,7 @@ export const FlipCard = memo(function FlipCard({ card, index, revealed, isNew = 
   const displayAngle = revealed ? (committedAngle || 180) : committedAngle;
 
   return (
-    <button className={s.card} aria-label={revealed ? `Ver ${card.title}` : `Revelar carta ${index + 1}`}
+    <button ref={button} className={s.card} aria-label={revealed ? `Ver ${card.title}` : `Revelar carta ${index + 1}`}
       onPointerDown={(e) => {
         if (blocked.current || !e.isPrimary || e.button !== 0) return;
         moved.current = false;
