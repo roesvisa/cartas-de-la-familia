@@ -1,6 +1,6 @@
 import { CardBack } from './CardBack';
 import { ResourceImage } from './ResourceImage';
-import { memo, useState, type CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 import type { Card } from '../domain/models';
 import { useCardMotion } from './useCardMotion';
 import { cardMotion, visualRarity } from './cardVisualConfig';
@@ -25,8 +25,6 @@ export const PhysicalCard = memo(function PhysicalCard({
   onOpen?: () => void;
 }) {
   const motion = useCardMotion({ allowScroll: compact || scrollable });
-  const [failedRealistic, setFailedRealistic] = useState<string>();
-  const realisticMissing = !card.realisticImageUrl || failedRealistic === card.realisticImageUrl;
   const rarity = visualRarity(card.category);
   const borderHint = compact ? 2 : 4;
   return <button type="button" ref={motion.ref} className={`${s.scene} ${compact?s.compact:s.detail}${scrollable?` ${s.scrollable}`:''}`} data-rear={motion.rear} data-frame={rarity}
@@ -37,17 +35,16 @@ export const PhysicalCard = memo(function PhysicalCard({
     onContextMenu={e=>e.preventDefault()} onDragStart={e=>e.preventDefault()}>
     <span className={s.tilt}><span className={s.flip}>
       <span className={`${s.face} ${s.front} ${s.rarityFrame}`} data-rarity={rarity} aria-hidden={motion.rear}>
-        {!realisticMissing
-          ? <ResourceImage
-              fallback="Fotografía aún no disponible"
-              src={card.realisticImageUrl}
-              alt={`${card.title}, fotografía`}
-              draggable={false}
-              loading={eager ? undefined : 'lazy'}
-              style={{objectPosition:card.realisticImagePosition??'center'}}
-              onError={()=>setFailedRealistic(card.realisticImageUrl)}
-            />
-          : <span className={s.missing}>Fotografía aún no disponible</span>}
+        <ResourceImage
+          fallback="Fotografía aún no disponible"
+          fallbackClassName={s.missing}
+          src={card.realisticImageUrl}
+          thumbnailSrc={compact ? card.realisticThumbnailUrl : undefined}
+          alt={`${card.title}, fotografía`}
+          draggable={false}
+          loading={eager ? undefined : 'lazy'}
+          style={{objectPosition:card.realisticImagePosition??'center'}}
+        />
         <RarityEffects category={card.category} borderHint={borderHint} activeStars={activeEffects}/>
         {compact && quantity>1 && <small className={s.copies}>x{quantity}</small>}
       </span>
@@ -62,6 +59,7 @@ export const PhysicalCard = memo(function PhysicalCard({
           <>
             <ResourceImage
               src={card.imageUrl}
+              thumbnailSrc={compact ? card.illustratedThumbnailUrl : undefined}
               alt={`${card.title}, dibujo`}
               draggable={false}
               loading={!eager && (compact || scrollable) ? 'lazy' : undefined}

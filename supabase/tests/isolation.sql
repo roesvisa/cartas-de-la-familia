@@ -1,4 +1,9 @@
 begin;
+update public.cards set
+ realistic_image_url='cards/realistic/a.webp', image_url='cards/illustrated/b.webp',
+ realistic_thumbnail_url='cards/thumbnails/realistic/a.webp',
+ illustrated_thumbnail_url='cards/thumbnails/illustrated/b.webp'
+ where id='moment-1';
 insert into auth.users(id,email) values('00000000-0000-4000-8000-000000000001','test-a@example.invalid'),('00000000-0000-4000-8000-000000000002','test-b@example.invalid');
 select private.enroll_user('00000000-0000-4000-8000-000000000001','familia-2026','Prueba A');
 select private.enroll_user('00000000-0000-4000-8000-000000000002','familia-2026','Prueba B');
@@ -18,6 +23,12 @@ begin
  if (select sum(quantity) from public.inventory)<>3 then raise exception 'Inventory persisted incorrectly'; end if;
  if (select count(*) from public.packs where status='available')<>2 then raise exception 'Incorrect remaining packs'; end if;
  snap:=public.collection_snapshot('familia-2026');
+ if not (snap->'cards' @> '[
+   {"id":"moment-1","realisticImageUrl":"cards/realistic/a.webp","imageUrl":"cards/illustrated/b.webp",
+    "realisticThumbnailUrl":"cards/thumbnails/realistic/a.webp","illustratedThumbnailUrl":"cards/thumbnails/illustrated/b.webp"},
+   {"id":"moment-2","realisticThumbnailUrl":null,"illustratedThumbnailUrl":null}
+ ]'::jsonb) then raise exception 'Incorrect thumbnail paths in collection'; end if;
+ if first_draw->'snapshot'->'cards' is distinct from snap->'cards' then raise exception 'Pack lost thumbnail paths'; end if;
  if jsonb_array_length(snap->'inventories')<>1 then raise exception 'Private inventories leaked'; end if;
  if not (snap->'leaderboard' @> '[{"id":"00000000-0000-4000-8000-000000000001"},{"id":"00000000-0000-4000-8000-000000000002"}]'::jsonb) then raise exception 'Shared ranking missing'; end if;
  begin
