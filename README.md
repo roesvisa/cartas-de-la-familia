@@ -13,6 +13,8 @@ npm run dev
 
 Abrir http://127.0.0.1:5173 (o el puerto impreso por Vite).
 
+Las secciones usan `#/inicio`, `#/coleccion` y `#/ranking` después de la ruta base. Al recargar o iniciar sesión se conserva la sección del enlace. Atrás y Adelante recorren las secciones visitadas. Los filtros, el detalle y la apertura de sobres son estados temporales.
+
 La app usa Supabase para el acceso por invitación y el guardado de sobres y cartas. La sesión persiste en este navegador; el inventario se guarda en el servidor y se recupera desde otro dispositivo al iniciar sesión.
 
 Para revisar el diseño con datos ficticios, **solo en desarrollo**, abre `http://127.0.0.1:5173/?demo=normal`. Acceso: `mariel@familia.demo` / `familia123`. Este acceso no funciona en producción ni permite leer datos reales.

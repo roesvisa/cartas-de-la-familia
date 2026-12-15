@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import {
   Search,
   LockKeyhole,
@@ -31,12 +31,24 @@ import { useTheme } from "../theme/ThemeProvider";
 import { SeasonalSnowflakes, SeasonalBadge, SeasonalRibbon } from "./SeasonalDecorations";
 import s from "./App.module.css";
 const SHOW_SEARCH: boolean = false;
+const routes: Record<Page, string> = {
+  inicio: "#/inicio",
+  album: "#/coleccion",
+  ranking: "#/ranking",
+};
+
+function currentPage(): Page {
+  if (location.hash === routes.album) return "album";
+  if (location.hash === routes.ranking) return "ranking";
+  return "inicio";
+}
+
 export function App({ repository, authenticated = false, onSignOut, profileAuth }: { repository: CollectionRepository; authenticated?: boolean; onSignOut?: () => Promise<void>; profileAuth?: ProfileAuth }) {
   const festive = useTheme() === "navidad";
   const [session, setSession] = useState<"welcome" | "login" | "signed">(
     authenticated ? "signed" : "welcome",
   );
-  const [page, setPage] = useState<Page>("inicio"),
+  const [page, setPage] = useState<Page>(currentPage),
     [openingPage, setOpeningPage] = useState(false),
     [filter, setFilter] = useState("Todas"),
     [query, setQuery] = useState(""),
@@ -106,7 +118,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
   const stats = progress(data?.cards ?? [], inv),
     available = data?.packs.filter((p) => p.status === "available").length ?? 0;
   const rows = data ? ranking(data).filter((r) => r.unique > 0) : [];
-  function navigate(p: Page) {
+  function showPage(p: Page) {
     if (authenticated) void model.refresh();
     albumScrollTop.current = null;
     setPage(p);
@@ -114,6 +126,23 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     setOpeningPage(false);
     model.closeReveal();
   }
+  function navigate(p: Page) {
+    if (location.hash !== routes[p]) history.pushState(null, "", routes[p]);
+    showPage(p);
+  }
+  const syncRoute = useEffectEvent(() => {
+    // Only own slash-prefixed routes. Auth callbacks also use the fragment.
+    if (location.hash && !location.hash.startsWith("#/")) return;
+    const next = currentPage();
+    if (location.hash !== routes[next]) history.replaceState(history.state, "", routes[next]);
+    if (next !== page) showPage(next);
+  });
+  useLayoutEffect(() => {
+    if (session !== "signed") return;
+    syncRoute();
+    window.addEventListener("hashchange", syncRoute);
+    return () => window.removeEventListener("hashchange", syncRoute);
+  }, [session]);
   function openDetail(card: Card) {
     if (!quantity(card)) return;
     albumScrollTop.current = main.current?.scrollTop ?? 0;
@@ -140,9 +169,9 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
         c.title.toLocaleLowerCase("es").includes(query.toLocaleLowerCase("es")),
     ) ?? [];
   return (
-    <div className={`${s.app} ${festive ? s.seasonalCanvas : ""} ${session === "signed" && !openingPage && !model.revealed.length && !detail ? s.collectionCanvas : ""}`}>
-      {session === "signed" && !openingPage && !model.revealed.length && !detail && <SeasonalSnowflakes />}
-      {openingPhase !== "idle" && (
+    <div className={`${s.app} ${festive ? s.seasonalCanvas : ""} ${session === "signed" && !openingPage && !detail ? s.collectionCanvas : ""}`}>
+      {session === "signed" && !openingPage && !detail && <SeasonalSnowflakes />}
+      {openingPage && openingPhase !== "idle" && (
         <div
           aria-hidden="true"
           className={s.openingFlash}
@@ -167,7 +196,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
             <Button onClick={model.reload}>Reintentar</Button>
             {onSignOut && <button type="button" onClick={() => { void onSignOut().catch(() => {}); }} className={s.logout}>Cerrar sesión</button>}
           </div>
-        ) : model.revealed.length && openingPhase !== "opening" ? (
+        ) : openingPage && model.revealed.length && openingPhase !== "opening" ? (
           <PackReveal
             key={data.packs.filter((p) => p.status === "opened").length}
             cards={model.revealed}
@@ -346,7 +375,6 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
       {session === "signed" &&
         data &&
         !openingPage &&
-        !model.revealed.length &&
         !detail && <Navigation page={page} onChange={navigate} />}
     </div>
   );
