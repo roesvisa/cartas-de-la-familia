@@ -67,7 +67,7 @@ Cada carta, sobre e inventario está vinculado a una colección. La colección t
 
 `public/figma` contiene recursos individuales descargados de las URLs de Figma obtenidas durante la lectura del diseño; las URLs temporales no se usan en ejecución. Inter también está alojada localmente. Las capturas completas suministradas no forman parte de la interfaz. Fondo decorativo, logotipo, sobres y retratos son recursos; botones, formularios, navegación, tarjetas y texto son HTML/CSS interactivo.
 
-El dorso usa la imagen aportada en `public/cards/family-card-back.png`, con marco CSS y giro interactivo. Los iconos de navegación se resuelven con Lucide. La barra de estado del teléfono se omite deliberadamente porque corresponde al sistema operativo, no a la web. Estas diferencias quedan pendientes de una revisión visual final con los recursos exactos.
+El dorso usa el símbolo vectorial en `public/cards/optimized/family-card-back.svg`, con marco CSS y giro interactivo. Los iconos de navegación se resuelven con Lucide. La barra de estado del teléfono se omite deliberadamente porque corresponde al sistema operativo, no a la web. Estas diferencias quedan pendientes de una revisión visual final con los recursos exactos.
 
 ## Fuera de alcance
 

@@ -15,7 +15,7 @@ export function Button({
 export function Logo() {
   return (
     <div className={s.logo} role="img" aria-label="Cartas de la Familia">
-      <img src="./figma/39744.svg" alt="" />
+      <img src="./figma/39744.svg" width="73" height="53" alt="" />
       <img className={s.logoLeft} src="./figma/d36fa.svg" alt="" />
       <img className={s.logoRight} src="./figma/a3bd6.svg" alt="" />
     </div>
@@ -83,7 +83,7 @@ export function EmptyState({
 }) {
   return (
     <section className={s.empty}>
-      <img src="./figma/1bbb6.png" alt="Sobre de cartas" />
+      <img src="./cards/optimized/sobre.webp" alt="Sobre de cartas" />
       <h2>
         <em>{ranking ? "¡Sé el primero" : "¡Tu colección"}</em>
         <br />

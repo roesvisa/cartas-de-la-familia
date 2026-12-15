@@ -130,7 +130,7 @@ export function SwipeToOpen({
       >
         <img
           className={s.packetBody}
-          src="./figma/1bbb6.png"
+          src="./cards/optimized/sobre.webp"
           alt="Sobre de prueba"
           decoding="async"
           draggable={false}
@@ -138,7 +138,7 @@ export function SwipeToOpen({
         <span className={s.packetInterior} aria-hidden="true" />
         <img
           className={s.packetSeal}
-          src="./figma/1bbb6.png"
+          src="./cards/optimized/sobre.webp"
           alt=""
           decoding="async"
           draggable={false}

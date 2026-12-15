@@ -173,7 +173,7 @@ it('shows the shared emblem reverse for common cards after a touch flip',()=>{
  pointer('pointerdown');pointer('pointermove',135);
  expect(button().dataset.rear).toBe('true');
  expect(button().getAttribute('aria-label')).toContain('dorso');
- expect(host.querySelector('[aria-hidden="false"] img')?.getAttribute('src')).toContain('family-card-back.png');
+ expect(host.querySelector('[aria-hidden="false"] img')?.getAttribute('src')).toContain('family-card-back.svg');
 });
 
 it('renders scrollable owned-only detail feed without external title and starts at selected card',()=>{
