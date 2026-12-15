@@ -1,25 +1,25 @@
 import { memo } from "react";
 import { Logo } from "./Components";
-import { PhysicalCard } from './PhysicalCard';
+import { PhysicalCard, type GridLoad } from './PhysicalCard';
 import locked from "./LockedCard.module.css";
 import type { Card } from "../domain/models";
 import s from "./App.module.css";
 export const CardTile = memo(function CardTile({
   card,
   quantity,
-  eager = false,
-  onClick,
+  load,
+  onOpen,
 }: {
   card: Card;
   quantity: number;
-  eager?: boolean;
-  onClick?: () => void;
+  load?: GridLoad;
+  onOpen?: (card: Card) => void;
 }) {
-  if (quantity) return <PhysicalCard key={card.id} card={card} quantity={quantity} compact eager={eager} onOpen={onClick}/>;
+  if (quantity) return <PhysicalCard key={card.id} card={card} quantity={quantity} compact
+    gridLoad={load} onOpen={() => onOpen?.(card)}/>;
   return (
     <button
       className={`${s.card} ${locked.slot}`}
-      onClick={onClick}
       disabled
       aria-label={`${card.title}, por descubrir`}
     >
