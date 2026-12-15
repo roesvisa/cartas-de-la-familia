@@ -1,4 +1,5 @@
 import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { preload } from "react-dom";
 import {
   Search,
   LockKeyhole,
@@ -19,7 +20,7 @@ import {
 import type { Page } from "./Components";
 import { Welcome, Login } from "./AuthScreens";
 import { CardDetailFeed } from "./CardDiscovery";
-import { CardTile } from "./CardTile";
+import { CollectionGrid } from "./CollectionGrid";
 import { SwipeToOpen } from "./SwipeToOpen";
 import { PackCountdown } from "./PackCountdown";
 import { PackReveal } from "./PackReveal";
@@ -54,6 +55,9 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     [query, setQuery] = useState(""),
     [detail, setDetail] = useState<Card | null>(null);
   const model = useCollection(repository, COLLECTION_ID);
+  if (session === "signed" && page === "inicio" && model.loading) {
+    preload("./cards/optimized/sobre.webp", { as: "image", fetchPriority: "high" });
+  }
   useEffect(() => {
     if (!authenticated) return;
     const refresh = () => { if (document.visibilityState === 'visible') void model.refresh(); };
@@ -337,17 +341,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                 {!stats.unique && !query && filter === "Todas" ? (
                   <EmptyState available={available > 0} onOpen={start} />
                 ) : filtered.length ? (
-                  <div className={s.albumGrid}>
-                    {filtered.map((card, index) => (
-                      <CardTile
-                        key={card.id}
-                        card={card}
-                        quantity={quantity(card)}
-                        eager={index < 9}
-                        onClick={() => openDetail(card)}
-                      />
-                    ))}
-                  </div>
+                  <CollectionGrid key={filter} cards={filtered} quantity={quantity} onOpen={openDetail} />
                 ) : (
                   <p className={s.noResults} role="status">
                     No hay cartas para este filtro.
