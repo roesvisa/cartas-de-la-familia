@@ -5,6 +5,8 @@ import { expect, it } from 'vitest';
 import { applyTheme, resolveTheme } from './themeConfig';
 import { ThemeProvider } from './ThemeProvider';
 import { SeasonalBadge, SeasonalHolly, SeasonalRibbon, SeasonalSnowflakes } from '../ui/SeasonalDecorations';
+import indexHtml from '../../index.html?raw';
+import robotsTxt from '../../public/robots.txt?raw';
 it('validates configuration and falls back to Obsidian',()=>{
  for(const value of [null,undefined,'other',{},'NAVIDAD',1]) expect(resolveTheme(value)).toBe('default');
  expect(resolveTheme('navidad')).toBe('navidad');expect(resolveTheme('default')).toBe('default');
@@ -23,4 +25,13 @@ it('reacts to the root theme and removes all seasonal markup on default',async()
  await act(async()=>{document.documentElement.setAttribute('data-theme','default');});
  expect(host.innerHTML).toBe('');
  } finally {act(()=>root.unmount());host.remove();applyTheme('default');}
+});
+it('blocks search engine indexing and enforces strict CSP and referrer headers in index.html',()=>{
+ expect(indexHtml).toContain('name="robots" content="noindex, nofollow, noarchive"');
+ expect(indexHtml).toContain('name="referrer" content="same-origin"');
+ expect(indexHtml).toContain('http-equiv="Content-Security-Policy"');
+ expect(indexHtml).toContain("script-src 'self'");
+ expect(indexHtml).toContain('https://bkkyustjpclrssqrkrck.supabase.co');
+ expect(robotsTxt).toContain('User-agent: *');
+ expect(robotsTxt).toContain('Disallow: /');
 });

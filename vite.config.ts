@@ -18,8 +18,14 @@ export default defineConfig({
     react(),
     {
       name: 'initial-seasonal-theme',
-      transformIndexHtml(html) {
-        return html.replace('<html lang="es">', `<html lang="es" data-theme="${resolveTheme(ACTIVE_THEME)}">`);
+      transformIndexHtml(html, ctx) {
+        let next = html.replace('<html lang="es">', `<html lang="es" data-theme="${resolveTheme(ACTIVE_THEME)}">`);
+        if (ctx.server) {
+          next = next
+            .replace("script-src 'self';", "script-src 'self' 'unsafe-inline';")
+            .replace("connect-src 'self'", "connect-src 'self' ws: http:");
+        }
+        return next;
       },
     },
   ],
