@@ -1212,10 +1212,10 @@
     #fce2ae 100%
   );
   opacity: 0;
-  animation: glowCover 0.85s ease-in forwards;
+  animation: glowCover 956ms ease-in forwards;
 }
 .openingFlash[data-phase="revealing"] {
-  animation: glowUncover 0.45s ease-out forwards;
+  animation: glowUncover 900ms ease-out forwards;
 }
 @keyframes sealFalls {
   0% {
@@ -1238,10 +1238,10 @@
 }
 @keyframes glowCover {
   0%,
-  25% {
+  22.22% {
     opacity: 0;
   }
-  75%,
+  66.67%,
   100% {
     opacity: 1;
   }
