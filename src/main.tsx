@@ -20,3 +20,10 @@ createRoot(document.getElementById("root")!).render(
     {import.meta.env.DEV && scenario ? <App repository={repository} /> : <ConnectedApp />}
   </ThemeProvider></StrictMode>,
 );
+
+// Scope the cache to this GitHub Pages project, including subfolder deployments.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./image-cache.js').catch(() => {
+    // Browser storage may be disabled. Images still use normal HTTP caching.
+  });
+}
