@@ -20,6 +20,9 @@ export interface Card {
   imageUrl: string;
   /** Realistic version: shown first in packs and collection; optional only while completing assets. */
   realisticImageUrl?: string;
+  /** Optional 3:4 previews for the collection grid only. */
+  realisticThumbnailUrl?: string | null;
+  illustratedThumbnailUrl?: string | null;
   realisticImagePosition?: "left" | "center" | "right";
   availableInPacks?: boolean;
 }

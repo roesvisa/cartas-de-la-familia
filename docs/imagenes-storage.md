@@ -3,18 +3,22 @@
 Buckets públicos: `avatars` y `cards`. Admiten WebP, JPEG y PNG. No se otorgaron permisos de subida a visitantes: cargar desde el Dashboard con la cuenta administradora.
 
 ## Cargar y asociar
-En Storage, seleccionar bucket y crear la carpeta indicada (las carpetas son prefijos, no tablas):
-- avatars: `users/<UUID real del perfil>.webp`
-- cards: `illustrated/moment-1.webp` y `realistic/moment-1.webp`, hasta moment-30.
+1. En Storage, abre el bucket `cards`. Usa la localidad de la carta en cada carpeta (`curacavi`, `maipu`, `nunoa` o `san_javier`).
+2. Sube los originales y sus miniaturas en WebP de 300 × 400 px. Puedes repetir el nombre del original en la carpeta de miniaturas.
+3. En Table Editor, busca la carta por número en `public.cards`. Guarda en cada columna la ruta con el prefijo `cards/` o la URL pública completa. La asociación es explícita. Subir un archivo por sí solo no cambia la carta.
 
-En Table Editor localizar el registro por ID, comprobar nombre y número y guardar:
-- profiles.avatar_url: `avatars/users/<UUID>.webp`
-- cards.image_url: `cards/illustrated/moment-1.webp`
-- cards.realistic_image_url: `cards/realistic/moment-1.webp`
+| Uso | Columna | Ejemplo de valor |
+| --- | --- | --- |
+| Foto grande | `realistic_image_url` | `cards/realistic/nunoa/cara-24.webp` |
+| Foto de la cuadrícula | `realistic_thumbnail_url` | `cards/thumbnails/realistic/nunoa/cara-24.webp` |
+| Ilustración grande | `image_url` | `cards/illustrated/nunoa/dorso-24.webp` |
+| Ilustración de la cuadrícula | `illustrated_thumbnail_url` | `cards/thumbnails/illustrated/nunoa/dorso-24.webp` |
 
-Subir primero, asociar después. No es necesario modificar GitHub. Se admite extensión jpg/png si coincide exactamente con el archivo subido. Recargar la app para recuperar los valores. Al reemplazar un archivo, considerar caché del navegador/CDN; para actualización inmediata usar nombre versionado y actualizar la ruta. No guardar URLs firmadas temporales.
+Las comunes usan el dorso con el símbolo y solo necesitan la foto. Deja en `NULL` cada miniatura pendiente. La cuadrícula usa la imagen grande de esa cara si falta la miniatura o falla su carga. El detalle y la apertura siguen usando los originales. Las cartas bloqueadas no solicitan imágenes de la carta.
 
-Perfil sin foto: iniciales. Ilustración ausente: “Imagen aún no disponible”. Realista ausente: “Fotografía aún no disponible”. Las rutas antiguas siguen funcionando. No se ha modificado collection_snapshot ni open_pack: ya devuelven las columnas de imágenes.
+Recarga la app tras guardar. Si reemplazas un archivo, usa un nombre versionado y actualiza la ruta para evitar la caché anterior. Las rutas JPG y PNG siguen funcionando. Evita guardar URLs firmadas temporales.
+
+Para los perfiles, sube la foto a `avatars` y guarda `avatars/users/<UUID>.webp` en `profiles.avatar_url`. Sin foto se muestran las iniciales.
 
 ## Privacidad (propuesta, no ejecutada)
 Un bucket público permite descargar sus archivos a quien conozca la URL, aunque la app requiera login. Para una fase posterior: buckets privados, políticas SELECT para miembros autorizados, resolver URLs firmadas con caducidad y renovarlas en sesión. No incluir service_role en frontend.

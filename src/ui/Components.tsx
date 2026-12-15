@@ -14,7 +14,7 @@ export function Button({
 }
 export function Logo() {
   return (
-    <div className={s.logo} aria-label="Cartas de la Familia">
+    <div className={s.logo} role="img" aria-label="Cartas de la Familia">
       <img src="./figma/39744.svg" alt="" />
       <img className={s.logoLeft} src="./figma/d36fa.svg" alt="" />
       <img className={s.logoRight} src="./figma/a3bd6.svg" alt="" />

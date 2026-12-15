@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach,beforeEach,expect,it,vi } from 'vitest';
 import { PhysicalCard } from './PhysicalCard';
+import { CardTile } from './CardTile';
 import { CardDetailFeed } from './CardDiscovery';
 import { App } from './App';
 import { createFixture } from '../data/fixtures';
@@ -20,6 +21,47 @@ afterEach(()=>{act(()=>root.unmount());host.remove();vi.useRealTimers();vi.resto
 function render(category:string,missing=false){act(()=>root.render(<PhysicalCard card={{...createFixture().cards[0],imageUrl:"/test-illustration.png",category,realisticImageUrl:missing?undefined:"/test-photo.png"}}/>));}
 function pointer(type:string,x=0,y=0){const e=new MouseEvent(type,{bubbles:true,clientX:x,clientY:y,button:0});Object.defineProperties(e,{isPrimary:{value:true},pointerId:{value:1},pointerType:{value:'touch'}});act(()=>host.querySelector('button')!.dispatchEvent(e));act(()=>vi.advanceTimersByTime(16));}
 const button=()=>host.querySelector('button')!;
+const withPreviews = {
+ ...createFixture().cards[0], category: 'Rara',
+ realisticImageUrl: '/photo.webp', imageUrl: '/drawing.webp',
+ realisticThumbnailUrl: 'cards/thumbnails/realistic/nunoa/a.webp',
+ illustratedThumbnailUrl: 'cards/thumbnails/illustrated/nunoa/b.webp',
+};
+const sources = () => Array.from(host.querySelectorAll('img'), img => img.getAttribute('src'));
+it.each(['Rara', 'Especial'])('uses both %s thumbnails only in the grid',category=>{
+ const card = {...withPreviews, category};
+ act(()=>root.render(<CardTile card={card} quantity={1}/>));
+ expect(sources()).toEqual([
+  expect.stringMatching(/\/public\/cards\/thumbnails\/realistic\/nunoa\/a\.webp$/),
+  expect.stringMatching(/\/public\/cards\/thumbnails\/illustrated\/nunoa\/b\.webp$/),
+ ]);
+ act(()=>root.render(<PhysicalCard card={card}/>));
+ expect(sources()).toEqual(['/photo.webp','/drawing.webp']);
+});
+it('uses originals directly for absent or malformed thumbnails',()=>{
+ const card = {...withPreviews,realisticThumbnailUrl:null,illustratedThumbnailUrl:'invalid'};
+ act(()=>root.render(<CardTile card={card} quantity={1}/>));
+ expect(sources()).toEqual(['/photo.webp','/drawing.webp']);
+});
+it('falls back independently on each side and stops if both sizes fail',()=>{
+ act(()=>root.render(<CardTile card={withPreviews} quantity={1}/>));
+ const fail = (index:number) => act(()=>host.querySelectorAll('img')[index].dispatchEvent(new Event('error')));
+ fail(0);
+ expect(sources()).toEqual(['/photo.webp',expect.stringContaining('thumbnails/illustrated')]);
+ fail(1);
+ expect(sources()).toEqual(['/photo.webp','/drawing.webp']);
+ fail(0); fail(0);
+ expect(sources()).toEqual([]);
+ expect(host.textContent).toContain('Fotografía aún no disponible');
+ expect(host.textContent).toContain('Imagen aún no disponible');
+});
+it('keeps the common back and skips card assets on locked tiles',()=>{
+ const card = {...withPreviews,category:'Común'};
+ act(()=>root.render(<CardTile card={card} quantity={1}/>));
+ expect(sources()).toEqual([expect.stringContaining('thumbnails/realistic'),expect.stringContaining('family-card-back')]);
+ act(()=>root.render(<CardTile card={card} quantity={0}/>));
+ expect(sources().some(src=>src?.includes('thumbnails') || src?.endsWith('.webp'))).toBe(false);
+});
 it.each(['Común','Rara','Especial'])('tilts %s and applies rarity effects to both faces for rare and special',category=>{
  render(category);pointer('pointerdown');pointer('pointermove',45,15);
  expect(button().style.getPropertyValue('--turn')).toBe('30deg');expect(button().style.getPropertyValue('--tilt')).not.toBe('0deg');

@@ -15,7 +15,7 @@ it.each([true, false])("usa la acción principal correcta con sobres disponibles
   const onCollection = vi.fn();
   const onHome = vi.fn();
   try {
-    act(() => root.render(<PackReveal cards={createFixture().cards.slice(0,3).map((card, i) => ({card: {...card, imageUrl: `/ilustracion-${i}.png`, realisticImageUrl: `/realista-${i}.png`}, duplicate:false}))} available={available} onAlbum={onCollection} onHome={onHome} onNext={() => {}} />));
+    act(() => root.render(<PackReveal cards={createFixture().cards.slice(0,3).map((card, i) => ({card: {...card, imageUrl: `/ilustracion-${i}.png`, realisticImageUrl: `/realista-${i}.png`, realisticThumbnailUrl: `/mini-${i}.webp`}, duplicate:false}))} available={available} onAlbum={onCollection} onHome={onHome} onNext={() => {}} />));
     for (let i=1;i<=3;i++) {
       act(() => container.querySelector<HTMLButtonElement>(`[aria-label="Revelar carta ${i}"]`)!.click());
       act(() => vi.runAllTimers());
