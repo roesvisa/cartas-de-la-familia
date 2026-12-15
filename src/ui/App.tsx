@@ -240,7 +240,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                     {[0, 1, 2].map((i) =>
                       i < available ? (
                         <button key={i} type="button" className={s.availablePack} onClick={start} aria-label={`Abrir sobre disponible ${i + 1}`}>
-                          <img src="./figma/1bbb6.png" alt="" />
+                          <img src="./cards/optimized/sobre.webp" fetchPriority="high" alt="" />
                         </button>
                       ) : (
                         <div
