@@ -27,3 +27,17 @@ Un bucket público permite descargar sus archivos a quien conozca la URL, aunque
 Respaldo local fuera del repositorio: ../image-migration-backup. El bundle antes de la migración contiene el historial completo. `git clone before-cleanup.bundle recuperado` restaura código y recursos. `tar -xzf assets-before-cleanup.tar.gz -C destino` restaura recursos sin tocar producción. Se extrajo y comparó con los originales mediante diff. database-routes.json contiene la respuesta SQL con IDs y rutas anteriores; restaurar únicamente columnas de imágenes por ID, nunca sobrescribir usuarios/inventarios. storage/ conserva los objetos descargados: restaurarlos por Dashboard en el mismo bucket y nombre.
 
 No se autoriza ninguna eliminación con este documento. La lista privada exacta se encuentra en el respaldo local, junto a sus referencias de base de datos. Los archivos de dependencias desconocidas quedan excluidos.
+
+## Caché de las imágenes definitivas
+
+La aplicación guarda los WebP públicos de cards y avatars en el navegador hasta 30 días a partir de su descarga. El registro del servicio solo se activa en la compilación de producción. Esto no cambia los encabezados de Storage ni las recomendaciones de Lighthouse sobre caché HTTP.
+
+Para las imágenes WebP de cartas, miniaturas y avatares usa 30 días de caché en el navegador (2592000 segundos). Al cambiar el contenido, sube un nombre nuevo como `cara-24-v2.webp` y `cara-24-v2_mini.webp`. Comprueba que ambas imágenes abren y actualiza las rutas en la misma ficha. Así los dispositivos que guardaron la versión anterior solicitarán la nueva. Evita reemplazar archivos bajo el mismo nombre.
+
+Con la CLI de Supabase y el proyecto vinculado, por ejemplo:
+
+```sh
+supabase storage cp ./cara-24-v2.webp ss:///cards/realistic/nunoa/cara-24-v2.webp --content-type image/webp --cache-control max-age=2592000 --experimental --remote
+```
+
+Verifica con una descarga GET que la respuesta incluye `Cache-Control` con `max-age=2592000`. La caché beneficia las visitas posteriores y el navegador puede desalojar imágenes si necesita espacio.

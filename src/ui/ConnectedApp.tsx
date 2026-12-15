@@ -1,3 +1,4 @@
+import { showLogin, useAccessRoute } from './useAccessRoute';
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../data/supabaseClient';
@@ -13,7 +14,7 @@ const invitation = ['invite', 'recovery'].includes(new URLSearchParams(location.
 export function ConnectedApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const [enter, setEnter] = useState(false);
+  const access = useAccessRoute(!loading && !session);
   const [setPassword, setSetPassword] = useState(invitation);
   const [password, setPasswordValue] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,7 +24,7 @@ export function ConnectedApp() {
       setSession(next);
       setLoading(false);
       if (event === 'PASSWORD_RECOVERY') setSetPassword(true);
-      if (event === 'SIGNED_OUT') { setEnter(true); setSetPassword(false); }
+      if (event === 'SIGNED_OUT') { showLogin(); setSetPassword(false); }
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -32,7 +33,6 @@ export function ConnectedApp() {
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw new Error('No se pudo cerrar la sesión. Inténtalo de nuevo.');
     setSession(null);
-    setEnter(true);
   }
   if (loading) return <div className={s.app}><p className={s.status} role="status">Cargando tu sesión…</p></div>;
   if (session && !setPassword) return <><App key={session.user.id} repository={repository} authenticated onSignOut={signOut} profileAuth={profileAuth} />{error && <p role="alert">{error}</p>}</>;
@@ -52,9 +52,9 @@ export function ConnectedApp() {
         {error && <p role="alert">{error}</p>}
         <Button disabled={busy}>{busy ? 'Guardando…' : 'Guardar y entrar'}</Button>
       </form>
-    </section> : enter || invitation ? <Login demo={false} onBack={() => setEnter(false)} onSuccess={() => {}} authenticate={async (email, password) => {
+    </section> : access.login || (invitation && !location.hash.startsWith("#/")) ? <Login demo={false} onBack={access.back} onSuccess={() => {}} authenticate={async (email, password) => {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) throw new Error('No pudimos iniciar sesión. Revisa tu correo, contraseña y conexión.');
-    }} /> : <Welcome onEnter={() => setEnter(true)} />}
+    }} /> : <Welcome onEnter={access.enter} />}
   </main></div>;
 }

@@ -67,3 +67,23 @@ it('normalizes invalid section links to home', async () => {
   expect(location.hash).toBe('#/inicio');
   expect(active()).toBe('Inicio');
 });
+
+it('links welcome and login and preserves the requested tab', async () => {
+  await visit('#/coleccion', false);
+  await act(async () => host.querySelector('button')!.click());
+  expect(location.hash).toBe('#/login');
+  expect(history.state.destination).toBe('#/coleccion');
+  expect(host.querySelector('form')).toBeTruthy();
+  await act(async () => host.querySelector('button')!.click());
+  expect(location.hash).toBe('#/ingresar');
+  expect(host.querySelector('form')).toBeNull();
+});
+it.each(['', '#/ingresar', '#/login'])('opens the correct public screen for %s', async hash => {
+  await visit(hash, false);
+  expect(location.hash).toBe(hash || '#/ingresar');
+  expect(Boolean(host.querySelector('form'))).toBe(hash === '#/login');
+});
+it('keeps an active session on private screens', async () => {
+  await visit('#/login');
+  expect(active()).toBe('Inicio');
+});

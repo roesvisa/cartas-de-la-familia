@@ -1,3 +1,4 @@
+import { restoreDestination, showLogin, useAccessRoute } from './useAccessRoute';
 import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { preload } from "react-dom";
 import {
@@ -46,9 +47,10 @@ function currentPage(): Page {
 
 export function App({ repository, authenticated = false, onSignOut, profileAuth }: { repository: CollectionRepository; authenticated?: boolean; onSignOut?: () => Promise<void>; profileAuth?: ProfileAuth }) {
   const festive = useTheme() === "navidad";
-  const [session, setSession] = useState<"welcome" | "login" | "signed">(
+  const [session, setSession] = useState<"welcome" | "signed">(
     authenticated ? "signed" : "welcome",
   );
+  const access = useAccessRoute(session !== "signed");
   const [page, setPage] = useState<Page>(currentPage),
     [openingPage, setOpeningPage] = useState(false),
     [filter, setFilter] = useState("Todas"),
@@ -143,6 +145,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
   });
   useLayoutEffect(() => {
     if (session !== "signed") return;
+    restoreDestination();
     syncRoute();
     window.addEventListener("hashchange", syncRoute);
     return () => window.removeEventListener("hashchange", syncRoute);
@@ -183,11 +186,11 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
         />
       )}
       <main ref={main} tabIndex={-1} className={`${s.main} ${detail ? s.detailMain : ""}`}>
-        {session === "welcome" ? (
-          <Welcome onEnter={() => setSession("login")} />
-        ) : session === "login" ? (
+        {session === "welcome" && !access.login ? (
+          <Welcome onEnter={access.enter} />
+        ) : session === "welcome" ? (
           <Login
-            onBack={() => setSession("welcome")}
+            onBack={access.back}
             onSuccess={() => setSession("signed")}
           />
         ) : model.loading ? (
@@ -251,7 +254,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                 <header className={s.homeHeader}>
                   <Logo />
                   <ProfileMenu user={data.user} triggerClassName={s.profile} auth={profileAuth}
-                    onSignOut={onSignOut ?? (async () => setSession("login"))} />
+                    onSignOut={onSignOut ?? (async () => { showLogin(); setSession("welcome"); })} />
                   <img className={s.ghostCards} src="./figma/4b57a.svg" alt="" />
                   <h1>¡Hola, {data.user.name}!</h1>
                 </header>
