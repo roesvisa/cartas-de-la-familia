@@ -96,7 +96,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     ).matches;
     const [success] = await Promise.all([
       model.open(),
-      new Promise((resolve) => setTimeout(resolve, reduced ? 120 : 850)),
+      new Promise((resolve) => setTimeout(resolve, reduced ? 120 : 956)),
     ]);
     if (!mounted.current) return success;
     if (!success) {
@@ -110,7 +110,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
         setOpeningPhase("idle");
         animationBusy.current = false;
       },
-      reduced ? 120 : 450,
+      reduced ? 120 : 900,
     );
     return true;
   }

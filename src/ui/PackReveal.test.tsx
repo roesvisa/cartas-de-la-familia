@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { PackReveal } from "./PackReveal";
+import { App } from "./App";
 import { createFixture } from "../data/fixtures";
 import s from "./App.module.css";
 it.each([true, false])("usa la acción principal correcta con sobres disponibles=%s", (available) => {
@@ -151,6 +152,56 @@ it("inclina la carta revelada grande de un lado a otro sin voltearla ni cerrarla
     fire("pointerup", 150, 100);
     act(() => largeBtn.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
     expect(container.querySelector('[aria-label="Cerrar carta y continuar"]')).toBeNull();
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("mantiene el destello completo un 50% más (956ms) y duplica la transición hacia las cartas (900ms)", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  vi.useFakeTimers();
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const snap = createFixture();
+  const repo = {
+    load: vi.fn().mockResolvedValue(snap),
+    open: vi.fn().mockResolvedValue({
+      snapshot: { ...snap, packs: snap.packs.map((p, i) => (i === 0 ? { ...p, status: "opened" as const } : p)) },
+      revealed: snap.cards.slice(0, 3).map((card) => ({ card, duplicate: false })),
+    }),
+  };
+  try {
+    await act(async () => {
+      root.render(<App repository={repo} authenticated />);
+    });
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Abrir sobre disponible 1"]')!.click());
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Abrir sobre de tres cartas"]')!.click());
+
+    // At 850ms (previous duration), the full-screen flash is still holding in "opening"
+    await act(async () => {
+      vi.advanceTimersByTime(850);
+    });
+    expect(container.querySelector('[data-phase="opening"]')).not.toBeNull();
+
+    // At 956ms (+50% on the full-screen plateau), transitions to "revealing"
+    await act(async () => {
+      vi.advanceTimersByTime(106);
+    });
+    expect(container.querySelector('[data-phase="revealing"]')).not.toBeNull();
+
+    // At +450ms (old uncover duration), still fading out towards the face-down cards
+    act(() => vi.advanceTimersByTime(450));
+    expect(container.querySelector('[data-phase="revealing"]')).not.toBeNull();
+
+    // At +900ms total (2x uncover duration), flash finishes and unmounts
+    act(() => vi.advanceTimersByTime(450));
+    expect(container.querySelector("[data-phase]")).toBeNull();
   } finally {
     act(() => root.unmount());
     container.remove();
