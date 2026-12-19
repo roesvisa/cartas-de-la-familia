@@ -1,0 +1,35 @@
+.panel {
+  min-height: 100dvh;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: max(env(safe-area-inset-top), 24px) clamp(16px, 4vw, 52px) max(env(safe-area-inset-bottom), 40px);
+  color: #f3effa;
+  background: radial-gradient(ellipse at 50% 0, #271935, transparent 480px), #0e0d13;
+}
+.panel h1 { font-size: clamp(1.65rem, 5vw, 2.5rem); margin: 0; }
+.panel h2 { font-size: 1.2rem; margin-block: 24px 12px; }
+.header, .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.header { justify-content: space-between; margin-bottom: 24px; }
+.panel a { color: #f8d892; }
+.filters label { display: grid; gap: 6px; }
+.filters .check { display: flex; align-items: center; }
+.filters select, .panel button {
+  font: inherit; color: inherit; background: #282031;
+  border: 1px solid #79638d; border-radius: 8px; padding: 8px;
+}
+.metrics, .charts { display: grid; gap: 12px; }
+.metrics { grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr)); }
+.charts { grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr)); }
+.card, .table { padding: 16px; border: 1px solid #4c3b5c; background: #1a1523; border-radius: 16px; }
+.card h2 { margin-top: 0; }
+.metrics dt { color: #dfd2ed; }
+.metrics dd { margin: 8px 0 0; font-size: 1.75rem; font-weight: 700; color: #f8d892; }
+.panel small { display: block; font-size: .83rem; font-weight: 400; color: #c9bdd8; margin-top: 6px; overflow-wrap: anywhere; }
+.bars { height: 124px; display: flex; align-items: end; gap: 2px; border-bottom: 1px solid #79638d; }
+.bars span { flex: 1; background: #b89ae1; border-radius: 3px 3px 0 0; }
+.figures div { display: flex; justify-content: space-between; border-bottom: 1px solid #4c3b5c; padding: 6px 0; }
+.table { overflow-x: auto; padding: 0 12px; }
+.table table { border-collapse: collapse; width: 100%; text-align: left; }
+.table td, .table th { padding: 12px 8px; border-bottom: 1px solid #4c3b5c; }
+.table thead th { white-space: nowrap; }
+.panel :focus-visible { outline: 2px solid #f8d892; outline-offset: 3px; }

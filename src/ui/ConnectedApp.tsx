@@ -1,5 +1,5 @@
-import { showLogin, useAccessRoute } from './useAccessRoute';
-import { useEffect, useState } from 'react';
+import { restoreDestination, showLogin, useAccessRoute } from './useAccessRoute';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../data/supabaseClient';
 import { SupabaseCollectionRepository } from '../data/supabaseRepository';
@@ -8,6 +8,7 @@ import { Login, Welcome } from './AuthScreens';
 import { Button, Title } from './Components';
 import s from './App.module.css';
 import { createProfileAuth } from '../data/profileAuth';
+const AdminDashboard = lazy(() => import('./AdminDashboard'));
 const profileAuth = createProfileAuth(supabase);
 const repository = new SupabaseCollectionRepository(supabase);
 const invitation = ['invite', 'recovery'].includes(new URLSearchParams(location.hash.slice(1)).get('type') ?? '');
@@ -21,6 +22,7 @@ export function ConnectedApp() {
   const [error, setError] = useState('');
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, next) => {
+      if (next && event !== 'PASSWORD_RECOVERY' && !invitation) restoreDestination();
       setSession(next);
       setLoading(false);
       if (event === 'PASSWORD_RECOVERY') setSetPassword(true);
@@ -35,6 +37,11 @@ export function ConnectedApp() {
     setSession(null);
   }
   if (loading) return <div className={s.app}><p className={s.status} role="status">Cargando tu sesión…</p></div>;
+  if (session && !setPassword && (access.admin || location.hash === '#/admin')) {
+    return <Suspense fallback={<p role="status">Cargando administración…</p>}>
+      <AdminDashboard key={session.user.id} />
+    </Suspense>;
+  }
   if (session && !setPassword) return <><App key={session.user.id} repository={repository} authenticated onSignOut={signOut} profileAuth={profileAuth} />{error && <p role="alert">{error}</p>}</>;
   return <div className={s.app}><main className={s.main}>
     {session && setPassword ? <section className={s.login}>
