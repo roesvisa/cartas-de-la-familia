@@ -1,6 +1,6 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 
-const privateRoutes = ['#/inicio', '#/coleccion', '#/ranking'];
+const privateRoutes = ['#/inicio', '#/coleccion', '#/ranking', '#/admin'];
 const readHash = () => location.hash;
 function subscribe(sync: () => void) {
   window.addEventListener('hashchange', sync);
@@ -25,6 +25,7 @@ export function useAccessRoute(active: boolean) {
     window.dispatchEvent(new Event('hashchange'));
   }
   return {
+    admin: hash === '#/admin',
     login: hash === '#/login',
     enter: () => navigate('#/login'),
     back: () => navigate('#/ingresar'),
