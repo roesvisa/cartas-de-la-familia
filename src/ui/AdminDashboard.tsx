@@ -97,17 +97,34 @@ export default function AdminDashboard() {
         <section aria-labelledby="overview">
           <h2 id="overview">Resumen</h2>
           <dl className={styles.metrics}>
-            <Metric label="Abrieron sobres en 3 días o más" value={ratio(summary.regular, summary.members)} detail={`${summary.regular} de ${summary.members} miembros en los últimos 7 días`} />
-            <Metric label="Miembros con aperturas" value={number.format(summary.active)} detail={`De ${summary.members} miembros, en el período`} />
-            <Metric label="Sobres abiertos" value={number.format(report.packs)} detail={`Últimos ${days} días`} />
-            <Metric label="Sobres con cartas nuevas" value={ratio(report.packs_with_discovery, report.packs_with_results)} detail={`${report.packs_with_discovery} de ${report.packs_with_results} sobres con resultados registrados`} />
-            <Metric label="Cartas repetidas" value={ratio(report.duplicates, report.draws)} detail={`${report.duplicates} de ${report.draws} cartas obtenidas en el período`} />
-            <Metric label="Progreso medio actual" value={ratio(summary.avg_unique, report.cards)} detail={`${summary.completed} colecciones completas · ${summary.started} miembros con cartas`} />
+            <Metric label="Abrieron sobres en 3 días o más"
+              description="Porcentaje de miembros que abrieron al menos un sobre en tres o más días distintos durante los últimos siete días."
+              example="Si baja del 50 % al 25 %, revisa si el cambio coincide con una mayor proporción de sobres sin cartas nuevas." value={ratio(summary.regular, summary.members)} detail={`${summary.regular} de ${summary.members} miembros en los últimos 7 días`} />
+            <Metric label="Miembros con aperturas"
+              description="Cantidad de personas distintas que abrieron al menos un sobre durante el período seleccionado."
+              example="Si abren 4 de 10 miembros, pregunta a quienes aún no abren si tuvieron problemas para encontrar el sobre." value={number.format(summary.active)} detail={`De ${summary.members} miembros, en el período`} />
+            <Metric label="Sobres abiertos"
+              description="Número total de sobres abiertos en el período. Una persona puede abrir varios."
+              example="Si se abren 30 sobres entre 5 personas, el promedio es de 6 sobres por persona activa." value={number.format(report.packs)} detail={`Últimos ${days} días`} />
+            <Metric label="Sobres con cartas nuevas"
+              description="Porcentaje de sobres con resultados registrados que incluyeron al menos una carta que su propietario aún no tenía."
+              example="Si solo 2 de 10 sobres traen una carta nueva, comprueba si quienes los abren ya están cerca de completar su colección." value={ratio(report.packs_with_discovery, report.packs_with_results)} detail={`${report.packs_with_discovery} de ${report.packs_with_results} sobres con resultados registrados`} />
+            <Metric label="Cartas repetidas"
+              description="Porcentaje de cartas extraídas en el período que ya estaban en el inventario de quien las recibió en el momento de la apertura."
+              example="Si 18 de 30 cartas son repetidas, compara ese 60 % con el avance de los jugadores para investigar dónde baja la novedad." value={ratio(report.duplicates, report.draws)} detail={`${report.duplicates} de ${report.draws} cartas obtenidas en el período`} />
+            <Metric label="Progreso medio actual"
+              description="Promedio del porcentaje de cartas distintas que posee cada miembro incluido. Se calcula con el inventario actual, aunque cambies el período."
+              example="Si el promedio es 70 %, revisa si la mayoría está cerca de ese avance o si unos pocos coleccionistas completos elevan la cifra." value={ratio(summary.avg_unique, report.cards)} detail={`${summary.completed} colecciones completas · ${summary.started} miembros con cartas`} />
           </dl>
         </section>
         <div className={styles.charts}>
           <section className={styles.card} aria-labelledby="pack-activity">
-            <h2 id="pack-activity">Aperturas por día</h2>
+            <div className={styles.cardHeading}>
+              <h2 id="pack-activity">Aperturas por día</h2>
+              <MetricHelp label="Aperturas por día"
+                description="Cuenta los sobres abiertos por fecha en el horario de Chile. Incluye los días con cero aperturas."
+                example="Si hay picos el fin de semana, prueba enviar una invitación un sábado y observa cuántos abren su primer sobre." />
+            </div>
             {report.packs ? <>
               <div className={styles.bars} aria-hidden="true">
                 {report.daily.map(day => <span key={day.day} title={`${day.day} · ${day.packs} sobres`}
@@ -123,7 +140,12 @@ export default function AdminDashboard() {
             </> : <p>Sin aperturas en este período.</p>}
           </section>
           <section className={styles.card} aria-labelledby="rarity">
-            <h2 id="rarity">Rarezas obtenidas</h2>
+            <div className={styles.cardHeading}>
+              <h2 id="rarity">Rarezas obtenidas</h2>
+              <MetricHelp label="Rarezas obtenidas"
+                description="Muestra cuántas cartas de cada rareza salieron en el período y qué porcentaje representan de las cartas registradas. Incluye repetidas."
+                example="Si salen pocas Especiales, compara la proporción observada con la esperada cuando hayas acumulado suficientes aperturas." />
+            </div>
             {report.rarities.length ? <dl className={styles.figures}>
               {report.rarities.map(item => <div key={item.category}><dt>{item.category}</dt><dd>{item.copies} · {ratio(item.copies, report.draws)}</dd></div>)}
             </dl> : <p>Sin resultados de sobres en este período.</p>}
@@ -131,6 +153,10 @@ export default function AdminDashboard() {
         </div>
         <section aria-labelledby="players">
           <h2 id="players">Usuarios y ranking</h2>
+          {!includeTest && <p className={styles.rankNote}>
+            La cuenta de prueba está oculta. Los puestos conservan su posición original, así que puede haber saltos.
+            Activa «Incluir cuenta de prueba» para ver el ranking completo.
+          </p>}
           {report.users.length ? <div className={styles.table} role="region" aria-label="Usuarios y ranking" tabIndex={0}>
             <table>
               <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col">Cartas únicas</th><th scope="col">Copias extra</th><th scope="col">Sobres del período</th><th scope="col">Última apertura</th></tr></thead>
@@ -150,6 +176,28 @@ export default function AdminDashboard() {
   );
 }
 
-function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return <div className={styles.card}><dt>{label}</dt><dd>{value}<small>{detail}</small></dd></div>;
+interface MetricHelpProps {
+  label: string;
+  description: string;
+  example: string;
+}
+
+function MetricHelp({ label, description, example }: MetricHelpProps) {
+  return <details className={styles.help}>
+    <summary aria-label={`Información sobre ${label}`}>i</summary>
+    <div className={styles.helpContent}>
+      <p>{description}</p>
+      <p><strong>Ejemplo de uso</strong> {example}</p>
+    </div>
+  </details>;
+}
+
+function Metric({ label, value, detail, description, example }: MetricHelpProps & { value: string; detail: string }) {
+  return <div className={styles.card}>
+    <dt className={styles.cardHeading}>
+      <span>{label}</span>
+      <MetricHelp label={label} description={description} example={example} />
+    </dt>
+    <dd>{value}<small>{detail}</small></dd>
+  </div>;
 }
