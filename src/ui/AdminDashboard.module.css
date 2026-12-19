@@ -33,3 +33,45 @@
 .table td, .table th { padding: 12px 8px; border-bottom: 1px solid #4c3b5c; }
 .table thead th { white-space: nowrap; }
 .panel :focus-visible { outline: 2px solid #f8d892; outline-offset: 3px; }
+
+.cardHeading {
+  position: relative;
+  min-height: 32px;
+}
+.cardHeading > :first-child {
+  display: block;
+  padding-inline-end: 40px;
+}
+.cardHeading h2 { margin: 0 0 12px; }
+.help summary {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #79638d;
+  border-radius: 50%;
+  color: #e8d4ff;
+  font-weight: 700;
+  line-height: 1;
+  list-style: none;
+  cursor: pointer;
+}
+.help summary::-webkit-details-marker { display: none; }
+.help[open] summary { background: #382849; }
+.helpContent {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  border-radius: 8px;
+  background: #282031;
+  color: #dfd2ed;
+  font-size: .88rem;
+  line-height: 1.45;
+}
+.helpContent p { margin: 0; }
+.helpContent p + p { margin-top: 8px; }
+.helpContent strong { display: block; color: #f3effa; }
+.rankNote { color: #c9bdd8; font-size: .9rem; line-height: 1.5; }
