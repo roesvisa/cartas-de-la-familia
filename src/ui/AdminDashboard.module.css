@@ -120,3 +120,10 @@
 }
 .memberThumbnail { aspect-ratio: 3 / 4; border-radius: 5px; overflow: hidden; background: #372849; }
 .memberThumbnail > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.activityPagination { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block: 12px; }
+.activityPagination button[aria-pressed="true"] { background: #533966; border-color: #d5b5f3; }
+.activityList { padding: 0; list-style: none; }
+.activityList > li { padding: 10px 0; border-bottom: 1px solid #4c3b5c; }
+.activityList p { margin: 0 0 6px; }
+.activityList ul { padding-inline-start: 20px; }

@@ -163,7 +163,7 @@ export default function AdminDashboard() {
                 <td>{user.packs_opened}</td>
                 <td>{user.last_opened ? activityDate.format(new Date(user.last_opened)) : 'Sin aperturas'}</td>
                 <td><div className={styles.memberActions}>
-                  <button type="button" onClick={() => setMember(user)}>Ver cartas</button>
+                  <button type="button" onClick={() => setMember(user)}>Ver detalle</button>
                   <button type="button" onClick={() => setTarget(user)}>Restablecer acceso</button>
                 </div></td>
               </tr>)}</tbody>
