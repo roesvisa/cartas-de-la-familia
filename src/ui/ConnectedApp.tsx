@@ -12,7 +12,7 @@ import TemporaryPassword from './TemporaryPassword';
 import { createProfileAuth } from '../data/profileAuth';
 const AdminDashboard = lazy(() => import('./AdminDashboard'));
 const profileAuth = createProfileAuth(supabase);
-const repository = new SupabaseCollectionRepository(supabase);
+const repository = new SupabaseCollectionRepository(supabase, true);
 const invitation = ['invite', 'recovery'].includes(new URLSearchParams(location.hash.slice(1)).get('type') ?? '');
 export function ConnectedApp() {
   const [session, setSession] = useState<Session | null>(null);

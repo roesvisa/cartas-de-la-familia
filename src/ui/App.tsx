@@ -123,6 +123,8 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     );
   const stats = progress(data?.cards ?? [], inv),
     available = data?.packs.filter((p) => p.status === "available").length ?? 0;
+  const catalogReady = (data?.cards.filter(card => card.availableInPacks !== false).length ?? 0) >= 2;
+  const canOpen = catalogReady && available > 0;
   const rows = data ? ranking(data).filter((r) => r.unique > 0) : [];
   function showPage(p: Page) {
     if (authenticated) void model.refresh();
@@ -165,6 +167,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     }
   }, [detail]);
   function start() {
+    if (!canOpen) return;
     model.closeReveal();
     setOpeningPage(true);
   }
@@ -207,7 +210,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
           <PackReveal
             key={data.packs.filter((p) => p.status === "opened").length}
             cards={model.revealed}
-            available={available > 0}
+            available={canOpen}
             onAlbum={() => navigate("album")}
             onHome={() => navigate("inicio")}
             onNext={start}
@@ -225,7 +228,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
               Descubre <b>3</b> nuevas cartas
             </p>
             <SwipeToOpen
-              disabled={model.opening || !available}
+              disabled={model.opening || !canOpen}
               onOpen={animateOpen}
             />
             <p role="status">
@@ -257,6 +260,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                     onSignOut={onSignOut ?? (async () => { showLogin(); setSession("welcome"); })} />
                   <img className={s.ghostCards} src="./figma/4b57a.svg" alt="" />
                   <h1>¡Hola, {data.user.name}!</h1>
+                  {data.collection.id !== COLLECTION_ID && <p>{data.collection.name}</p>}
                 </header>
                 <CollectionSummary
                   unique={stats.unique}
@@ -275,7 +279,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                   <div className={s.packSlots}>
                     {[0, 1, 2].map((i) =>
                       i < available ? (
-                        <button key={i} type="button" className={s.availablePack} onClick={start} aria-label={`Abrir sobre disponible ${i + 1}`}>
+                        <button key={i} type="button" disabled={!catalogReady} className={s.availablePack} onClick={start} aria-label={`Abrir sobre disponible ${i + 1}`}>
                           <img src="./cards/optimized/sobre.webp" fetchPriority="high" alt="" />
                         </button>
                       ) : (
@@ -289,7 +293,8 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                       ),
                     )}
                   </div>
-                  {available > 0 && <Button onClick={start}>
+                  {!catalogReady && <p>Las cartas de esta colección todavía se están preparando.</p>}
+                  {canOpen && <Button onClick={start}>
                     {available === 3 ? "Abrir sobres" : "Abrir sobre"}
                   </Button>}
                   {authenticated && available < 3 && data.nextPackAt && data.serverNow && (
@@ -342,7 +347,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                   ))}
                 </div>
                 {!stats.unique && !query && filter === "Todas" ? (
-                  <EmptyState available={available > 0} onOpen={start} />
+                  <EmptyState available={canOpen} onOpen={start} />
                 ) : filtered.length ? (
                   <CollectionGrid key={filter} cards={filtered} quantity={quantity} onOpen={openDetail} />
                 ) : (
@@ -360,7 +365,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                 ) : (
                   <EmptyState
                     ranking
-                    available={available > 0}
+                    available={canOpen}
                     onOpen={start}
                   />
                 )}

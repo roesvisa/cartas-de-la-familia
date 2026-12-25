@@ -1,3 +1,4 @@
+import { signPrivateArtwork } from '../data/privateArtwork';
 import MemberActivity from './MemberActivity';
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../data/supabaseClient';
@@ -40,7 +41,17 @@ export default function MemberCardsDialog({ userId, name, collectionId, onClose 
         }).abortSignal(controller.signal);
         if (controller.signal.aborted) return;
         if (error || !Array.isArray(data)) setError(true);
-        else setCards(data as MemberCard[]);
+        else {
+          const cards = data as MemberCard[];
+          const urls = collectionId === 'naviweed'
+            ? await signPrivateArtwork(supabase, cards.flatMap(card => [card.image_url, card.thumbnail_url]))
+            : new Map<string, string>();
+          if (!controller.signal.aborted) setCards(cards.map(card => ({
+            ...card,
+            image_url: urls.get(card.image_url ?? '') ?? card.image_url,
+            thumbnail_url: urls.get(card.thumbnail_url ?? '') ?? card.thumbnail_url,
+          })));
+        }
       } catch {
         if (!controller.signal.aborted) setError(true);
       }

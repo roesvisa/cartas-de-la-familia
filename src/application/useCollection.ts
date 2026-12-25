@@ -56,7 +56,7 @@ export function useCollection(
       (p) =>
         p.status === "available" &&
         p.userId === snapshot.user.id &&
-        p.collectionId === collectionId,
+        p.collectionId === snapshot.collection.id,
     );
     if (!pack) return false;
     version.current++;
@@ -64,7 +64,7 @@ export function useCollection(
     setOpening(true);
     setError("");
     try {
-      const result = await repository.open(collectionId, pack.id);
+      const result = await repository.open(snapshot.collection.id, pack.id);
       // Warm & decode the 3 card photos while the 850ms opening flash plays.
       preloadRevealedImages(result.revealed);
       setSnapshot(result.snapshot);
