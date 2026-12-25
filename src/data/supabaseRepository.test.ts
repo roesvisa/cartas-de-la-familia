@@ -15,29 +15,23 @@ describe('remote repository', () => {
   const rpc=vi.fn().mockResolvedValue({data:null,error:{code:'42501'}});
   await expect(new SupabaseCollectionRepository({rpc} as unknown as SupabaseClient).load('family')).rejects.toThrow('no tiene acceso');
  });
- it('grants infinite local test packs to Camila without persisting opened cards', async () => {
+ it('uses server packs and persists openings for Camila', async () => {
   const base = createFixture();
-  const camilaId = '07ee9584-aab0-4589-aa21-e4e9505f28c7';
-  const camilaSnapshot = {
+  const snapshot = {
    ...base,
-   user: { id: camilaId, name: 'Camila' },
-   packs: [],
+   user: { ...base.user, id: '07ee9584-aab0-4589-aa21-e4e9505f28c7', name: 'Camila' },
   };
-  const rpc = vi.fn().mockResolvedValue({ data: camilaSnapshot, error: null });
+  const pack = snapshot.packs[0];
+  const result = { snapshot: { ...snapshot, packs: snapshot.packs.slice(1) }, revealed: [] };
+  const rpc = vi.fn()
+   .mockResolvedValueOnce({ data: snapshot, error: null })
+   .mockResolvedValueOnce({ data: result, error: null });
   const repo = new SupabaseCollectionRepository({ rpc } as unknown as SupabaseClient);
-  const loaded = await repo.load(base.collection.id);
-  expect(loaded.packs.filter((p) => p.status === 'available')).toHaveLength(3);
-
-  const first = await repo.open(base.collection.id, loaded.packs[0].id);
-  const second = await repo.open(base.collection.id, first.snapshot.packs.find((p) => p.status === 'available')!.id);
-  expect(first.revealed).toHaveLength(3);
-  expect(first.revealed.map((r) => r.card.category)).toEqual(['Común', 'Rara', 'Especial']);
-  expect(second.revealed).toHaveLength(3);
-  expect(second.revealed.map((r) => r.card.category)).toEqual(['Común', 'Rara', 'Especial']);
-  expect(second.snapshot.packs.filter((p) => p.status === 'available')).toHaveLength(3);
-  expect(second.snapshot.packs.filter((p) => p.status === 'opened')).toHaveLength(2);
-  expect(second.snapshot.inventories).toEqual(camilaSnapshot.inventories);
-  // Never calls open_pack RPC for Camila's infinite test packs
-  expect(rpc.mock.calls).toEqual([['collection_snapshot', { cid: base.collection.id }]]);
+  expect(await repo.load(base.collection.id)).toEqual(snapshot);
+  expect(await repo.open(base.collection.id, pack.id)).toEqual(result);
+  expect(rpc.mock.calls).toEqual([
+   ['collection_snapshot', { cid: base.collection.id }],
+   ['open_pack', { cid: base.collection.id, pid: pack.id }],
+  ]);
  });
 });
