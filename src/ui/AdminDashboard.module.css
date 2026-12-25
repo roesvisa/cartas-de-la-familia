@@ -12,7 +12,6 @@
 .header { justify-content: space-between; margin-bottom: 24px; }
 .panel a { color: #f8d892; }
 .filters label { display: grid; gap: 6px; }
-.filters .check { display: flex; align-items: center; }
 .filters select, .panel button {
   font: inherit; color: inherit; background: #282031;
   border: 1px solid #79638d; border-radius: 8px; padding: 8px;
@@ -74,4 +73,3 @@
 .helpContent p { margin: 0; }
 .helpContent p + p { margin-top: 8px; }
 .helpContent strong { display: block; color: #f3effa; }
-.rankNote { color: #c9bdd8; font-size: .9rem; line-height: 1.5; }
