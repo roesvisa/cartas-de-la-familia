@@ -7,6 +7,7 @@ import { App } from './App';
 import { Login, Welcome } from './AuthScreens';
 import { Button, Title } from './Components';
 import s from './App.module.css';
+import { useRecordMemberVisit } from './useRecordMemberVisit';
 import TemporaryPassword from './TemporaryPassword';
 import { createProfileAuth } from '../data/profileAuth';
 const AdminDashboard = lazy(() => import('./AdminDashboard'));
@@ -21,6 +22,8 @@ export function ConnectedApp() {
   const [password, setPasswordValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useRecordMemberVisit(session && !setPassword && !session.user.app_metadata?.family_password_pending
+    ? session.user.id : undefined);
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, next) => {
       if (next && event !== 'PASSWORD_RECOVERY' && !invitation) restoreDestination();

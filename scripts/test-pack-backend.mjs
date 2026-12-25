@@ -15,6 +15,7 @@ try {
  await db.query(`create role anon;create role authenticated;create role service_role;create schema auth;create schema extensions;create extension pgcrypto with schema extensions;
  create table auth.users(id uuid primary key,email text,invited_at timestamptz,raw_user_meta_data jsonb,raw_app_meta_data jsonb);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create function auth.jwt() returns jsonb language sql stable as $$select nullif(current_setting('request.jwt.claims',true),'')::jsonb$$;
  grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
  for(const file of (await readdir('supabase/migrations')).filter(f=>f.endsWith('.sql')).sort()) {
   const sql=await readFile(`supabase/migrations/${file}`,'utf8');
@@ -35,7 +36,7 @@ try {
    check(JSON.stringify(after)===JSON.stringify(before),'Migration repairs lowercase rarity without changing any other card fields');
   } else await db.query(sql);
  }
- for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql','admin_member_cards.sql']) {
+ for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql','admin_member_cards.sql','admin_member_activity.sql']) {
   await db.query(await readFile(`supabase/tests/${file}`,'utf8'));checks++;console.log(`PASS ${file}`);
  }
  await db.query(await readFile('supabase/tests/weighted_packs.sql','utf8'));checks++;console.log('PASS weighted_packs.sql');
