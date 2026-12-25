@@ -1,2 +1,8 @@
+User-agent: WhatsApp
+User-agent: facebookexternalhit
+Allow: /cartas-de-la-familia/$
+Allow: /cartas-de-la-familia/icons/icon-512.png$
+Disallow: /
+
 User-agent: *
 Disallow: /
