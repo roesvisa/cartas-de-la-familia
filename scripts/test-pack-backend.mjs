@@ -12,7 +12,9 @@ const check=(ok,message)=>{assert.ok(ok,message);checks++;};
 try {
  if(native){await server.initialise();await server.start();db=server.getPgClient();await db.connect();}
  else {wasm=new PGlite({extensions:{pgcrypto}});await wasm.waitReady;db={query:async(sql,args)=>{if(args){const r=await wasm.query(sql,args);return {...r,rowCount:r.rows.length};}const results=await wasm.exec(sql);return results.length===1?results[0]:results;},end:()=>wasm.close()};}
- await db.query(`create role anon;create role authenticated;create role service_role;create schema auth;create schema extensions;create extension pgcrypto with schema extensions;
+ await db.query(`create role anon;create role authenticated;create role service_role;create schema auth;create schema storage;create schema extensions;
+ create table storage.buckets(id text primary key,name text,public boolean);
+ create table storage.objects(bucket_id text);create extension pgcrypto with schema extensions;
  create table auth.users(id uuid primary key,email text,invited_at timestamptz,raw_user_meta_data jsonb,raw_app_meta_data jsonb);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  create function auth.jwt() returns jsonb language sql stable as $$select nullif(current_setting('request.jwt.claims',true),'')::jsonb$$;
@@ -36,7 +38,8 @@ try {
    check(JSON.stringify(after)===JSON.stringify(before),'Migration repairs lowercase rarity without changing any other card fields');
   } else await db.query(sql);
  }
- for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql','admin_member_cards.sql','admin_member_activity.sql','isolated_test_account.sql']) {
+ await db.query('alter table auth.users disable trigger enroll_invited_user');
+ for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql','admin_member_cards.sql','admin_member_activity.sql','isolated_test_account.sql','private_collection_memberships.sql']) {
   await db.query(await readFile(`supabase/tests/${file}`,'utf8'));checks++;console.log(`PASS ${file}`);
  }
  await db.query(await readFile('supabase/tests/weighted_packs.sql','utf8'));checks++;console.log('PASS weighted_packs.sql');
