@@ -1,3 +1,4 @@
+import ResetAccessDialog from './ResetAccessDialog';
 import { useEffect, useState } from 'react';
 import { supabase } from '../data/supabaseClient';
 import styles from './AdminDashboard.module.css';
@@ -33,6 +34,7 @@ const ratio = (value: number, total: number) => total ? percent.format(value / t
 export default function AdminDashboard() {
   const [collection, setCollection] = useState('');
   const [days, setDays] = useState(7);
+  const [target, setTarget] = useState<Report['users'][number] | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [report, setReport] = useState<Report | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'denied' | 'error'>('loading');
@@ -150,7 +152,7 @@ export default function AdminDashboard() {
           <h2 id="players">Usuarios y ranking</h2>
           {report.users.length ? <div className={styles.table} role="region" aria-label="Usuarios y ranking" tabIndex={0}>
             <table>
-              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col">Cartas únicas</th><th scope="col">Copias extra</th><th scope="col">Sobres del período</th><th scope="col">Última apertura</th></tr></thead>
+              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col">Cartas únicas</th><th scope="col">Copias extra</th><th scope="col">Sobres del período</th><th scope="col">Última apertura</th><th scope="col">Acceso</th></tr></thead>
               <tbody>{report.users.map(user => <tr key={user.id}>
                 <td>{user.position ?? '—'}</td>
                 <th scope="row">{user.name}<small>{user.email}</small></th>
@@ -158,11 +160,14 @@ export default function AdminDashboard() {
                 <td>{user.total_cards - user.unique_cards}</td>
                 <td>{user.packs_opened}</td>
                 <td>{user.last_opened ? activityDate.format(new Date(user.last_opened)) : 'Sin aperturas'}</td>
+                <td><button type="button" onClick={() => setTarget(user)}>Restablecer acceso</button></td>
               </tr>)}</tbody>
             </table>
           </div> : <p>Esta colección aún no tiene usuarios incluidos en el informe.</p>}
         </section>
       </>}
+      {target && report?.collection && <ResetAccessDialog userId={target.id} name={target.name}
+        collectionId={report.collection} onClose={() => setTarget(null)} />}
     </main>
   );
 }

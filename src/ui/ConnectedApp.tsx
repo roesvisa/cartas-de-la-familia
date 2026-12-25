@@ -7,6 +7,7 @@ import { App } from './App';
 import { Login, Welcome } from './AuthScreens';
 import { Button, Title } from './Components';
 import s from './App.module.css';
+import TemporaryPassword from './TemporaryPassword';
 import { createProfileAuth } from '../data/profileAuth';
 const AdminDashboard = lazy(() => import('./AdminDashboard'));
 const profileAuth = createProfileAuth(supabase);
@@ -37,6 +38,9 @@ export function ConnectedApp() {
     setSession(null);
   }
   if (loading) return <div className={s.app}><p className={s.status} role="status">Cargando tu sesión…</p></div>;
+  if (session?.user.app_metadata?.family_password_pending === true) {
+    return <TemporaryPassword key={session.user.id} onSignOut={signOut} />;
+  }
   if (session && !setPassword && (access.admin || location.hash === '#/admin')) {
     return <Suspense fallback={<p role="status">Cargando administración…</p>}>
       <AdminDashboard key={session.user.id} />
