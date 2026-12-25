@@ -1,3 +1,4 @@
+import MemberCardsDialog from './MemberCardsDialog';
 import ResetAccessDialog from './ResetAccessDialog';
 import { useEffect, useState } from 'react';
 import { supabase } from '../data/supabaseClient';
@@ -34,6 +35,7 @@ const ratio = (value: number, total: number) => total ? percent.format(value / t
 export default function AdminDashboard() {
   const [collection, setCollection] = useState('');
   const [days, setDays] = useState(7);
+  const [member, setMember] = useState<Report['users'][number] | null>(null);
   const [target, setTarget] = useState<Report['users'][number] | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [report, setReport] = useState<Report | null>(null);
@@ -160,12 +162,17 @@ export default function AdminDashboard() {
                 <td>{user.total_cards - user.unique_cards}</td>
                 <td>{user.packs_opened}</td>
                 <td>{user.last_opened ? activityDate.format(new Date(user.last_opened)) : 'Sin aperturas'}</td>
-                <td><button type="button" onClick={() => setTarget(user)}>Restablecer acceso</button></td>
+                <td><div className={styles.memberActions}>
+                  <button type="button" onClick={() => setMember(user)}>Ver cartas</button>
+                  <button type="button" onClick={() => setTarget(user)}>Restablecer acceso</button>
+                </div></td>
               </tr>)}</tbody>
             </table>
           </div> : <p>Esta colección aún no tiene usuarios incluidos en el informe.</p>}
         </section>
       </>}
+      {member && report?.collection && <MemberCardsDialog userId={member.id} name={member.name}
+        collectionId={report.collection} onClose={() => setMember(null)} />}
       {target && report?.collection && <ResetAccessDialog userId={target.id} name={target.name}
         collectionId={report.collection} onClose={() => setTarget(null)} />}
     </main>

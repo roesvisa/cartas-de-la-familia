@@ -35,7 +35,7 @@ try {
    check(JSON.stringify(after)===JSON.stringify(before),'Migration repairs lowercase rarity without changing any other card fields');
   } else await db.query(sql);
  }
- for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql']) {
+ for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql','admin_member_cards.sql']) {
   await db.query(await readFile(`supabase/tests/${file}`,'utf8'));checks++;console.log(`PASS ${file}`);
  }
  await db.query(await readFile('supabase/tests/weighted_packs.sql','utf8'));checks++;console.log('PASS weighted_packs.sql');
