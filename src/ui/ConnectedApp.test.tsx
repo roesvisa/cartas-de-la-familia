@@ -40,3 +40,10 @@ it('retains the authenticated view if signout fails',async()=>{
  await act(async()=>element.querySelector<HTMLButtonElement>('button')!.click());
  expect(element.textContent).toContain('Inventario privado');
 });
+
+it('requires a new password before a temporary session can open the collection', () => {
+ act(() => auth.listener?.('SIGNED_IN', { user: { id: 'one', app_metadata: { family_password_pending: true } } }));
+ expect(element.textContent).toContain('Cambiar contraseña temporal');
+ expect(element.querySelector('#temporary-key')).not.toBeNull();
+ expect(element.textContent).not.toContain('Inventario privado');
+});

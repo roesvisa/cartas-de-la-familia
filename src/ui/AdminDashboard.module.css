@@ -73,3 +73,23 @@
 .helpContent p { margin: 0; }
 .helpContent p + p { margin-top: 8px; }
 .helpContent strong { display: block; color: #f3effa; }
+
+.resetDialog {
+  width: min(460px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid #79638d;
+  border-radius: 16px;
+  background: #20192a;
+  color: #f3effa;
+}
+.resetDialog::backdrop { background: #0e0d13bb; }
+.resetDialog h2 { margin-top: 0; }
+.resetDialog input {
+  display: block;
+  width: 100%;
+  margin: 8px 0 12px;
+  padding: 8px;
+  font: inherit;
+  border-radius: 8px;
+}
+.resetActions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 16px; }
