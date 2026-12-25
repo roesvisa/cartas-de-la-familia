@@ -18,6 +18,7 @@ select set_config('request.jwt.claims','{"session_id":"first"}',true);
 select public.record_member_visit();
 select public.record_member_visit();
 select set_config('request.jwt.claims','{"session_id":"second"}',true);
+select pg_sleep(0.005);
 select public.record_member_visit();
 do $$
 begin
