@@ -1,0 +1,77 @@
+import { useEffect, useRef, useState } from 'react';
+import { supabase } from '../data/supabaseClient';
+import { ResourceImage } from './ResourceImage';
+import styles from './AdminDashboard.module.css';
+
+interface MemberCard {
+  id: string;
+  number: number;
+  title: string;
+  category: string;
+  quantity: number;
+  image_url: string | null;
+  thumbnail_url: string | null;
+}
+
+export default function MemberCardsDialog({ userId, name, collectionId, onClose }: {
+  userId: string; name: string; collectionId: string; onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [cards, setCards] = useState<MemberCard[] | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      setError(false);
+      setCards(null);
+      try {
+        const { data, error } = await supabase.rpc('admin_member_cards', {
+          target: userId, collection_key: collectionId,
+        }).abortSignal(controller.signal);
+        if (controller.signal.aborted) return;
+        if (error || !Array.isArray(data)) setError(true);
+        else setCards(data as MemberCard[]);
+      } catch {
+        if (!controller.signal.aborted) setError(true);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [userId, collectionId, attempt]);
+
+  return <dialog ref={dialog} className={styles.cardsDialog} aria-labelledby="member-cards-title"
+    onCancel={event => { event.preventDefault(); onClose(); }}>
+    <div className={styles.cardsDialogHeader}>
+      <h2 id="member-cards-title">Cartas de {name}</h2>
+      <button type="button" onClick={onClose}>Cerrar</button>
+    </div>
+    {error ? <>
+      <p role="alert">No pudimos cargar las cartas de esta persona.</p>
+      <button type="button" onClick={() => setAttempt(value => value + 1)}>Reintentar</button>
+    </> : cards === null ? <p role="status">Cargando cartas…</p>
+      : cards.length === 0 ? <p>Esta persona aún no ha descubierto cartas.</p>
+        : <>
+          <p>{cards.length} cartas distintas · {cards.reduce((total, card) => total + card.quantity, 0)} en total</p>
+          <ul className={styles.memberCards}>
+            {cards.map(card => <li key={card.id}>
+              <div className={styles.memberThumbnail}>
+                <ResourceImage src={card.image_url ?? undefined} thumbnailSrc={card.thumbnail_url} alt="" loading="lazy" />
+              </div>
+              <div>
+                <strong>N.º {card.number} · {card.title}</strong>
+                <small>{card.category}</small>
+              </div>
+              <span>{card.quantity} {card.quantity === 1 ? 'copia' : 'copias'}</span>
+            </li>)}
+          </ul>
+        </>}
+  </dialog>;
+}

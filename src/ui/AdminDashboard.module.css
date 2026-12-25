@@ -93,3 +93,30 @@
   border-radius: 8px;
 }
 .resetActions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+.memberActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.memberActions button { white-space: nowrap; }
+.cardsDialog {
+  width: min(600px, calc(100% - 32px));
+  max-height: min(80dvh, 720px);
+  padding: 20px;
+  border: 1px solid #79638d;
+  border-radius: 16px;
+  background: #20192a;
+  color: #f3effa;
+}
+.cardsDialog::backdrop { background: #0e0d13bb; }
+.cardsDialogHeader { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.cardsDialogHeader h2 { margin: 0; overflow-wrap: anywhere; }
+.memberCards { list-style: none; padding: 0; margin: 0; }
+.memberCards li {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #4c3b5c;
+  overflow-wrap: anywhere;
+}
+.memberThumbnail { aspect-ratio: 3 / 4; border-radius: 5px; overflow: hidden; background: #372849; }
+.memberThumbnail > img { display: block; width: 100%; height: 100%; object-fit: cover; }
