@@ -1,3 +1,4 @@
+import DailyOpeningsChart from './DailyOpeningsChart';
 import MemberCardsDialog from './MemberCardsDialog';
 import ResetAccessDialog from './ResetAccessDialog';
 import { useEffect, useState } from 'react';
@@ -66,7 +67,6 @@ export default function AdminDashboard() {
   }, [collection, days, attempt]);
 
   const summary = report?.summary;
-  const maxPacks = Math.max(1, ...(report?.daily.map(day => day.packs) ?? []));
 
   return (
     <main className={styles.panel}>
@@ -124,11 +124,8 @@ export default function AdminDashboard() {
                 description="Cuenta los sobres abiertos por fecha en el horario de Chile. Incluye los días con cero aperturas."
                 example="Si hay picos el fin de semana, prueba enviar una invitación un sábado y observa cuántos abren su primer sobre." />
             </div>
-            {report.packs ? <>
-              <div className={styles.bars} aria-hidden="true">
-                {report.daily.map(day => <span key={day.day} title={`${day.day} · ${day.packs} sobres`}
-                  style={{ height: `max(2px, ${day.packs / maxPacks * 100}%)` }} />)}
-              </div>
+            {report.daily.length ? <>
+              <DailyOpeningsChart days={report.daily} />
               <p>{shortDate.format(new Date(report.daily[0].day))} – {shortDate.format(new Date(report.daily.at(-1)!.day))} · Chile</p>
               <details>
                 <summary>Ver cifras por día</summary>
