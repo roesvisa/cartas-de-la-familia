@@ -30,7 +30,8 @@ interface Report {
 const number = new Intl.NumberFormat('es-CL');
 const percent = new Intl.NumberFormat('es-CL', { style: 'percent', maximumFractionDigits: 1 });
 const shortDate = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const activityDate = new Intl.DateTimeFormat('es-CL', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Santiago' });
+const activityDate = new Intl.DateTimeFormat('es-CL', { dateStyle: 'short', timeZone: 'America/Santiago' });
+const activityTime = new Intl.DateTimeFormat('es-CL', { timeStyle: 'short', timeZone: 'America/Santiago' });
 const ratio = (value: number, total: number) => total ? percent.format(value / total) : '—';
 
 export default function AdminDashboard() {
@@ -158,8 +159,8 @@ export default function AdminDashboard() {
                 <td>{user.unique_cards} / {report.cards}</td>
                 <td>{user.total_cards - user.unique_cards}</td>
                 <td>{user.packs_opened}</td>
-                <td>{user.last_opened ? activityDate.format(new Date(user.last_opened)) : 'Sin aperturas'}</td>
-                <td>{user.last_entered ? activityDate.format(new Date(user.last_entered)) : 'Sin entradas registradas'}</td>
+                <td>{user.last_opened ? <ActivityTimestamp value={user.last_opened} /> : 'Sin aperturas'}</td>
+                <td>{user.last_entered ? <ActivityTimestamp value={user.last_entered} /> : 'Sin entradas registradas'}</td>
                 <td><div className={styles.memberActions}>
                   <button type="button" onClick={() => setMember(user)}>Ver detalle</button>
                   <button type="button" onClick={() => setTarget(user)}>Restablecer acceso</button>
@@ -201,4 +202,12 @@ function Metric({ label, value, detail, description, example }: MetricHelpProps 
     </dt>
     <dd>{value}<small>{detail}</small></dd>
   </div>;
+}
+
+function ActivityTimestamp({ value }: { value: string }) {
+  const date = new Date(value);
+  return <time dateTime={value} className={styles.activityTimestamp}>
+    <span>{activityDate.format(date)}</span>
+    <span>{activityTime.format(date)}</span>
+  </time>;
 }

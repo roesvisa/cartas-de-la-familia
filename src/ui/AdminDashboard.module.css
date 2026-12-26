@@ -167,3 +167,6 @@
 .activityList > li { padding: 10px 0; border-bottom: 1px solid #4c3b5c; }
 .activityList p { margin: 0 0 6px; }
 .activityList ul { padding-inline-start: 20px; }
+
+.activityTimestamp { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.activityTimestamp > span { white-space: nowrap; }
