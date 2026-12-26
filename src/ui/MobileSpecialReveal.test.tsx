@@ -66,7 +66,8 @@ it.each([1, -1])('keeps the edge threshold and completes automatically in direct
   const turn = animate.mock.calls[1] as unknown as [Keyframe[]];
   expect(turn[0][0].transform).toBe(`rotateY(${-direction * 90}deg)`);
 });
-it('coalesces high-rate touch into one frame without rerendering or rebuilding particles', () => {
+it.each([320, 360, 390, 430])('keeps continuous touch rotation and effects efficient at viewport width %i', (width) => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
   render(); open();
   const large = host.querySelector<HTMLElement>('[data-mobile-special-reveal]')!;
   const spark = host.querySelector('[data-mobile-spark]');
@@ -77,7 +78,7 @@ it('coalesces high-rate touch into one frame without rerendering or rebuilding p
   expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
   act(() => vi.advanceTimersByTime(16));
   expect(parseFloat(large.style.getPropertyValue('--turn'))).toBeGreaterThan(30);
-  expect(parseFloat(large.style.getPropertyValue('--turn'))).toBeLessThanOrEqual(42);
+  expect(parseFloat(large.style.getPropertyValue('--turn'))).toBeGreaterThan(150);
   touch(large, 'pointermove', -100, 170);
   act(() => vi.advanceTimersByTime(16));
   expect(parseFloat(large.style.getPropertyValue('--turn'))).toBeLessThan(-30);
@@ -85,7 +86,7 @@ it('coalesces high-rate touch into one frame without rerendering or rebuilding p
   expect(renders).toHaveBeenCalledTimes(renderCount);
   touch(large, 'pointerup', -100);
   act(() => large.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })));
-  expect(large.style.getPropertyValue('--turn')).toBe('0deg');
+  expect(parseFloat(large.style.getPropertyValue('--turn'))).toBeCloseTo(-200 / 310 * 360);
   expect(host.querySelector('dialog[open]')).not.toBeNull();
 });
 it.each([1, -1])('preserves direction when a fast swipe crosses the edge in one event: %i', direction => {

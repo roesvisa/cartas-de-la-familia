@@ -24,18 +24,18 @@ function RevealedLargeCard({
   mobile: boolean;
   onClose: () => void;
 }) {
-  const motion = useCardMotion({ allowScroll: false, allowFlip: false, mobileReveal: mobile });
+  const motion = useCardMotion({ allowScroll: false, allowFlip: false, mobileReveal: mobile, freeRotation: true });
   const rarity = visualRarity(card.category);
   const artwork = <span className={finish.tilt}>
     <span className={finish.flip}>
-      {isNew && <span className={s.newBadge}>Nueva</span>}
       <span className={`${finish.packArtwork} ${finish.rarityFrame}`} data-rarity={rarity} aria-hidden={false}>
+        {isNew && <span className={s.newBadge}>Nueva</span>}
         <ResourceImage src={card.realisticImageUrl} fallback="Fotografía aún no disponible"
           style={{ objectPosition: card.realisticImagePosition ?? 'center' }}
           alt={card.title} draggable={false} />
         <RarityEffects category={card.category} borderHint={4} />
       </span>
-      {mobile && <span className={mobileStyle.back}><CardBack /></span>}
+      <span className={mobileStyle.back}><CardBack /></span>
     </span>
   </span>;
   return (

@@ -96,7 +96,7 @@ it("muestra solo el tag Nueva sin destello en nuevas, y fuegos dorados con deste
   }
 });
 
-it("inclina la carta revelada grande de un lado a otro sin voltearla ni cerrarla al soltar el arrastre", () => {
+it.each(["Común", "Rara", "Especial"])("gira %s por completo y conserva el ángulo sin cerrarla al soltar", (category) => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.useFakeTimers();
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => setTimeout(() => cb(0), 16));
@@ -109,7 +109,7 @@ it("inclina la carta revelada grande de un lado a otro sin voltearla ni cerrarla
   const root = createRoot(container);
   const base = createFixture().cards;
   const pack = [
-    { card: { ...base[2], category: "Especial", realisticImageUrl: "/r3.png", imageUrl: "/i3.png" }, duplicate: false },
+    { card: { ...base[2], category, realisticImageUrl: "/r3.png", imageUrl: "/i3.png" }, duplicate: false },
     { card: base[0], duplicate: true },
     { card: base[1], duplicate: true },
   ];
@@ -128,23 +128,36 @@ it("inclina la carta revelada grande de un lado a otro sin voltearla ni cerrarla
       act(() => vi.advanceTimersByTime(16));
     };
 
-    // Drag far to the right and far to the left: tilts smoothly but never flips (>= 90deg)
+    // Full-width gestures rotate continuously in both directions.
     fire("pointerdown", 150, 100);
     fire("pointermove", 400, 120);
     const rightTurn = parseFloat(largeBtn.style.getPropertyValue("--turn"));
-    expect(rightTurn).toBeGreaterThan(20);
-    expect(rightTurn).toBeLessThanOrEqual(42);
+    expect(rightTurn).toBe(300);
     expect(largeBtn.style.getPropertyValue("--rim-angle")).not.toBe("0deg");
 
     fire("pointermove", -100, 80);
     const leftTurn = parseFloat(largeBtn.style.getPropertyValue("--turn"));
-    expect(leftTurn).toBeLessThan(-20);
-    expect(leftTurn).toBeGreaterThanOrEqual(-42);
+    expect(leftTurn).toBe(-300);
 
-    // Releasing after dragging returns to 0deg without closing the dialog
+    // Release preserves the angle and the next gesture accumulates another full turn.
     fire("pointerup", -100, 80);
     act(() => largeBtn.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
-    expect(largeBtn.style.getPropertyValue("--turn")).toBe("0deg");
+    expect(largeBtn.style.getPropertyValue("--turn")).toBe("-300deg");
+    fire("pointerdown", 100);
+    fire("pointermove", 400);
+    fire("pointerup", 400);
+    expect(largeBtn.style.getPropertyValue("--turn")).toBe("60deg");
+    // Repeated gestures accumulate beyond a full revolution without snapping.
+    fire("pointerdown", 100);
+    fire("pointermove", 700);
+    fire("pointerup", 700);
+    expect(largeBtn.style.getPropertyValue("--turn")).toBe("780deg");
+    fire("pointerdown", 100);
+    fire("pointermove", 150);
+    const held = largeBtn.style.getPropertyValue("--turn");
+    fire("pointercancel", 150);
+    expect(largeBtn.style.getPropertyValue("--turn")).toBe(held);
+    expect(largeBtn.querySelector('img[src*="family-card-back"]')).not.toBeNull();
     expect(container.querySelector('[aria-label="Cerrar carta y continuar"]')).not.toBeNull();
 
     // A tap without dragging closes the card
