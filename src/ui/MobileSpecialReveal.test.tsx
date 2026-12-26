@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 function render(category = 'Especial', duplicate = false) {
-  const cards = createFixture().cards.slice(0, 3).map(card => ({ card: { ...card, category, realisticImageUrl: '/photo.png' }, duplicate }));
+  const cards = createFixture().cards.slice(0, 3).map(card => ({ card: { ...card, category, realisticImageUrl: '/photo.png', imageUrl: '/illustration-or-animal.png' }, duplicate }));
   act(() => root.render(<Profiler id="reveal" onRender={renders}><PackReveal cards={cards} available={false} onAlbum={() => {}} onHome={() => {}} onNext={() => {}} /></Profiler>));
 }
 function open() { act(() => host.querySelector<HTMLButtonElement>('[aria-label="Revelar carta 1"]')!.click()); }
@@ -86,7 +86,7 @@ it.each([320, 360, 390, 430])('keeps continuous touch rotation and effects effic
   expect(renders).toHaveBeenCalledTimes(renderCount);
   touch(large, 'pointerup', -100);
   act(() => large.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })));
-  expect(parseFloat(large.style.getPropertyValue('--turn'))).toBeCloseTo(-200 / 310 * 360);
+  expect(parseFloat(large.style.getPropertyValue('--turn'))).toBe(-180);
   expect(host.querySelector('dialog[open]')).not.toBeNull();
 });
 it.each([1, -1])('preserves direction when a fast swipe crosses the edge in one event: %i', direction => {
@@ -121,4 +121,18 @@ it('respects reduced motion and cancellation via Escape', () => {
   expect(animate).not.toHaveBeenCalled();
   act(() => host.querySelector('dialog')!.dispatchEvent(new Event('cancel')));
   expect(host.querySelector('dialog[open]')).toBeNull();
+});
+
+it.each(['Común', 'Rara', 'Especial'])('shows the collection reverse for %s after the mobile entrance', category => {
+  render(category); open();
+  act(() => vi.advanceTimersByTime(221));
+  const card = host.querySelector('[aria-label="Cerrar carta y continuar"]')!;
+  expect(card.querySelector('img[src="/photo.png"]')).not.toBeNull();
+  if (category === 'Común') {
+    expect(card.querySelector('img[src*="family-card-back"]')).not.toBeNull();
+    expect(card.querySelector('img[src="/illustration-or-animal.png"]')).toBeNull();
+  } else {
+    expect(card.querySelector('img[src*="family-card-back"]')).toBeNull();
+    expect(card.querySelector('img[src="/illustration-or-animal.png"]')).not.toBeNull();
+  }
 });

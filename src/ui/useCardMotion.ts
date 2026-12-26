@@ -5,7 +5,6 @@ import { cardMotion, cardFinish, gestureAngles, starFinish, starColor, starDepth
 // Only the active card schedules frames (coalesced once per vsync). React updates only when its face changes.
 export function useCardMotion({ allowScroll = true, allowFlip = true, mobileReveal = false, freeRotation = false } = {}) {
   const ref = useRef<HTMLButtonElement>(null);
-  const heldTilt = useRef(0);
   const base = useRef(0), busy = useRef(false), moved = useRef(false);
   const gesture = useRef<{id:number;x:number;y:number;width:number} | null>(null);
   const raf = useRef(0), rafPending = useRef(false);
@@ -71,13 +70,15 @@ export function useCardMotion({ allowScroll = true, allowFlip = true, mobileReve
   function settle() {
     cancelFrame();
     if (freeRotation && gesture.current) {
-      base.current = pending.current.y;
-      heldTilt.current = pending.current.x;
+      // Snap relative to the starting face, including negative 90-degree ties.
+      const delta = pending.current.y - base.current;
+      base.current += Math.sign(delta) * Math.floor(Math.abs(delta) / 180 + .5) * 180;
+      setRear(Math.abs(base.current / 180) % 2 === 1);
     }
     gesture.current = null;
     if (freeRotation) {
-      setMotionState(ref.current, 'idle');
-      paint(base.current, heldTilt.current);
+      setMotionState(ref.current, 'return');
+      paint(base.current);
       return;
     }
     if (!busy.current) { setMotionState(ref.current, 'return'); paint(base.current); }
@@ -112,7 +113,7 @@ export function useCardMotion({ allowScroll = true, allowFlip = true, mobileReve
       // Use the final width even if the user touches during the entrance zoom.
       const width = (mobileReveal && e.currentTarget.offsetWidth) || e.currentTarget.getBoundingClientRect().width;
       gesture.current = {id:e.pointerId,x:e.clientX,y:e.clientY,width};
-      pending.current = { y: base.current, x: freeRotation ? heldTilt.current : 0 };
+      pending.current = { y: base.current, x: 0 };
       paint(base.current, pending.current.x, true);
       if (!allowScroll) e.currentTarget.setPointerCapture(e.pointerId);
     },
@@ -129,7 +130,7 @@ export function useCardMotion({ allowScroll = true, allowFlip = true, mobileReve
       const turnY = freeRotation ? dx / Math.max(1, g.width) * 360 : allowFlip ? angles.y : Math.tanh(angles.y / cardMotion.maxTurnNoFlip) * cardMotion.maxTurnNoFlip;
       setMotionState(e.currentTarget, 'drag');
       pending.current.y = base.current + turnY;
-      pending.current.x = freeRotation ? Math.max(-cardMotion.maxTilt, Math.min(cardMotion.maxTilt, heldTilt.current + angles.x)) : angles.x;
+      pending.current.x = angles.x;
       if (!rafPending.current) {
         rafPending.current = true;
         raf.current = requestAnimationFrame(() => {
@@ -153,8 +154,7 @@ export function useCardMotion({ allowScroll = true, allowFlip = true, mobileReve
     onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
       if (freeRotation && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
-        base.current += e.key === 'ArrowLeft' ? -30 : 30;
-        paint(base.current, heldTilt.current);
+        if (!e.repeat) flip(e.key === 'ArrowLeft' ? -1 : 1);
         return;
       }
       if (allowFlip && ['ArrowLeft','ArrowRight',' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) flip(e.key==='ArrowLeft'?-1:1); }

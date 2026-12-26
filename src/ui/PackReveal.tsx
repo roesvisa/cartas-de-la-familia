@@ -26,16 +26,32 @@ function RevealedLargeCard({
 }) {
   const motion = useCardMotion({ allowScroll: false, allowFlip: false, mobileReveal: mobile, freeRotation: true });
   const rarity = visualRarity(card.category);
+  const [entranceComplete, setEntranceComplete] = useState(!mobile);
+  useEffect(() => {
+    if (!mobile) return;
+    const timer = setTimeout(() => setEntranceComplete(true),
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
+    return () => clearTimeout(timer);
+  }, [mobile]);
   const artwork = <span className={finish.tilt}>
     <span className={finish.flip}>
-      <span className={`${finish.packArtwork} ${finish.rarityFrame}`} data-rarity={rarity} aria-hidden={false}>
+      <span className={`${finish.packArtwork} ${finish.rarityFrame}`} data-rarity={rarity} aria-hidden={motion.rear}>
         {isNew && <span className={s.newBadge}>Nueva</span>}
         <ResourceImage src={card.realisticImageUrl} fallback="Fotografía aún no disponible"
           style={{ objectPosition: card.realisticImagePosition ?? 'center' }}
           alt={card.title} draggable={false} />
         <RarityEffects category={card.category} borderHint={4} />
       </span>
-      <span className={mobileStyle.back}><CardBack /></span>
+      <span className={`${finish.packArtwork} ${mobileStyle.back} ${rarity === 'common' ? '' : finish.rarityFrame}`}
+        data-rarity={rarity === 'common' ? undefined : rarity}
+        aria-hidden={!motion.rear} style={{ position: 'absolute', visibility: entranceComplete ? undefined : 'hidden' }}>
+        {rarity === 'common' ? <CardBack /> : <>
+          <ResourceImage src={card.imageUrl} fallback="Ilustración aún no disponible"
+            alt={`${card.title}, ilustración`} draggable={false} />
+          <RarityEffects category={card.category} borderHint={4} />
+        </>}
+      </span>
+      {!entranceComplete && <span className={mobileStyle.back} aria-hidden="true"><CardBack /></span>}
     </span>
   </span>;
   return (

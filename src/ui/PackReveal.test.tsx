@@ -139,25 +139,29 @@ it.each(["Común", "Rara", "Especial"])("gira %s por completo y conserva el áng
     const leftTurn = parseFloat(largeBtn.style.getPropertyValue("--turn"));
     expect(leftTurn).toBe(-300);
 
-    // Release preserves the angle and the next gesture accumulates another full turn.
+    // Snap to the nearest face and keep accumulating full turns.
     fire("pointerup", -100, 80);
     act(() => largeBtn.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
-    expect(largeBtn.style.getPropertyValue("--turn")).toBe("-300deg");
-    fire("pointerdown", 100);
-    fire("pointermove", 400);
-    fire("pointerup", 400);
-    expect(largeBtn.style.getPropertyValue("--turn")).toBe("60deg");
-    // Repeated gestures accumulate beyond a full revolution without snapping.
+    expect(largeBtn.style.getPropertyValue("--turn")).toBe("-360deg");
+    for (const direction of [1, -1]) {
+      const initial = parseFloat(largeBtn.style.getPropertyValue("--turn"));
+      for (const [degrees, expected] of [[89, initial], [90, initial + direction * 180]] as const) {
+        fire("pointerdown", 100);
+        fire("pointermove", 100 + direction * degrees / 360 * 300);
+        fire("pointerup", 100 + direction * degrees / 360 * 300);
+        expect(parseFloat(largeBtn.style.getPropertyValue("--turn"))).toBeCloseTo(expected);
+      }
+    }
+    const initial = parseFloat(largeBtn.style.getPropertyValue("--turn"));
     fire("pointerdown", 100);
     fire("pointermove", 700);
     fire("pointerup", 700);
-    expect(largeBtn.style.getPropertyValue("--turn")).toBe("780deg");
-    fire("pointerdown", 100);
-    fire("pointermove", 150);
-    const held = largeBtn.style.getPropertyValue("--turn");
-    fire("pointercancel", 150);
-    expect(largeBtn.style.getPropertyValue("--turn")).toBe(held);
-    expect(largeBtn.querySelector('img[src*="family-card-back"]')).not.toBeNull();
+    expect(parseFloat(largeBtn.style.getPropertyValue("--turn"))).toBe(initial + 720);
+    if (category === 'Común') expect(largeBtn.querySelector('img[src*="family-card-back"]')).not.toBeNull();
+    else {
+      expect(largeBtn.querySelector('img[src="/i3.png"]')).not.toBeNull();
+      expect(largeBtn.querySelector('img[src*="family-card-back"]')).toBeNull();
+    }
     expect(container.querySelector('[aria-label="Cerrar carta y continuar"]')).not.toBeNull();
 
     // A tap without dragging closes the card
