@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { tearProgress } from "../application/swipe";
 import s from "./App.module.css";
+import { useCollectionArtwork } from "./CollectionArtwork";
 
 export function SwipeToOpen({
   disabled,
@@ -9,6 +10,7 @@ export function SwipeToOpen({
   disabled: boolean;
   onOpen: () => Promise<boolean>;
 }) {
+  const artwork = useCollectionArtwork();
   const zone = useRef<HTMLDivElement>(null);
   const packet = useRef<HTMLButtonElement>(null);
   const start = useRef<{
@@ -130,7 +132,7 @@ export function SwipeToOpen({
       >
         <img
           className={s.packetBody}
-          src="./cards/optimized/sobre.webp"
+          src={artwork.pack}
           alt="Sobre de prueba"
           decoding="async"
           draggable={false}
@@ -138,7 +140,7 @@ export function SwipeToOpen({
         <span className={s.packetInterior} aria-hidden="true" />
         <img
           className={s.packetSeal}
-          src="./cards/optimized/sobre.webp"
+          src={artwork.pack}
           alt=""
           decoding="async"
           draggable={false}

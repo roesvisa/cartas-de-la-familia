@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { ChevronLeft, House, Grid2X2, Trophy } from "lucide-react";
 import s from "./App.module.css";
+import { useCollectionArtwork } from "./CollectionArtwork";
 export function Button({
   children,
   className = "",
@@ -13,9 +14,10 @@ export function Button({
   );
 }
 export function Logo() {
+  const artwork = useCollectionArtwork();
   return (
-    <div className={s.logo} role="img" aria-label="Cartas de la Familia">
-      <img src="./figma/39744.svg" width="73" height="53" alt="" />
+    <div className={s.logo} role="img" aria-label={artwork.label}>
+      <img src={artwork.logo} width="73" height="53" alt="" />
       <img className={s.logoLeft} src="./figma/d36fa.svg" alt="" />
       <img className={s.logoRight} src="./figma/a3bd6.svg" alt="" />
     </div>
@@ -81,9 +83,10 @@ export function EmptyState({
   onOpen: () => void;
   available: boolean;
 }) {
+  const artwork = useCollectionArtwork();
   return (
     <section className={s.empty}>
-      <img src="./cards/optimized/sobre.webp" alt="Sobre de cartas" />
+      <img src={artwork.pack} alt="Sobre de cartas" />
       <h2>
         <em>{ranking ? "¡Sé el primero" : "¡Tu colección"}</em>
         <br />

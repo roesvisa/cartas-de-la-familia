@@ -1,3 +1,4 @@
+import { CollectionArtworkContext, collectionArtwork } from "./CollectionArtwork";
 import { restoreDestination, showLogin, useAccessRoute } from './useAccessRoute';
 import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { preload } from "react-dom";
@@ -58,7 +59,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     [detail, setDetail] = useState<Card | null>(null);
   const model = useCollection(repository, COLLECTION_ID);
   if (session === "signed" && page === "inicio" && model.loading) {
-    preload("./cards/optimized/sobre.webp", { as: "image", fetchPriority: "high" });
+    preload(collectionArtwork(model.snapshot?.collection.id).pack, { as: "image", fetchPriority: "high" });
   }
   useEffect(() => {
     if (!authenticated) return;
@@ -179,6 +180,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
         c.title.toLocaleLowerCase("es").includes(query.toLocaleLowerCase("es")),
     ) ?? [];
   return (
+    <CollectionArtworkContext.Provider value={data?.collection.id}>
     <div className={`${s.app} ${festive ? s.seasonalCanvas : ""} ${session === "signed" && !openingPage && !detail ? s.collectionCanvas : ""}`}>
       {session === "signed" && !openingPage && !detail && <SeasonalSnowflakes />}
       {openingPage && openingPhase !== "idle" && (
@@ -280,7 +282,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                     {[0, 1, 2].map((i) =>
                       i < available ? (
                         <button key={i} type="button" disabled={!catalogReady} className={s.availablePack} onClick={start} aria-label={`Abrir sobre disponible ${i + 1}`}>
-                          <img src="./cards/optimized/sobre.webp" fetchPriority="high" alt="" />
+                          <img src={collectionArtwork(data.collection.id).pack} fetchPriority="high" alt="" />
                         </button>
                       ) : (
                         <div
@@ -379,5 +381,6 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
         !openingPage &&
         !detail && <Navigation page={page} onChange={navigate} />}
     </div>
+    </CollectionArtworkContext.Provider>
   );
 }

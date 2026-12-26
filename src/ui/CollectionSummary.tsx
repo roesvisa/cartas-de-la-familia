@@ -1,3 +1,4 @@
+import { useCollectionArtwork } from "./CollectionArtwork";
 import { useId } from "react";
 import { Trophy } from "lucide-react";
 import { SeasonalHolly } from "./SeasonalDecorations";
@@ -32,13 +33,14 @@ function PodiumTrophy({ rank }: { rank: number }) {
 }
 
 export function CollectionSummary({ unique, capacity, ownedTotal, rank, onRanking, onCollection }: Props) {
+  const artwork = useCollectionArtwork();
   const home = rank !== undefined;
   const Metric = home ? "button" : "div";
   return (
     <div className={`${s.panel} ${home ? s.home : s.collection}`}>
       <SeasonalHolly />
       <Metric className={`${s.metric} ${home ? s.collectionLink : ""}`} onClick={home ? onCollection : undefined}>
-        {home && <img src="./figma/decb2.svg" alt="" />}
+        {home && <img src={artwork.summary} alt="" />}
         <div>
           <span>{home ? "Mi colección" : "Cartas distintas"}</span>
           <p><strong>{count(unique)}</strong> / {capacity}</p>
@@ -51,7 +53,7 @@ export function CollectionSummary({ unique, capacity, ownedTotal, rank, onRankin
         </button>
       ) : (
         <>
-          <img className={s.centerIcon} src="./figma/decb2.svg" alt="" />
+          <img className={s.centerIcon} src={artwork.summary} alt="" />
           <div className={s.metric}>
             <div><span>Cartas totales</span><p><strong>{count(ownedTotal)}</strong></p></div>
           </div>
