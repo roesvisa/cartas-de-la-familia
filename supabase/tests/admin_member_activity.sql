@@ -28,7 +28,11 @@ begin
   exception when insufficient_privilege then null;
   end;
 end $$;
+reset role;
+insert into private.member_visits(user_id,collection_id,entered_at,session_id) values
+ ('00000000-0000-4000-8000-000000000062','naviweed',now()+interval '1 day','other-collection');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000061',true);
+set local role authenticated;
 do $$
 declare
   target uuid := '00000000-0000-4000-8000-000000000062';
@@ -39,6 +43,10 @@ begin
     or jsonb_array_length(packs#>'{packs,0,cards}') <> 3
     or (packs#>>'{packs,2,cards,0,duplicate}')::boolean then
     raise exception 'Incorrect pack history or streak';
+  end if;
+  if (select u->>'last_entered' from jsonb_array_elements(public.admin_metrics('familia-2026',7,true)->'users') u
+      where u->>'id' = target::text)::timestamptz is distinct from (visits#>>'{visits,0}')::timestamptz then
+    raise exception 'Dashboard last entry does not match member detail';
   end if;
   if not (visits @> '{"total":2}'::jsonb) then
     raise exception 'Visits recorded twice';
