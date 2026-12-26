@@ -1,3 +1,4 @@
+import { isActivityToday } from './adminActivityDate';
 import DailyOpeningsChart from './DailyOpeningsChart';
 import MemberCardsDialog from './MemberCardsDialog';
 import ResetAccessDialog from './ResetAccessDialog';
@@ -35,6 +36,13 @@ const activityTime = new Intl.DateTimeFormat('es-CL', { timeStyle: 'short', time
 const ratio = (value: number, total: number) => total ? percent.format(value / total) : '—';
 
 export default function AdminDashboard() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener('focus', refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); };
+  }, []);
   const [collection, setCollection] = useState('');
   const [days, setDays] = useState(7);
   const [member, setMember] = useState<Report['users'][number] | null>(null);
@@ -152,15 +160,15 @@ export default function AdminDashboard() {
           <h2 id="players">Usuarios y ranking</h2>
           {report.users.length ? <div className={styles.table} role="region" aria-label="Usuarios y ranking" tabIndex={0}>
             <table>
-              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col">Cartas únicas</th><th scope="col">Copias extra</th><th scope="col">Sobres del período</th><th scope="col">Última apertura</th><th scope="col">Última entrada</th><th scope="col">Acceso</th></tr></thead>
+              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col">Cartas únicas</th><th scope="col">Repetidas</th><th scope="col">Sobres del período</th><th scope="col">Última apertura</th><th scope="col">Última entrada</th><th scope="col">Acceso</th></tr></thead>
               <tbody>{report.users.map(user => <tr key={user.id}>
                 <td>{user.position ?? '—'}</td>
-                <th scope="row">{user.name}<small>{user.email}</small></th>
-                <td>{user.unique_cards} / {report.cards}</td>
+                <th scope="row">{user.name}</th>
+                <td className={report.cards > 0 && user.unique_cards === report.cards ? styles.positive : undefined}>{user.unique_cards}</td>
                 <td>{user.total_cards - user.unique_cards}</td>
                 <td>{user.packs_opened}</td>
-                <td>{user.last_opened ? <ActivityTimestamp value={user.last_opened} /> : 'Sin aperturas'}</td>
-                <td>{user.last_entered ? <ActivityTimestamp value={user.last_entered} /> : 'Sin entradas registradas'}</td>
+                <td>{user.last_opened ? <ActivityTimestamp value={user.last_opened} now={now} /> : 'Sin aperturas'}</td>
+                <td>{user.last_entered ? <ActivityTimestamp value={user.last_entered} now={now} /> : 'Sin entradas registradas'}</td>
                 <td><div className={styles.memberActions}>
                   <button type="button" onClick={() => setMember(user)}>Ver detalle</button>
                   <button type="button" onClick={() => setTarget(user)}>Restablecer acceso</button>
@@ -204,9 +212,9 @@ function Metric({ label, value, detail, description, example }: MetricHelpProps 
   </div>;
 }
 
-function ActivityTimestamp({ value }: { value: string }) {
+function ActivityTimestamp({ value, now }: { value: string; now: Date }) {
   const date = new Date(value);
-  return <time dateTime={value} className={styles.activityTimestamp}>
+  return <time dateTime={value} className={`${styles.activityTimestamp} ${isActivityToday(value, now) ? styles.positive : ''}`}>
     <span>{activityDate.format(date)}</span>
     <span>{activityTime.format(date)}</span>
   </time>;

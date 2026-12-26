@@ -170,3 +170,5 @@
 
 .activityTimestamp { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
 .activityTimestamp > span { white-space: nowrap; }
+
+.positive { color: #86efac; }
