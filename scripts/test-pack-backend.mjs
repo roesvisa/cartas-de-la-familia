@@ -28,6 +28,14 @@ try {
    check(after.length===45,'45 cards after repeated expansion');
    check(JSON.stringify(after.filter(c=>c.number<=30))===JSON.stringify(before),'Original cards unchanged');
    check(after.filter(c=>c.number>30).every(c=>!c.available_in_packs && c.image_url==='' && c.realistic_image_url===null),'New positions disabled and without images');
+  } else if(file.includes('twelve_hour_pack_refill')) {
+   await db.query('begin');
+   await db.query(await readFile('supabase/tests/refill_transition_setup.sql','utf8'));
+   await db.query(sql);
+   await db.query(await readFile('supabase/tests/refill_transition_assert.sql','utf8'));
+   await db.query('rollback');
+   await db.query(sql);
+   checks++;console.log('PASS transition from 24h to 12h');
   } else if(file.includes('normalize_card_categories')) {
    // Reproduce the production incident before applying the repair migration.
    const before=(await db.query('select * from public.cards order by id')).rows;

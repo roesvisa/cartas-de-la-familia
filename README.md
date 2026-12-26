@@ -30,7 +30,7 @@ Para revisar el diseño con datos ficticios, **solo en desarrollo**, abre `http:
 7. Ranking muestra miembros de la colección ordenados por cartas únicas. Los usuarios sin cartas no figuran; empates por quien alcanzó antes esa cantidad; los sobres con solo repetidas no cambian la prioridad.
 8. Abrir el siguiente sobre hasta agotar los tres. Inicio pasa por 3, 2, 1 y 0 sobres; el botón queda desactivado al agotarlos.
 
-La apertura es de **un sobre y tres cartas** por operación. La reposición entrega un sobre cada 24 horas desde la primera apertura con el inventario lleno. Abrir más sobres no reinicia el ciclo. Se acumulan como máximo tres; al llegar a tres el ciclo se detiene hasta abrir otro. Inicio muestra el tiempo restante confirmado por el servidor, y recupera los sobres acumulados al volver a la aplicación.
+La apertura es de **un sobre y tres cartas** por operación. La reposición entrega un sobre cada 12 horas desde la primera apertura con el inventario lleno. Abrir más sobres no reinicia el ciclo. Se acumulan como máximo tres; al llegar a tres el ciclo se detiene hasta abrir otro. Inicio muestra el tiempo restante confirmado por el servidor, y recupera los sobres acumulados al volver a la aplicación.
 
 ## Escenarios reproducibles
 
