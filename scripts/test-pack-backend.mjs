@@ -36,6 +36,14 @@ try {
    await db.query('rollback');
    await db.query(sql);
    checks++;console.log('PASS transition from 24h to 12h');
+  } else if(file.includes('naviweed_eight_hour_refill')) {
+   await db.query('begin');
+   await db.query(await readFile('supabase/tests/naviweed_refill_transition_setup.sql','utf8'));
+   await db.query(sql);
+   await db.query(await readFile('supabase/tests/naviweed_refill_transition_assert.sql','utf8'));
+   await db.query('rollback');
+   await db.query(sql);
+   checks++;console.log('PASS Naviweed 8h transition; original family unchanged');
   } else if(file.includes('normalize_card_categories')) {
    // Reproduce the production incident before applying the repair migration.
    const before=(await db.query('select * from public.cards order by id')).rows;
@@ -47,7 +55,7 @@ try {
   } else await db.query(sql);
  }
  await db.query('alter table auth.users disable trigger enroll_invited_user');
- for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql','admin_member_cards.sql','admin_member_activity.sql','isolated_test_account.sql','private_collection_memberships.sql']) {
+ for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','naviweed_daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql','admin_member_cards.sql','admin_member_activity.sql','isolated_test_account.sql','private_collection_memberships.sql']) {
   await db.query(await readFile(`supabase/tests/${file}`,'utf8'));checks++;console.log(`PASS ${file}`);
  }
  await db.query(await readFile('supabase/tests/weighted_packs.sql','utf8'));checks++;console.log('PASS weighted_packs.sql');
