@@ -34,6 +34,7 @@ interface Report {
     id: string; name: string; initials?: string | null; avatar_url?: string | null;
     email: string | null; position: number | null;
     unique_cards: number; total_cards: number; packs_opened: number;
+    packs_available?: number;
     active_days: number; last_opened: string | null; last_entered: string | null;
     birthday_opened_at?: string | null;
   }[];
@@ -191,7 +192,7 @@ export default function AdminDashboard() {
           <h2 id="players">Usuarios y ranking</h2>
           {report.users.length ? <div className={styles.table} role="region" aria-label="Usuarios y ranking" tabIndex={0}>
             <table>
-              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col" className={styles.numCol}>Cartas únicas</th><th scope="col" className={styles.numCol}>Repetidas</th><th scope="col" className={styles.numCol}>Sobres del período</th><th scope="col">Última apertura</th><th scope="col">Última entrada</th>{report.birthday && <th scope="col">Cumpleaños</th>}<th scope="col">Acceso</th></tr></thead>
+              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} title="Cartas únicas - Repetidas" data-tooltip="Cartas únicas - Repetidas">Cartas</span></th><th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} title="Abiertos - Disponibles" data-tooltip="Abiertos - Disponibles">Sobres</span></th><th scope="col">Última apertura</th><th scope="col">Última entrada</th>{report.birthday && <th scope="col">Cumpleaños</th>}<th scope="col">Acceso</th></tr></thead>
               <tbody>{report.users.map(user => <tr key={user.id}>
                 <td>{user.position ?? '—'}</td>
                 <th scope="row">
@@ -216,9 +217,8 @@ export default function AdminDashboard() {
                     <span>{user.name}</span>
                   </span>
                 </th>
-                <td className={`${styles.numCol} ${report.cards > 0 && user.unique_cards === report.cards ? styles.positive : ''}`.trim()}>{user.unique_cards}</td>
-                <td className={styles.numCol}>{user.total_cards - user.unique_cards}</td>
-                <td className={styles.numCol}>{user.packs_opened}</td>
+                <td className={`${styles.numCol} ${report.cards > 0 && user.unique_cards === report.cards ? styles.positive : ''}`.trim()}>{user.unique_cards} - {user.total_cards - user.unique_cards}</td>
+                <td className={styles.numCol}>{user.packs_opened} - {user.packs_available ?? 0}</td>
                 <td>{user.last_opened ? <ActivityTimestamp value={user.last_opened} now={now} /> : 'Sin aperturas'}</td>
                 <td>{user.last_entered ? <ActivityTimestamp value={user.last_entered} now={now} /> : 'Sin registro'}</td>
                 {report.birthday && <td>{user.birthday_opened_at ? <ActivityTimestamp value={user.birthday_opened_at} now={now} /> : 'Pendiente'}</td>}
