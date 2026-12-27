@@ -7,19 +7,17 @@ do $$
 declare cat jsonb:='[{"id":"a","category":"Común","available":true},{"id":"b","category":"Común","available":true},{"id":"s","category":"Especial","available":true},{"id":"off","category":"Rara","available":false}]'; d jsonb; missing_special jsonb;
 begin
  d:=private.draw_pack(cat,'{}',0);
- perform pg_temp.assert_true(d->'cards'='["a","a","b"]','Three commons allowed, two identical allowed, never three identical');
- perform pg_temp.assert_true((d->>'next_streak')::int=0,'New card resets counter, including repeated first discovery');
- d:=private.draw_pack(cat,array['a','b'],0);
- perform pg_temp.assert_true((d->>'next_streak')::int=1,'All owned increments to one');
- d:=private.draw_pack(cat,array['a','b'],1);
- perform pg_temp.assert_true((d->>'next_streak')::int=2,'Second duplicate pack reaches two');
- d:=private.draw_pack(cat,array['a','b'],2);
- perform pg_temp.assert_true(d->'cards' ? 's' and jsonb_array_length(d->'cards')=3,'Third pack guarantees missing special within three slots');
- perform pg_temp.assert_true((d->>'next_streak')::int=0 and (d->>'guaranteed')::boolean,'Guarantee resets streak');
- d:=private.draw_pack(cat,array['a','b','s'],2);
+ perform pg_temp.assert_true(d->'cards'='["a","b","s"]','Three distinct cards required, never duplicate within one pack');
+ perform pg_temp.assert_true((d->>'next_streak')::int=0,'New card resets counter');
+ d:=private.draw_pack(cat,array['a','b','s'],0);
  perform pg_temp.assert_true(not (d->>'guaranteed')::boolean and (d->>'next_streak')::int=0,'Complete enabled catalog clears banked guarantee');
+ d:=private.draw_pack(cat||'[{"id":"new","category":"Rara","available":true}]',array['a','b'],0);
+ perform pg_temp.assert_true((d->>'next_streak')::int=0,'Drawing missing card resets streak');
  d:=private.draw_pack(cat||'[{"id":"new","category":"Rara","available":true}]',array['a','b','s'],0);
- perform pg_temp.assert_true(not (d->>'guaranteed')::boolean and (d->>'next_streak')::int=1,'Newly enabled card starts fresh cycle');
+ perform pg_temp.assert_true(not (d->>'guaranteed')::boolean and (d->>'next_streak')::int=1,'One duplicate pack reaches threshold one');
+ d:=private.draw_pack(cat||'[{"id":"new","category":"Rara","available":true}]',array['a','b','s'],1);
+ perform pg_temp.assert_true(d->'cards' ? 'new' and jsonb_array_length(d->'cards')=3,'Next pack guarantees missing card within three slots');
+ perform pg_temp.assert_true((d->>'next_streak')::int=0 and (d->>'guaranteed')::boolean,'Guarantee resets streak');
  perform pg_temp.assert_true(not (d->'cards' ? 'off'),'Disabled rarity excluded including guarantee');
  begin perform private.draw_pack('[{"id":"a","category":"Común","available":true}]','{}',0);raise exception 'Accepted impossible catalog';exception when invalid_parameter_value then null;end;
  begin perform private.draw_pack('[]','{}',0);raise exception 'Accepted empty catalog';exception when invalid_parameter_value then null;end;
@@ -36,14 +34,14 @@ do $$
 declare uid uuid:=auth.uid(); pid uuid; first_draw jsonb; second_draw jsonb; n integer; q integer;
 begin
  perform pg_temp.assert_true((select consecutive_duplicate_packs=0 from public.memberships where user_id=uid and collection_id='draw-test'),'Manual inventory does not change streak');
- for n in 1..3 loop
+ for n in 1..2 loop
   select id into pid from public.packs where user_id=uid and collection_id='draw-test' and status='available' limit 1;
   first_draw:=public.open_pack('draw-test',pid);
   second_draw:=public.open_pack('draw-test',pid);
   perform pg_temp.assert_true(first_draw->'revealed'=second_draw->'revealed','Retry returns original cards');
   select sum(quantity) into q from public.inventory where user_id=uid and collection_id='draw-test';
   perform pg_temp.assert_true(q=14+3*n,'Retry never adds rewards and manual quantities preserved');
-  perform pg_temp.assert_true((select consecutive_duplicate_packs=case when n<3 then n else 0 end from public.memberships where user_id=uid and collection_id='draw-test'),'Persisted counter changes once per pack');
+  perform pg_temp.assert_true((select consecutive_duplicate_packs=case when n<2 then n else 0 end from public.memberships where user_id=uid and collection_id='draw-test'),'Persisted counter changes once per pack');
  end loop;
  perform pg_temp.assert_true((select count(*)=1 from public.pack_cards where pack_id=pid and not duplicate),'Only guaranteed new card records a first discovery');
  perform pg_temp.assert_true((select count(*)=3 from public.inventory where user_id=uid and collection_id='draw-test'),'New inventory row created');
