@@ -1,3 +1,5 @@
+import { BirthdayInvitation, BirthdayCollection, birthdayPack } from "./BirthdayCollection";
+import { useBirthdaySurprise } from "../application/useBirthdaySurprise";
 import { CollectionArtworkContext, collectionArtwork } from "./CollectionArtwork";
 import { restoreDestination, showLogin, useAccessRoute } from './useAccessRoute';
 import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
@@ -58,6 +60,14 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     [query, setQuery] = useState(""),
     [detail, setDetail] = useState<Card | null>(null);
   const model = useCollection(repository, COLLECTION_ID);
+  const birthday = useBirthdaySurprise(Boolean(model.snapshot?.birthdayAccess));
+  const [albumView, setAlbumView] = useState<"season" | "birthday">("season");
+  const [openingKind, setOpeningKind] = useState<"normal" | "birthday">("normal");
+  const isBirthday = openingKind === "birthday";
+  const birthdayView = albumView === "birthday" && Boolean(model.snapshot?.birthdayAccess);
+  const revealedCards = isBirthday ? birthday.revealed : model.revealed;
+  const openingBusy = isBirthday ? birthday.opening : model.opening;
+  const openingError = isBirthday ? birthday.error : model.error;
   if (session === "signed" && page === "inicio" && model.loading) {
     preload(collectionArtwork(model.snapshot?.collection.id).pack, { as: "image", fetchPriority: "high" });
   }
@@ -96,7 +106,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
       "(prefers-reduced-motion: reduce)",
     ).matches;
     const [success] = await Promise.all([
-      model.open(),
+      isBirthday ? birthday.open() : model.open(),
       new Promise((resolve) => setTimeout(resolve, reduced ? 120 : 956)),
     ]);
     if (!mounted.current) return success;
@@ -134,6 +144,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     setDetail(null);
     setOpeningPage(false);
     model.closeReveal();
+    birthday.clearReveal();
   }
   function navigate(p: Page) {
     if (location.hash !== routes[p]) history.pushState(null, "", routes[p]);
@@ -170,10 +181,17 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
   function start() {
     if (!canOpen) return;
     model.closeReveal();
+    setOpeningKind("normal");
     setOpeningPage(true);
   }
-  const quantity = (card: Card) => inv?.quantities[card.id] ?? 0;
-  const filtered =
+  function startBirthday() {
+    if (!birthday.event) return;
+    birthday.clearReveal();
+    setOpeningKind("birthday");
+    setOpeningPage(true);
+  }
+  const quantity = (card: Card) => birthdayView ? (birthday.cards.some(owned => owned.id === card.id) ? 1 : 0) : inv?.quantities[card.id] ?? 0;
+  const filtered = birthdayView ? birthday.cards :
     data?.cards.filter(
       (c) =>
         (filter === "Todas" || (c.category === filter && quantity(c) > 0)) &&
@@ -208,12 +226,13 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
             <Button onClick={model.reload}>Reintentar</Button>
             {onSignOut && <button type="button" onClick={() => { void onSignOut().catch(() => {}); }} className={s.logout}>Cerrar sesión</button>}
           </div>
-        ) : openingPage && model.revealed.length && openingPhase !== "opening" ? (
+        ) : openingPage && revealedCards.length && openingPhase !== "opening" ? (
           <PackReveal
-            key={data.packs.filter((p) => p.status === "opened").length}
-            cards={model.revealed}
-            available={canOpen}
-            onAlbum={() => navigate("album")}
+            key={`${openingKind}-${data.packs.filter((p) => p.status === "opened").length}`}
+            cards={revealedCards}
+            birthday={isBirthday}
+            available={!isBirthday && canOpen}
+            onAlbum={() => { setAlbumView(isBirthday ? "birthday" : "season"); navigate("album"); }}
             onHome={() => navigate("inicio")}
             onNext={start}
           />
@@ -224,21 +243,24 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                 openingPhase === "idle" ? () => navigate("inicio") : undefined
               }
             >
-              Abre tu sobre
+              {isBirthday ? "Una sorpresa te espera" : "Abre tu sobre"}
             </Title>
             <p>
-              Descubre <b>3</b> nuevas cartas
+              {isBirthday ? <>Un regalo para descubrir, solo por hoy</> : <>Descubre <b>3</b> nuevas cartas</>}
             </p>
             <SwipeToOpen
-              disabled={model.opening || !canOpen}
+              key={openingKind}
+              disabled={openingBusy || (isBirthday ? !birthday.event : !canOpen)}
+              artworkSrc={isBirthday ? birthdayPack : undefined}
+              cardCount={isBirthday ? 1 : 3}
               onOpen={animateOpen}
             />
             <p role="status">
-              {model.opening
+              {openingBusy
                 ? "Abriendo…"
                 : "Desliza de un borde al otro para rasgar, o toca el sobre"}
             </p>
-            {model.error && <p role="alert">{model.error}</p>}
+            {openingError && <p role="alert">{openingError}</p>}
           </section>
         ) : detail ? (
           <CardDetailFeed
@@ -270,8 +292,9 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                   ownedTotal={stats.ownedTotal}
                   rank={stats.unique ? rows.findIndex((r) => r.id === data.user.id) + 1 : 0}
                   onRanking={() => navigate("ranking")}
-                  onCollection={() => navigate("album")}
+                  onCollection={() => { setAlbumView("season"); navigate("album"); }}
                 />
+                {data.birthdayAccess && birthday.event && <BirthdayInvitation onOpen={startBirthday}/>}
                 <section className={`${s.packPanel} ${festive ? s.seasonalPackPanel : ""}`}>
                   <SeasonalRibbon />
                   <h2>Sobres disponibles</h2>
@@ -312,7 +335,14 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
             )}
             {page === "album" && (
               <section className={s.album}>
-                {festive ? <div className={s.seasonalTitle}><h1>Mi colección</h1><SeasonalBadge /></div> : <h1>Mi colección</h1>}
+                {festive ? <div className={s.seasonalTitle}><h1>{birthdayView ? "Cumpleaños" : "Mi colección"}</h1>{!birthdayView && <SeasonalBadge />}</div> : <h1>{birthdayView ? "Cumpleaños" : "Mi colección"}</h1>}
+                {data.birthdayAccess && <label className={s.collectionPicker}>Colección
+                  <select aria-label="Cambiar colección" value={birthdayView ? "birthday" : "season"} onChange={event => {
+                    setAlbumView(event.target.value as "season" | "birthday"); setFilter("Todas"); setQuery(""); albumScrollTop.current = null;
+                  }}><option value="season">{data.collection.name}</option><option value="birthday">Cumpleaños</option></select>
+                </label>}
+                {birthdayView ? <BirthdayCollection cards={birthday.cards} loading={birthday.loading} error={birthday.error}
+                  available={Boolean(birthday.event)} onOpen={openDetail} onDiscover={startBirthday} onRetry={() => void birthday.refresh()}/> : <>
                 <CollectionSummary
                   unique={stats.unique}
                   capacity={stats.total}
@@ -357,6 +387,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                     No hay cartas para este filtro.
                   </p>
                 )}
+                </>}
               </section>
             )}
             {page === "ranking" && (

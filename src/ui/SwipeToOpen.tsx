@@ -6,9 +6,13 @@ import { useCollectionArtwork } from "./CollectionArtwork";
 export function SwipeToOpen({
   disabled,
   onOpen,
+  artworkSrc,
+  cardCount = 3,
 }: {
   disabled: boolean;
   onOpen: () => Promise<boolean>;
+  artworkSrc?: string;
+  cardCount?: number;
 }) {
   const artwork = useCollectionArtwork();
   const zone = useRef<HTMLDivElement>(null);
@@ -128,11 +132,11 @@ export function SwipeToOpen({
         className={s.tearPacket}
         disabled={disabled || completed}
         onClick={() => void complete()}
-        aria-label="Abrir sobre de tres cartas"
+        aria-label={cardCount === 3 ? "Abrir sobre de tres cartas" : "Abrir sobre de cumpleaños"}
       >
         <img
           className={s.packetBody}
-          src={artwork.pack}
+          src={artworkSrc ?? artwork.pack}
           alt="Sobre de prueba"
           decoding="async"
           draggable={false}
@@ -140,7 +144,7 @@ export function SwipeToOpen({
         <span className={s.packetInterior} aria-hidden="true" />
         <img
           className={s.packetSeal}
-          src={artwork.pack}
+          src={artworkSrc ?? artwork.pack}
           alt=""
           decoding="async"
           draggable={false}

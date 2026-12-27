@@ -18,11 +18,10 @@ insert into private.test_cards values ('test-motion','familia-2026',jsonb_build_
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000102',true);
 set local role authenticated;
 do $$ declare state jsonb := public.collection_snapshot(null); opened jsonb; begin
- if jsonb_array_length(state->'cards')<>46 or state#>>'{inventories,0,quantities,test-motion}'<>'1' then
-  raise exception 'Family test account must receive private prototype only virtually'; end if;
- if not exists(select 1 from jsonb_array_elements(state->'cards') c where c->>'id'='test-motion'
-   and c->>'backVideoUrl'='admin-card-previews/familia-2026/back.mp4' and c->>'availableInPacks'='false') then
-  raise exception 'Video metadata or draw exclusion missing'; end if;
+ if jsonb_array_length(state->'cards')<>45 or state#>>'{inventories,0,quantities,test-motion}' is not null then
+  raise exception 'Birthday prototype must stay outside the seasonal collection'; end if;
+ if exists(select 1 from jsonb_array_elements(state->'cards') c where c->>'id'='test-motion') then
+  raise exception 'Prototype leaked into seasonal catalogue'; end if;
  if not private.can_read_test_artwork('familia-2026/back.mp4') or private.can_read_test_artwork('familia-2026/other.mp4') then
   raise exception 'Test storage scope incorrect'; end if;
  opened := public.open_pack('familia-2026',(state#>>'{packs,0,id}')::uuid);

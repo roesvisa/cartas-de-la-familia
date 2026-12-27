@@ -929,6 +929,10 @@
 .revealCards {
   margin-top: clamp(24px, 7dvh, 64px);
 }
+.singleReveal {
+  grid-template-columns: minmax(0, 180px);
+  justify-content: center;
+}
 .revealActions {
   margin: clamp(24px, 6dvh, 48px) 0 0;
   padding-bottom: 8px;
@@ -1294,3 +1298,6 @@
 .seasonalTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .seasonalCanvas > main { position: relative; z-index: 1; }
 .seasonalPackPanel { position: relative; }
+
+.collectionPicker { display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0 20px;font-size:13px;color:var(--color-text); }
+.collectionPicker select { min-width:0;max-width:100%;min-height:44px;flex:1;padding:10px 34px 10px 12px;border:1px solid #8c6ba2;border-radius:12px;font:inherit;font-size:14px;background:#2b1e38;color:#f9f1ff; }

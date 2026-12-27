@@ -45,6 +45,8 @@ export interface Snapshot {
   /** Server time and refill deadline, absent in the local demo. */
   serverNow?: string;
   nextPackAt?: string | null;
+  /** Only returned for the authorized private family test account. */
+  birthdayAccess?: boolean;
   leaderboard?: RankingEntry[];
   user: User;
   collection: Collection;

@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+import { App } from './App';
+import { createFixture } from '../data/fixtures';
+const { rpc } = vi.hoisted(()=>({rpc:vi.fn()}));
+vi.mock('../data/supabaseClient',()=>({supabase:{rpc}}));
+let host:HTMLDivElement,root:Root;
+const today='2026-12-27T15:00:00Z';
+const birthdayCard={...createFixture().cards[0],id:'private-gift',number:46,title:'Nombre secreto',category:'Especial',realisticImageUrl:'/gift-front.webp',imageUrl:'/gift-back.webp',backVideoUrl:'/gift-back.mp4',backVideoPosterUrl:'/gift-back.webp'};
+beforeEach(()=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date(today));Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
+ vi.stubGlobal('requestAnimationFrame',(cb:FrameRequestCallback)=>setTimeout(()=>cb(0),16));vi.stubGlobal('cancelAnimationFrame',clearTimeout);
+ vi.stubGlobal('matchMedia',()=>({matches:true,addEventListener:vi.fn(),removeEventListener:vi.fn()}));
+ HTMLDialogElement.prototype.showModal=vi.fn();HTMLDialogElement.prototype.close=vi.fn();
+ history.replaceState(null,'','#/inicio');host=document.createElement('div');document.body.append(host);root=createRoot(host);
+});
+afterEach(()=>{act(()=>root.unmount());host.remove();vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();rpc.mockReset();});
+const button=(label:string)=>[...host.querySelectorAll('button')].find(b=>b.textContent===label)!;
+it('keeps identity secret, opens one gift with the existing tear/reveal flow and saves it in a separate album',async()=>{
+ let claimed=false;
+ const current=()=>({serverNow:today,event:claimed?null:{id:'gift',expiresAt:'2026-12-28T03:00:00Z'},cards:claimed?[birthdayCard]:[]});
+ rpc.mockImplementation(async(name:string)=>name==='test_birthday_state'?{data:current(),error:null}:name==='open_test_birthday_pack'?(claimed=true,{data:{state:current(),revealed:[{card:birthdayCard,duplicate:false}]},error:null}):{data:null,error:{}});
+ const data=createFixture();data.birthdayAccess=true;
+ const open=vi.fn();const repo={load:vi.fn(async()=>structuredClone(data)),open};
+ await act(async()=>root.render(<App repository={repo} authenticated/>));
+ const invitation=host.querySelector<HTMLButtonElement>('[aria-label="Descubrir sorpresa de hoy"]')!;
+ expect(invitation).not.toBeNull();expect(invitation.textContent).toContain('Hoy es un día especial');expect(host.textContent).not.toContain('Nombre secreto');
+ await act(async()=>invitation.click());
+ const packet=host.querySelector<HTMLButtonElement>('[aria-label="Abrir sobre de cumpleaños"]')!;
+ expect(packet.querySelector('img')?.getAttribute('src')).toBe('./cards/optimized/sobre-cumpleanos.webp');
+ expect(host.textContent).not.toContain('Nombre secreto');
+ await act(async()=>{packet.click();packet.click();await vi.advanceTimersByTimeAsync(1500);});
+ expect(rpc.mock.calls.filter(([name])=>name==='open_test_birthday_pack')).toHaveLength(1);
+ expect(open).not.toHaveBeenCalled();expect(host.querySelectorAll('button[aria-label^="Revelar carta"]')).toHaveLength(1);
+ await act(async()=>{host.querySelector<HTMLButtonElement>('[aria-label="Revelar carta 1"]')!.click();await vi.advanceTimersByTimeAsync(250);});
+ expect(host.textContent).toContain('1 de 1 descubierta');
+ act(()=>host.querySelector<HTMLButtonElement>('[aria-label="Cerrar carta y continuar"]')!.click());
+ await act(async()=>button('Ver cumpleaños').click());
+ expect(host.querySelector<HTMLSelectElement>('[aria-label="Cambiar colección"]')?.value).toBe('birthday');
+ expect(host.textContent).toContain('1 carta guardada');
+ expect(host.querySelector('button[aria-label^="Nombre secreto"]')).not.toBeNull();
+ await act(async()=>button('Inicio').click());
+ expect(host.querySelector('[aria-label="Descubrir sorpresa de hoy"]')).toBeNull();
+ expect(host.querySelectorAll('button[aria-label^="Abrir sobre disponible"]')).toHaveLength(3);
+});
+it('does not show or request birthday data for normal players or the other test collection',async()=>{
+ const data=createFixture();const repo={load:async()=>data,open:vi.fn()};
+ await act(async()=>root.render(<App repository={repo} authenticated/>));
+ expect(rpc).not.toHaveBeenCalled();expect(host.querySelector('[aria-label="Descubrir sorpresa de hoy"]')).toBeNull();
+ await act(async()=>button('Colección').click());expect(host.querySelector('[aria-label="Cambiar colección"]')).toBeNull();
+});
+it('hides an expired invitation but keeps the birthday album available',async()=>{
+ rpc.mockResolvedValue({data:{serverNow:today,event:{id:'gift',expiresAt:'2026-12-27T03:00:00Z'},cards:[]},error:null});
+ const data=createFixture();data.birthdayAccess=true;
+ await act(async()=>root.render(<App repository={{load:async()=>data,open:vi.fn()}} authenticated/>));
+ expect(host.querySelector('[aria-label="Descubrir sorpresa de hoy"]')).toBeNull();
+ await act(async()=>button('Colección').click());
+ const picker=host.querySelector<HTMLSelectElement>('[aria-label="Cambiar colección"]')!;
+ act(()=>{picker.value='birthday';picker.dispatchEvent(new Event('change',{bubbles:true}));});
+ expect(host.textContent).toContain('Aquí se guardan las sorpresas');expect(button('Descubrir sorpresa')).toBeUndefined();
+});

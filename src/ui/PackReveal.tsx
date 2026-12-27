@@ -1,3 +1,4 @@
+import { AnimatedCardBack } from "./AnimatedCardBack";
 import { ResourceImage } from './ResourceImage';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Card, RevealedCard } from "../domain/models";
@@ -45,7 +46,11 @@ function RevealedLargeCard({
       <span className={`${finish.packArtwork} ${mobileStyle.back} ${rarity === 'common' ? '' : finish.rarityFrame}`}
         data-rarity={rarity === 'common' ? undefined : rarity}
         aria-hidden={!motion.rear} style={{ position: 'absolute', visibility: entranceComplete ? undefined : 'hidden' }}>
-        {rarity === 'common' ? <CardBack /> : <>
+        {card.backVideoUrl ? <>
+          <AnimatedCardBack src={card.backVideoUrl} poster={card.backVideoPosterUrl || card.imageUrl}
+            active={motion.rear && entranceComplete} compact={false} title={card.title}/>
+          <RarityEffects category={card.category} borderHint={4}/>
+        </> : rarity === 'common' ? <CardBack /> : <>
           <ResourceImage src={card.imageUrl} fallback="Ilustración aún no disponible"
             alt={`${card.title}, ilustración`} draggable={false} />
           <RarityEffects category={card.category} borderHint={4} />
@@ -81,12 +86,14 @@ export function PackReveal({
   onHome,
   onNext,
   available,
+  birthday = false,
 }: {
   cards: RevealedCard[];
   onAlbum: () => void;
   onHome: () => void;
   onNext: () => void;
   available: boolean;
+  birthday?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [entry, setEntry] = useState<MobileRevealEntry | null>(null);
@@ -132,11 +139,11 @@ export function PackReveal({
   );
   return (
     <section className={s.reveal}>
-      <Title>Tus nuevas cartas</Title>
+      <Title>{birthday ? "Tu sorpresa" : "Tus nuevas cartas"}</Title>
       <p className={s.pill} aria-live="polite">
-        <b>{shown.length}</b> de 3 descubiertas
+        <b>{shown.length}</b> de {cards.length} {cards.length === 1 ? "descubierta" : "descubiertas"}
       </p>
-      <div className={s.revealCards}>
+      <div className={`${s.revealCards} ${birthday ? s.singleReveal : ''}`}>
         {cards.map(({ card, duplicate }, i) => (
           <FlipCard
             key={i}
@@ -155,14 +162,14 @@ export function PackReveal({
           />
         ))}
       </div>
-      {shown.length === 3 && (
+      {shown.length === cards.length && (
         <div className={s.revealActions}>
           {available && <Button onClick={onNext}>Abrir siguiente sobre</Button>}
           {available ? (
-            <button className={s.textButton} onClick={onAlbum}>Ver mi colección</button>
+            <button className={s.textButton} onClick={onAlbum}>{birthday ? "Ver cumpleaños" : "Ver mi colección"}</button>
           ) : (
             <>
-              <Button onClick={onAlbum}>Ver mi colección</Button>
+              <Button onClick={onAlbum}>{birthday ? "Ver cumpleaños" : "Ver mi colección"}</Button>
               <button className={s.textButton} onClick={onHome}>Ir al Home</button>
             </>
           )}

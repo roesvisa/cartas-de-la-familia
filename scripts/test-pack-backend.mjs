@@ -55,7 +55,7 @@ try {
   } else await db.query(sql);
  }
  await db.query('alter table auth.users disable trigger enroll_invited_user');
- for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','naviweed_daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql','admin_member_cards.sql','admin_card_preview.sql','admin_member_activity.sql','isolated_test_account.sql','private_collection_memberships.sql','private_animated_test_card.sql']) {
+ for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','naviweed_daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql','admin_member_cards.sql','admin_card_preview.sql','admin_member_activity.sql','isolated_test_account.sql','private_collection_memberships.sql','private_animated_test_card.sql','private_birthday_surprise_flow.sql']) {
   await db.query(await readFile(`supabase/tests/${file}`,'utf8'));checks++;console.log(`PASS ${file}`);
  }
  await db.query(await readFile('supabase/tests/weighted_packs.sql','utf8'));checks++;console.log('PASS weighted_packs.sql');
