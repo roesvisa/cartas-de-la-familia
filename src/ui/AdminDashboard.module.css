@@ -134,8 +134,46 @@
 }
 .resetActions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 16px; }
 
-.memberActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.memberActions { display: flex; flex-wrap: nowrap; gap: 8px; }
 .memberActions button { white-space: nowrap; }
+.panel .iconAction {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  cursor: pointer;
+}
+.panel .iconAction:hover {
+  background: #382849;
+  border-color: #a587c2;
+}
+.panel .iconAction::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  z-index: 2;
+  padding: 6px 10px;
+  border: 1px solid #79638d;
+  border-radius: 8px;
+  background: #342644;
+  color: #f3effa;
+  font-size: .78rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px #0e0d1377;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.panel .iconAction:hover::after,
+.panel .iconAction:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
+}
 .cardsDialog {
   width: min(600px, calc(100% - 32px));
   max-height: min(80dvh, 720px);

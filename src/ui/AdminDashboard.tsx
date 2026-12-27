@@ -1,3 +1,4 @@
+import { Eye, KeyRound } from 'lucide-react';
 import AdminTestCards from './AdminTestCards';
 import { isActivityToday } from './adminActivityDate';
 import DailyOpeningsChart from './DailyOpeningsChart';
@@ -199,8 +200,22 @@ export default function AdminDashboard() {
                 <td>{user.last_entered ? <ActivityTimestamp value={user.last_entered} now={now} /> : 'Sin entradas registradas'}</td>
                 {report.birthday && <td>{user.birthday_opened_at ? <ActivityTimestamp value={user.birthday_opened_at} now={now} /> : 'Pendiente'}</td>}
                 <td><div className={styles.memberActions}>
-                  <button type="button" onClick={() => setMember(user)}>Ver detalle</button>
-                  <button type="button" onClick={() => setTarget(user)}>Restablecer acceso</button>
+                  <button
+                    type="button"
+                    className={styles.iconAction}
+                    aria-label="Ver detalles"
+                    title="Ver detalles"
+                    data-tooltip="Ver detalles"
+                    onClick={() => setMember(user)}
+                  ><Eye size={18} aria-hidden="true" /></button>
+                  <button
+                    type="button"
+                    className={styles.iconAction}
+                    aria-label="Restablecer acceso"
+                    title="Restablecer acceso"
+                    data-tooltip="Restablecer acceso"
+                    onClick={() => setTarget(user)}
+                  ><KeyRound size={18} aria-hidden="true" /></button>
                 </div></td>
               </tr>)}</tbody>
             </table>
