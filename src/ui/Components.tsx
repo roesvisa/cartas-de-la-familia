@@ -49,28 +49,35 @@ export type Page = "inicio" | "album" | "trades" | "ranking";
 export function Navigation({
   page,
   onChange,
+  showTrades = false,
   pendingTrades = 0,
 }: {
   page: Page;
   onChange: (p: Page) => void;
+  showTrades?: boolean;
   pendingTrades?: number;
 }) {
+  const items = showTrades
+    ? ([
+        { id: "inicio", label: "Inicio", Icon: House },
+        { id: "album", label: "Colección", Icon: Grid2X2 },
+        { id: "trades", label: "Intercambios", Icon: ArrowLeftRight },
+        { id: "ranking", label: "Ranking", Icon: Trophy },
+      ] as const)
+    : ([
+        { id: "inicio", label: "Inicio", Icon: House },
+        { id: "album", label: "Colección", Icon: Grid2X2 },
+        { id: "ranking", label: "Ranking", Icon: Trophy },
+      ] as const);
   return (
     <nav className={s.nav} aria-label="Navegación principal">
-      {(
-        [
-          { id: "inicio", label: "Inicio", Icon: House },
-          { id: "album", label: "Colección", Icon: Grid2X2 },
-          { id: "trades", label: "Intercambios", Icon: ArrowLeftRight },
-          { id: "ranking", label: "Ranking", Icon: Trophy },
-        ] as const
-      ).map(({ id, label, Icon }) => (
+      {items.map(({ id, label, Icon }) => (
         <button
           key={id}
           aria-current={page === id ? "page" : undefined}
           onClick={() => onChange(id)}
         >
-          <Icon size={24} />
+          <Icon size={showTrades ? 24 : 26} />
           {label}
           {id === "trades" && pendingTrades > 0 && (
             <span aria-label={`${pendingTrades} pendientes`} style={{ fontSize: 10, fontWeight: 800, color: '#ffe29a' }}>

@@ -396,7 +396,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                 </>}
               </section>
             )}
-            {page === "trades" && (
+            {page === "trades" && data.tradesAccess && (
               <TradesView
                 collectionId={data.collection.id}
                 currentUser={data.user}
@@ -406,6 +406,11 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                 onChanged={() => void model.refresh()}
                 onPendingCount={setPendingTrades}
               />
+            )}
+            {page === "trades" && !data.tradesAccess && (
+              <section className={s.home}>
+                <EmptyState available={canOpen} onOpen={start} />
+              </section>
             )}
             {page === "ranking" && (
               <section className={s.ranking}>
@@ -427,7 +432,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
       {session === "signed" &&
         data &&
         !openingPage &&
-        !detail && <Navigation page={page} onChange={navigate} pendingTrades={pendingTrades} />}
+        !detail && <Navigation page={page} onChange={navigate} showTrades={Boolean(data.tradesAccess)} pendingTrades={pendingTrades} />}
     </div>
     </CollectionArtworkContext.Provider>
   );

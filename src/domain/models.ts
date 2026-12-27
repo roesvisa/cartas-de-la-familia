@@ -47,6 +47,8 @@ export interface Snapshot {
   nextPackAt?: string | null;
   /** Only returned for the authorized private family test account. */
   birthdayAccess?: boolean;
+  /** Only returned for isolated test accounts while validating trades. */
+  tradesAccess?: boolean;
   leaderboard?: RankingEntry[];
   user: User;
   collection: Collection;
