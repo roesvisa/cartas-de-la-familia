@@ -25,6 +25,9 @@ it('keeps identity secret, opens the gift with the existing tear/reveal flow, sa
  const data=createFixture();data.birthdayAccess=true;
  const open=vi.fn();const repo={load:vi.fn(async()=>structuredClone(data)),open};
  await act(async()=>root.render(<App repository={repo} authenticated/>));
+ await act(async()=>button('Colección').click());
+ expect(host.querySelector('[aria-label="Cambiar colección"]')).toBeNull();
+ await act(async()=>button('Inicio').click());
  const invitation=host.querySelector<HTMLButtonElement>('[aria-label="Descubrir sorpresa de hoy"]')!;
  expect(invitation).not.toBeNull();expect(invitation.textContent).toContain('Hoy es un día especial');expect(host.textContent).not.toContain('Nombre secreto');
  await act(async()=>invitation.click());
@@ -52,13 +55,12 @@ it('does not show or request birthday data for normal players or the other test 
  expect(rpc).not.toHaveBeenCalled();expect(host.querySelector('[aria-label="Descubrir sorpresa de hoy"]')).toBeNull();
  await act(async()=>button('Colección').click());expect(host.querySelector('[aria-label="Cambiar colección"]')).toBeNull();
 });
-it('hides an expired invitation but keeps the birthday album available',async()=>{
+it('hides an expired invitation and keeps the collection dropdown hidden until a birthday card is opened',async()=>{
  rpc.mockResolvedValue({data:{serverNow:today,event:{id:'gift',expiresAt:'2026-12-27T03:00:00Z'},cards:[]},error:null});
  const data=createFixture();data.birthdayAccess=true;
  await act(async()=>root.render(<App repository={{load:async()=>data,open:vi.fn()}} authenticated/>));
  expect(host.querySelector('[aria-label="Descubrir sorpresa de hoy"]')).toBeNull();
  await act(async()=>button('Colección').click());
- const picker=host.querySelector<HTMLSelectElement>('[aria-label="Cambiar colección"]')!;
- act(()=>{picker.value='birthday';picker.dispatchEvent(new Event('change',{bubbles:true}));});
- expect(host.textContent).toContain('Aquí se guardan las sorpresas');expect(button('Descubrir sorpresa')).toBeUndefined();
+ expect(host.querySelector('[aria-label="Cambiar colección"]')).toBeNull();
+ expect(host.textContent).toContain('Mi colección');
 });

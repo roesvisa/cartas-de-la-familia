@@ -48,9 +48,23 @@ do $$ begin
  begin perform public.open_test_birthday_pack('birthday-today');raise exception 'Other test account claimed gift';exception when insufficient_privilege then null;end;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000113',true);
-do $$ begin
- begin perform public.test_birthday_state();raise exception 'Player accessed birthday trial';exception when insufficient_privilege then null;end;
- begin perform public.open_test_birthday_pack('birthday-today');raise exception 'Player claimed private trial';exception when insufficient_privilege then null;end;
+do $$ declare state jsonb; opened jsonb; retry jsonb; begin
+ if (public.collection_snapshot(null)->>'birthdayAccess')::boolean is distinct from true then
+  raise exception 'Familia-2026 member must receive birthdayAccess'; end if;
+ state := public.test_birthday_state();
+ if state#>>'{event,id}'<>'birthday-today' or jsonb_array_length(state->'cards')<>0 then
+  raise exception 'Familia-2026 member must see birthday invitation on event day'; end if;
+ if private.can_read_test_artwork('front.webp') then
+  raise exception 'Member must not read birthday artwork before opening pack'; end if;
+ opened := public.open_test_birthday_pack('birthday-today');
+ if jsonb_array_length(opened->'revealed')<>1 or opened#>'{state,event}'<>'null'::jsonb
+  or jsonb_array_length(opened#>'{state,cards}')<>1 then
+  raise exception 'Member opening must claim card once and hide invitation'; end if;
+ if not private.can_read_test_artwork('front.webp') then
+  raise exception 'Member must be able to read birthday artwork after claiming'; end if;
+ retry := public.open_test_birthday_pack('birthday-today');
+ if jsonb_array_length(retry#>'{state,cards}')<>1 then
+  raise exception 'Member retry duplicated birthday card'; end if;
  if has_function_privilege('anon','public.test_birthday_state()','execute') or has_function_privilege('anon','public.open_test_birthday_pack(text)','execute') then
   raise exception 'Anonymous gift access exposed';end if;
 end $$;

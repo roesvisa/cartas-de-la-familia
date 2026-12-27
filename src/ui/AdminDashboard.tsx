@@ -15,6 +15,12 @@ interface Report {
     members: number; active: number; regular: number; started: number;
     completed: number; active_week: number; avg_unique: number;
   };
+  birthday?: {
+    total_cards: number;
+    members_total: number;
+    members_opened: number;
+    claims: { user_id: string; name: string; card_id: string; claimed_at: string }[];
+  } | null;
   packs: number;
   packs_with_results: number;
   packs_with_discovery: number;
@@ -26,6 +32,7 @@ interface Report {
     id: string; name: string; email: string | null; position: number | null;
     unique_cards: number; total_cards: number; packs_opened: number;
     active_days: number; last_opened: string | null; last_entered: string | null;
+    birthday_opened_at?: string | null;
   }[];
 }
 
@@ -125,8 +132,27 @@ export default function AdminDashboard() {
             <Metric label="Progreso medio actual"
               description="Promedio del porcentaje de cartas distintas que posee cada miembro incluido. Se calcula con el inventario actual, aunque cambies el período."
               example="Si el promedio es 70 %, revisa si la mayoría está cerca de ese avance o si unos pocos coleccionistas completos elevan la cifra." value={ratio(summary.avg_unique, report.cards)} detail={`${summary.completed} colecciones completas · ${summary.started} miembros con cartas`} />
+            {report.birthday && <Metric label="Abrieron sobre de cumpleaños"
+              description="Cantidad y porcentaje de miembros de la colección que ya abrieron el sobre sorpresa de cumpleaños."
+              example="No incluye la cuenta de pruebas. Permite seguir cuántos ya descubrieron el regalo especial."
+              value={ratio(report.birthday.members_opened, report.birthday.members_total)}
+              detail={`${report.birthday.members_opened} de ${report.birthday.members_total} miembros`} />}
           </dl>
         </section>
+        {report.birthday && <section className={styles.card} aria-labelledby="birthday-metrics">
+          <div className={styles.cardHeading}>
+            <h2 id="birthday-metrics">Sobre de cumpleaños</h2>
+            <MetricHelp label="Sobre de cumpleaños"
+              description="Registro de miembros de esta colección que ya abrieron su sobre sorpresa de cumpleaños, con fecha y hora de Chile."
+              example="Útil para verificar quién ya descubrió la carta especial sin afectar los sobres diarios ni el ranking." />
+          </div>
+          {report.birthday.claims.length ? <dl className={styles.figures}>
+            {report.birthday.claims.map(claim => <div key={`${claim.user_id}-${claim.card_id}`}>
+              <dt>{claim.name}</dt>
+              <dd><ActivityTimestamp value={claim.claimed_at} now={now} /></dd>
+            </div>)}
+          </dl> : <p>Ningún miembro ha abierto todavía el sobre de cumpleaños.</p>}
+        </section>}
         <div className={styles.charts}>
           <section className={styles.card} aria-labelledby="pack-activity">
             <div className={styles.cardHeading}>
@@ -162,7 +188,7 @@ export default function AdminDashboard() {
           <h2 id="players">Usuarios y ranking</h2>
           {report.users.length ? <div className={styles.table} role="region" aria-label="Usuarios y ranking" tabIndex={0}>
             <table>
-              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col">Cartas únicas</th><th scope="col">Repetidas</th><th scope="col">Sobres del período</th><th scope="col">Última apertura</th><th scope="col">Última entrada</th><th scope="col">Acceso</th></tr></thead>
+              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col">Cartas únicas</th><th scope="col">Repetidas</th><th scope="col">Sobres del período</th><th scope="col">Última apertura</th><th scope="col">Última entrada</th>{report.birthday && <th scope="col">Cumpleaños</th>}<th scope="col">Acceso</th></tr></thead>
               <tbody>{report.users.map(user => <tr key={user.id}>
                 <td>{user.position ?? '—'}</td>
                 <th scope="row">{user.name}</th>
@@ -171,6 +197,7 @@ export default function AdminDashboard() {
                 <td>{user.packs_opened}</td>
                 <td>{user.last_opened ? <ActivityTimestamp value={user.last_opened} now={now} /> : 'Sin aperturas'}</td>
                 <td>{user.last_entered ? <ActivityTimestamp value={user.last_entered} now={now} /> : 'Sin entradas registradas'}</td>
+                {report.birthday && <td>{user.birthday_opened_at ? <ActivityTimestamp value={user.birthday_opened_at} now={now} /> : 'Pendiente'}</td>}
                 <td><div className={styles.memberActions}>
                   <button type="button" onClick={() => setMember(user)}>Ver detalle</button>
                   <button type="button" onClick={() => setTarget(user)}>Restablecer acceso</button>
