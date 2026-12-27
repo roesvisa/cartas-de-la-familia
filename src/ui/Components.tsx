@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { ChevronLeft, House, Grid2X2, Trophy } from "lucide-react";
+import { ChevronLeft, House, Grid2X2, ArrowLeftRight, Trophy } from "lucide-react";
 import s from "./App.module.css";
 import { useCollectionArtwork } from "./CollectionArtwork";
 export function Button({
@@ -45,13 +45,15 @@ export function Title({
     </header>
   );
 }
-export type Page = "inicio" | "album" | "ranking";
+export type Page = "inicio" | "album" | "trades" | "ranking";
 export function Navigation({
   page,
   onChange,
+  pendingTrades = 0,
 }: {
   page: Page;
   onChange: (p: Page) => void;
+  pendingTrades?: number;
 }) {
   return (
     <nav className={s.nav} aria-label="Navegación principal">
@@ -59,6 +61,7 @@ export function Navigation({
         [
           { id: "inicio", label: "Inicio", Icon: House },
           { id: "album", label: "Colección", Icon: Grid2X2 },
+          { id: "trades", label: "Intercambios", Icon: ArrowLeftRight },
           { id: "ranking", label: "Ranking", Icon: Trophy },
         ] as const
       ).map(({ id, label, Icon }) => (
@@ -67,8 +70,13 @@ export function Navigation({
           aria-current={page === id ? "page" : undefined}
           onClick={() => onChange(id)}
         >
-          <Icon size={26} />
+          <Icon size={24} />
           {label}
+          {id === "trades" && pendingTrades > 0 && (
+            <span aria-label={`${pendingTrades} pendientes`} style={{ fontSize: 10, fontWeight: 800, color: '#ffe29a' }}>
+              ({pendingTrades})
+            </span>
+          )}
         </button>
       ))}
     </nav>
