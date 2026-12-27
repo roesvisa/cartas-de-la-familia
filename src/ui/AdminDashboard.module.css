@@ -214,9 +214,7 @@
 .headerTooltip {
   position: relative;
   display: inline-block;
-  cursor: help;
-  text-decoration: underline dotted #8c6ba2;
-  text-underline-offset: 4px;
+  cursor: default;
 }
 .headerTooltip::after {
   content: attr(data-tooltip);
