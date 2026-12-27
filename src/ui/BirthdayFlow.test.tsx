@@ -18,9 +18,9 @@ beforeEach(()=>{
 });
 afterEach(()=>{act(()=>root.unmount());host.remove();vi.useRealTimers();vi.restoreAllMocks();vi.unstubAllGlobals();rpc.mockReset();});
 const button=(label:string)=>[...host.querySelectorAll('button')].find(b=>b.textContent===label)!;
-it('keeps identity secret, opens one gift with the existing tear/reveal flow and saves it in a separate album',async()=>{
+it('keeps identity secret, opens the gift with the existing tear/reveal flow, saves it in a separate album, and keeps it available for testing',async()=>{
  let claimed=false;
- const current=()=>({serverNow:today,event:claimed?null:{id:'gift',expiresAt:'2026-12-28T03:00:00Z'},cards:claimed?[birthdayCard]:[]});
+ const current=()=>({serverNow:today,event:{id:'gift',expiresAt:'2026-12-28T03:00:00Z'},cards:claimed?[birthdayCard]:[]});
  rpc.mockImplementation(async(name:string)=>name==='test_birthday_state'?{data:current(),error:null}:name==='open_test_birthday_pack'?(claimed=true,{data:{state:current(),revealed:[{card:birthdayCard,duplicate:false}]},error:null}):{data:null,error:{}});
  const data=createFixture();data.birthdayAccess=true;
  const open=vi.fn();const repo={load:vi.fn(async()=>structuredClone(data)),open};
@@ -39,10 +39,11 @@ it('keeps identity secret, opens one gift with the existing tear/reveal flow and
  act(()=>host.querySelector<HTMLButtonElement>('[aria-label="Cerrar carta y continuar"]')!.click());
  await act(async()=>button('Ver cumpleaños').click());
  expect(host.querySelector<HTMLSelectElement>('[aria-label="Cambiar colección"]')?.value).toBe('birthday');
- expect(host.textContent).toContain('1 carta guardada');
+ expect(host.textContent).not.toContain('Tus recuerdos de cumpleaños, siempre contigo.');
+ expect(host.textContent).not.toContain('carta guardada');
  expect(host.querySelector('button[aria-label^="Nombre secreto"]')).not.toBeNull();
  await act(async()=>button('Inicio').click());
- expect(host.querySelector('[aria-label="Descubrir sorpresa de hoy"]')).toBeNull();
+ expect(host.querySelector('[aria-label="Descubrir sorpresa de hoy"]')).not.toBeNull();
  expect(host.querySelectorAll('button[aria-label^="Abrir sobre disponible"]')).toHaveLength(3);
 });
 it('does not show or request birthday data for normal players or the other test collection',async()=>{
