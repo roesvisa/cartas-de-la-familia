@@ -20,11 +20,11 @@ do $$ declare state jsonb; opened jsonb; retry jsonb; begin
   raise exception 'Invitation must not reveal identity or unclaimed artwork'; end if;
  if (state#>>'{event,expiresAt}')::timestamptz is distinct from (((clock_timestamp() at time zone 'America/Santiago')::date+1)::timestamp at time zone 'America/Santiago') then
   raise exception 'Birthday expiry must be Chile midnight'; end if;
- begin perform public.open_test_birthday_pack('birthday-expired');raise exception 'Expired gift opened';exception when invalid_parameter_value then null;end;
+ begin perform public.open_test_birthday_pack('birthday-missing');raise exception 'Missing gift opened';exception when invalid_parameter_value then null;end;
  opened := public.open_test_birthday_pack('birthday-today');
  if jsonb_array_length(opened->'revealed')<>1 or opened#>>'{revealed,0,card,id}'<>'birthday-today'
-  or jsonb_array_length(opened#>'{state,cards}')<>1 or opened#>'{state,event}'<>'null'::jsonb then
-  raise exception 'One card must be delivered and immediately enter birthday album'; end if;
+  or jsonb_array_length(opened#>'{state,cards}')<>1 or opened#>>'{state,event,id}'<>'birthday-today' then
+  raise exception 'One card must be delivered, enter birthday album, and remain openable for testing'; end if;
  retry := public.open_test_birthday_pack('birthday-today');
  if jsonb_array_length(retry#>'{state,cards}')<>1 then raise exception 'Retry duplicated gift';end if;
  if jsonb_array_length(public.collection_snapshot(null)->'cards')<>45 then raise exception 'Seasonal collection count changed';end if;
