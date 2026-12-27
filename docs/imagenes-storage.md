@@ -20,8 +20,11 @@ Recarga la app tras guardar. Si reemplazas un archivo, usa un nombre versionado 
 
 Para los perfiles, sube la foto a `avatars` y guarda `avatars/users/<UUID>.webp` en `profiles.avatar_url`. Sin foto se muestran las iniciales.
 
-## Privacidad (propuesta, no ejecutada)
-Un bucket público permite descargar sus archivos a quien conozca la URL, aunque la app requiera login. Para una fase posterior: buckets privados, políticas SELECT para miembros autorizados, resolver URLs firmadas con caducidad y renovarlas en sesión. No incluir service_role en frontend.
+## Privacidad actual
+
+Los buckets `cards` y `avatars` descritos arriba son públicos: quien conozca una URL puede descargar el archivo. Convertir los recursos existentes de Familia en privados sigue siendo una decisión pendiente.
+
+Naviweed usa el bucket privado `naviweed-cards`; el prototipo de cumpleaños usa `admin-card-previews`, también privado. El cliente firma las rutas autorizadas por 1800 segundos mediante `src/data/privateArtwork.ts`. No guardar URLs firmadas en la base ni incorporarlas a Git. La lectura del prototipo está limitada por `private.can_read_test_artwork`; no volver público ese bucket para resolver un fallo de carga. Ver [continuidad](continuidad.md) para el alcance de la prueba. Nunca incluir service_role en frontend.
 
 ## Recuperación
 Respaldo local fuera del repositorio: ../image-migration-backup. El bundle antes de la migración contiene el historial completo. `git clone before-cleanup.bundle recuperado` restaura código y recursos. `tar -xzf assets-before-cleanup.tar.gz -C destino` restaura recursos sin tocar producción. Se extrajo y comparó con los originales mediante diff. database-routes.json contiene la respuesta SQL con IDs y rutas anteriores; restaurar únicamente columnas de imágenes por ID, nunca sobrescribir usuarios/inventarios. storage/ conserva los objetos descargados: restaurarlos por Dashboard en el mismo bucket y nombre.
