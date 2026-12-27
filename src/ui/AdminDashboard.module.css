@@ -210,7 +210,40 @@
 .activityTimestamp > span { white-space: nowrap; }
 
 .positive { color: #86efac; }
-.numCol { text-align: center; font-variant-numeric: tabular-nums; }
+.numCol { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.headerTooltip {
+  position: relative;
+  display: inline-block;
+  cursor: help;
+  text-decoration: underline dotted #8c6ba2;
+  text-underline-offset: 4px;
+}
+.headerTooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  z-index: 3;
+  padding: 6px 10px;
+  border: 1px solid #79638d;
+  border-radius: 8px;
+  background: #342644;
+  color: #f3effa;
+  font-size: .78rem;
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px #0e0d1377;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.headerTooltip:hover::after,
+.headerTooltip:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
 .memberCell { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
 .avatarWrap { position: relative; display: inline-flex; width: 28px; height: 28px; flex-shrink: 0; }
 .memberAvatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid #79638d; background: #282031; }
