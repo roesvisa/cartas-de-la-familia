@@ -1,3 +1,4 @@
+import AdminTestCards from './AdminTestCards';
 import { isActivityToday } from './adminActivityDate';
 import DailyOpeningsChart from './DailyOpeningsChart';
 import MemberCardsDialog from './MemberCardsDialog';
@@ -102,6 +103,7 @@ export default function AdminDashboard() {
             </select>
           </label>
         </div>
+        {report.collection && <AdminTestCards collectionId={report.collection}/>}
         <section aria-labelledby="overview">
           <h2 id="overview">Resumen</h2>
           <dl className={styles.metrics}>

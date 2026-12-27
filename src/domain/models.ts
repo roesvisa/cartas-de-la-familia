@@ -23,6 +23,9 @@ export interface Card {
   /** Optional 3:4 previews for the collection grid only. */
   realisticThumbnailUrl?: string | null;
   illustratedThumbnailUrl?: string | null;
+  /** Optional private prototype motion on the reverse. */
+  backVideoUrl?: string;
+  backVideoPosterUrl?: string;
   realisticImagePosition?: "left" | "center" | "right";
   availableInPacks?: boolean;
 }

@@ -35,3 +35,19 @@ describe('remote repository', () => {
   ]);
  });
 });
+
+it('hydrates private motion assets only when returned by the authorized test snapshot', async () => {
+ const snapshot = createFixture();
+ snapshot.cards.push({...snapshot.cards[0],id:'test-motion',
+  realisticImageUrl:'admin-card-previews/family/front.webp',imageUrl:'admin-card-previews/family/poster.webp',
+  backVideoUrl:'admin-card-previews/family/back.mp4',backVideoPosterUrl:'admin-card-previews/family/poster.webp'});
+ const sign=vi.fn(async (keys:string[])=>({data:keys.map(path=>({path,signedUrl:'https://signed.invalid/'+path})),error:null}));
+ const from=vi.fn(()=>({createSignedUrls:sign}));
+ const repo=new SupabaseCollectionRepository({rpc:vi.fn().mockResolvedValue({data:snapshot,error:null}),storage:{from}} as unknown as SupabaseClient);
+ const loaded=await repo.load('familia-2026');
+ expect(from).toHaveBeenCalledWith('admin-card-previews');
+ expect(sign).toHaveBeenCalledWith(expect.arrayContaining(['family/front.webp','family/poster.webp','family/back.mp4']),1800);
+ expect(sign.mock.calls[0][0]).toHaveLength(3);
+ expect(loaded.cards.at(-1)?.backVideoUrl).toBe('https://signed.invalid/family/back.mp4');
+ expect(loaded.cards.at(-1)?.backVideoPosterUrl).toBe('https://signed.invalid/family/poster.webp');
+});

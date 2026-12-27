@@ -1,3 +1,4 @@
+import { AnimatedCardBack } from "./AnimatedCardBack";
 import { CardBack } from './CardBack';
 import { ResourceImage } from './ResourceImage';
 import { memo, useEffect, useState, type CSSProperties } from 'react';
@@ -52,7 +53,7 @@ export const PhysicalCard = memo(function PhysicalCard({
 
   return <button type="button" ref={motion.ref} className={`${s.scene} ${compact?s.compact:s.detail}${scrollable?` ${s.scrollable}`:''}`} data-rear={motion.rear} data-frame={rarity}
     style={{'--flip-duration':`${cardMotion.flipMs}ms`,'--return-duration':`${cardMotion.returnMs}ms`} as CSSProperties}
-    aria-label={`${card.title}, ${card.category}, ${copies}, ${motion.rear?(rarity==='common'?'dorso':'ilustración'):'fotografía'}`}
+    aria-label={`${card.title}, ${card.category}, ${copies}, ${motion.rear?(card.backVideoUrl?'animación':rarity==='common'?'dorso':'ilustración'):'fotografía'}`}
     onPointerDownCapture={managed ? () => setInteracted(true) : undefined}
     onFocus={managed ? () => setInteracted(true) : undefined}
     aria-keyshortcuts="ArrowLeft ArrowRight Space" {...motion.handlers}
@@ -79,7 +80,13 @@ export const PhysicalCard = memo(function PhysicalCard({
         data-rarity={rarity === 'common' ? undefined : rarity}
         aria-hidden={!motion.rear}
       >
-        {showBack && (rarity === 'common' ? (
+        {showBack && (card.backVideoUrl ? (
+          <>
+            <AnimatedCardBack src={card.backVideoUrl} poster={card.backVideoPosterUrl || card.imageUrl}
+              active={motion.rear && activeEffects} compact={compact} title={card.title}/>
+            <RarityEffects category={card.category} borderHint={borderHint} activeStars={activeEffects && gridLoad !== 'deferred'}/>
+          </>
+        ) : rarity === 'common' ? (
           <CardBack/>
         ) : (
           <>
