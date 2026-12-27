@@ -158,7 +158,7 @@
   border-bottom: 1px solid #4c3b5c;
   overflow-wrap: anywhere;
 }
-.memberThumbnail { aspect-ratio: 3 / 4; border-radius: 5px; overflow: hidden; background: #372849; }
+.panel .memberThumbnail { display:block;width:100%;padding:0;border:0;cursor:zoom-in;aspect-ratio: 3 / 4; border-radius: 5px; overflow: hidden; background: #372849; }
 .memberThumbnail > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .activityPagination { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block: 12px; }
@@ -172,3 +172,17 @@
 .activityTimestamp > span { white-space: nowrap; }
 
 .positive { color: #86efac; }
+
+.cardPreview {
+  width: min(480px, calc(100vw - 40px), calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .75));
+  max-height: calc(100dvh - 32px);
+  padding: 4px;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: #f3effa;
+}
+.cardPreview::backdrop { background: #0e0d13e6; }
+.previewHeader { display:flex;justify-content:flex-end;margin-bottom:12px; }
+.cardPreview .cardStage > button { width:100%;margin:0;padding:0;border:0;background:transparent; }
+.previewHint { margin:12px 0 0;text-align:center;font-size:.8rem;line-height:1.4; }

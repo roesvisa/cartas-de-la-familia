@@ -1,6 +1,8 @@
+import { AdminCardPreview } from "./AdminCardPreview";
+import { useDialogBackdrop } from "./useDialogBackdrop";
 import { signPrivateArtwork } from '../data/privateArtwork';
 import MemberActivity from './MemberActivity';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { supabase } from '../data/supabaseClient';
 import { ResourceImage } from './ResourceImage';
 import styles from './AdminDashboard.module.css';
@@ -19,20 +21,27 @@ export default function MemberCardsDialog({ userId, name, collectionId, onClose 
   userId: string; name: string; collectionId: string; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const backdrop = useDialogBackdrop(onClose);
+  const [selected, setSelected] = useState<MemberCard>();
   const [section, setSection] = useState<'cards' | 'packs' | 'visits'>('cards');
   const [cards, setCards] = useState<MemberCard[] | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
+    const trigger = document.activeElement;
     element?.showModal();
-    return () => element?.close();
+    return () => {
+      element?.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
+      setSelected(undefined);
       setError(false);
       setCards(null);
       try {
@@ -60,7 +69,7 @@ export default function MemberCardsDialog({ userId, name, collectionId, onClose 
     return () => controller.abort();
   }, [userId, collectionId, attempt]);
 
-  return <dialog ref={dialog} className={styles.cardsDialog} aria-labelledby="member-cards-title"
+  return <><dialog ref={dialog} {...backdrop} className={styles.cardsDialog} aria-labelledby="member-cards-title"
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className={styles.cardsDialogHeader}>
       <h2 id="member-cards-title">Actividad de {name}</h2>
@@ -81,9 +90,9 @@ export default function MemberCardsDialog({ userId, name, collectionId, onClose 
           <p>{cards.length} cartas distintas · {cards.reduce((total, card) => total + card.quantity, 0)} en total</p>
           <ul className={styles.memberCards}>
             {cards.map(card => <li key={card.id}>
-              <div className={styles.memberThumbnail}>
+              <button type="button" className={styles.memberThumbnail} aria-label={`Ampliar carta ${card.number}: ${card.title}`} onClick={() => setSelected(card)}>
                 <ResourceImage src={card.image_url ?? undefined} thumbnailSrc={card.thumbnail_url} alt="" loading="lazy" />
-              </div>
+              </button>
               <div>
                 <strong>N.º {card.number} · {card.title}</strong>
                 <small>{card.category}</small>
@@ -92,5 +101,8 @@ export default function MemberCardsDialog({ userId, name, collectionId, onClose 
             </li>)}
           </ul>
         </>}
-  </dialog>;
+  </dialog>
+    {selected && <AdminCardPreview userId={userId} collectionId={collectionId} cardId={selected.id}
+      title={selected.title} quantity={selected.quantity} onClose={() => setSelected(undefined)}/> }
+  </>;
 }
