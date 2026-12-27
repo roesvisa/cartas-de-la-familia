@@ -14,12 +14,8 @@ export function BirthdayCollection({cards,loading,error,available,onOpen,onDisco
  cards:Card[];loading:boolean;error:string;available:boolean;onOpen:(card:Card)=>void;onDiscover:()=>void;onRetry:()=>void;
 }) {
  return <>
-  <p className={s.description}>Tus recuerdos de cumpleaños, siempre contigo.</p>
   {error && <div role="alert"><p>{error}</p><button className={s.action} onClick={onRetry}>Reintentar</button></div>}
-  {loading && !cards.length ? <p role="status">Cargando cumpleaños…</p> : cards.length ? <>
-   <p className={s.count}>{cards.length} {cards.length===1?'carta guardada':'cartas guardadas'}</p>
-   <CollectionGrid cards={cards} quantity={()=>1} onOpen={onOpen}/>
-  </> : !error && <section className={s.empty}>
+  {loading && !cards.length ? <p role="status">Cargando cumpleaños…</p> : cards.length ? <CollectionGrid cards={cards} quantity={()=>1} onOpen={onOpen}/> : !error && <section className={s.empty}>
    <Gift size={36} aria-hidden="true"/><h2>Aquí se guardan las sorpresas</h2>
    <p>Las cartas que descubras en los sobres de cumpleaños aparecerán aquí.</p>
    {available && <button className={s.action} onClick={onDiscover}>Descubrir sorpresa</button>}
