@@ -44,6 +44,45 @@
   color: #f3effa;
 }
 
+.filterRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+.filterRow .sectionTitle {
+  margin: 0;
+}
+.switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid #8c6ba2;
+  background: #231830;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+.switchOn {
+  background: linear-gradient(#ffe5a2, #ffd073);
+  border-color: #ffeac1;
+}
+.switchThumb {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #f3effa;
+  transition: transform 150ms ease, background 150ms ease;
+}
+.switchOn .switchThumb {
+  transform: translateX(20px);
+  background: #392046;
+}
+
 .cardPanel {
   display: grid;
   gap: 12px;

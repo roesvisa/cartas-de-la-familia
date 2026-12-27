@@ -78,6 +78,7 @@ export function TradesView({
 
   const [partnerId, setPartnerId] = useState('');
   const [activeSide, setActiveSide] = useState<'offer' | 'request'>('offer');
+  const [onlyMissing, setOnlyMissing] = useState(false);
   const [offered, setOffered] = useState<string[]>([]);
   const [requested, setRequested] = useState<string[]>([]);
 
@@ -146,8 +147,9 @@ export function TradesView({
     () =>
       (selectedPartner?.duplicates ?? [])
         .map((d) => ({ card: cardById.get(d.cardId), spare: d.spare }))
-        .filter((x): x is { card: Card; spare: number } => Boolean(x.card)),
-    [selectedPartner, cardById],
+        .filter((x): x is { card: Card; spare: number } => Boolean(x.card))
+        .filter((x) => !onlyMissing || (quantities[x.card.id] ?? 0) === 0),
+    [selectedPartner, cardById, onlyMissing, quantities],
   );
 
   const offeredPoints = pointsOf(offered, cardById);
@@ -298,11 +300,25 @@ export function TradesView({
           {isBalanced ? <><Check size={14} /> Trato equilibrado ({offeredPoints} vs {requestedPoints} pts)</> : `${offeredPoints} vs ${requestedPoints} pts · Deben sumar igual`}
         </span>
 
-        <h2 className={s.sectionTitle}>
-          {activeSide === 'offer'
-            ? 'Tus cartas repetidas (máx. 6)'
-            : `Repetidas de ${selectedPartner?.name ?? 'tu familiar'} (máx. 6)`}
-        </h2>
+        {activeSide === 'offer' ? (
+          <h2 className={s.sectionTitle}>Tus cartas repetidas (máx. 6)</h2>
+        ) : (
+          <div className={s.filterRow}>
+            <h2 className={s.sectionTitle}>
+              {onlyMissing ? 'Solo cartas que no tengo' : 'Todas sus cartas'}
+            </h2>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={onlyMissing}
+              aria-label={onlyMissing ? 'Solo cartas que no tengo' : 'Todas sus cartas'}
+              className={`${s.switch} ${onlyMissing ? s.switchOn : ''}`}
+              onClick={() => setOnlyMissing((v) => !v)}
+            >
+              <span className={s.switchThumb} />
+            </button>
+          </div>
+        )}
 
         {activePool.length ? (
           <div className={s.grid}>
@@ -334,7 +350,9 @@ export function TradesView({
           <p className={s.empty}>
             {activeSide === 'offer'
               ? 'Aún no tienes cartas repetidas para ofrecer.'
-              : 'Esta persona aún no tiene cartas repetidas disponibles.'}
+              : onlyMissing
+                ? 'Esta persona no tiene repetidas que te falten.'
+                : 'Esta persona aún no tiene cartas repetidas disponibles.'}
           </p>
         )}
 
