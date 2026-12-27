@@ -26,10 +26,10 @@ end $$;
 insert into auth.users(id,email) values('00000000-0000-4000-8000-000000000077','draw-test@example.invalid');
 insert into public.collections values('draw-test','Draw test','','2026');
 insert into public.cards(id,collection_id,number,title,category,image_url,available_in_packs) values
- ('draw-a','draw-test',1,'A','Común','',true),('draw-b','draw-test',2,'B','Común','',true),('draw-s','draw-test',3,'S','Especial','',true);
+ ('draw-a','draw-test',1,'A','Común','',true),('draw-b','draw-test',2,'B','Común','',true),('draw-c','draw-test',3,'C','Común','',true),('draw-s','draw-test',4,'S','Especial','',true);
 select private.enroll_user('00000000-0000-4000-8000-000000000077','draw-test','Draw');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000077',true);
-insert into public.inventory values('00000000-0000-4000-8000-000000000077','draw-test','draw-a',10),('00000000-0000-4000-8000-000000000077','draw-test','draw-b',4);
+insert into public.inventory values('00000000-0000-4000-8000-000000000077','draw-test','draw-a',10),('00000000-0000-4000-8000-000000000077','draw-test','draw-b',4),('00000000-0000-4000-8000-000000000077','draw-test','draw-c',2);
 do $$
 declare uid uuid:=auth.uid(); pid uuid; first_draw jsonb; second_draw jsonb; n integer; q integer;
 begin
@@ -40,11 +40,11 @@ begin
   second_draw:=public.open_pack('draw-test',pid);
   perform pg_temp.assert_true(first_draw->'revealed'=second_draw->'revealed','Retry returns original cards');
   select sum(quantity) into q from public.inventory where user_id=uid and collection_id='draw-test';
-  perform pg_temp.assert_true(q=14+3*n,'Retry never adds rewards and manual quantities preserved');
+  perform pg_temp.assert_true(q=16+3*n,'Retry never adds rewards and manual quantities preserved');
   perform pg_temp.assert_true((select consecutive_duplicate_packs=case when n<2 then n else 0 end from public.memberships where user_id=uid and collection_id='draw-test'),'Persisted counter changes once per pack');
  end loop;
  perform pg_temp.assert_true((select count(*)=1 from public.pack_cards where pack_id=pid and not duplicate),'Only guaranteed new card records a first discovery');
- perform pg_temp.assert_true((select count(*)=3 from public.inventory where user_id=uid and collection_id='draw-test'),'New inventory row created');
+ perform pg_temp.assert_true((select count(*)=4 from public.inventory where user_id=uid and collection_id='draw-test'),'New inventory row created');
 end $$;
 -- Impossible catalogs and failures after inventory writes must roll back pack, cards, counter and refill.
 insert into public.packs(user_id,collection_id) values(auth.uid(),'draw-test');
