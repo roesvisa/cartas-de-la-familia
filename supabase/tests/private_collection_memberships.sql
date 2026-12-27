@@ -6,7 +6,8 @@ insert into auth.users(id,email) values
  ('00000000-0000-4000-8000-000000000042','original@example.invalid');
 insert into public.cards(id,collection_id,number,title,category,image_url,available_in_packs) values
  ('nav-test-1','naviweed',1,'Example one','Común','',true),
- ('nav-test-2','naviweed',2,'Example two','Rara','',true);
+ ('nav-test-2','naviweed',2,'Example two','Rara','',true),
+ ('nav-test-3','naviweed',3,'Example three','Especial','',true);
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000041',true);
 set local role authenticated;
 do $$
