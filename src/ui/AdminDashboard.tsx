@@ -1,5 +1,4 @@
 import { Eye, KeyRound } from 'lucide-react';
-import AdminTestCards from './AdminTestCards';
 import { isActivityToday } from './adminActivityDate';
 import DailyOpeningsChart from './DailyOpeningsChart';
 import MemberCardsDialog from './MemberCardsDialog';
@@ -111,7 +110,6 @@ export default function AdminDashboard() {
             </select>
           </label>
         </div>
-        {report.collection && <AdminTestCards collectionId={report.collection}/>}
         <section aria-labelledby="overview">
           <h2 id="overview">Resumen</h2>
           <dl className={styles.metrics}>
@@ -189,15 +187,15 @@ export default function AdminDashboard() {
           <h2 id="players">Usuarios y ranking</h2>
           {report.users.length ? <div className={styles.table} role="region" aria-label="Usuarios y ranking" tabIndex={0}>
             <table>
-              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col">Cartas únicas</th><th scope="col">Repetidas</th><th scope="col">Sobres del período</th><th scope="col">Última apertura</th><th scope="col">Última entrada</th>{report.birthday && <th scope="col">Cumpleaños</th>}<th scope="col">Acceso</th></tr></thead>
+              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col" className={styles.numCol}>Cartas únicas</th><th scope="col" className={styles.numCol}>Repetidas</th><th scope="col" className={styles.numCol}>Sobres del período</th><th scope="col">Última apertura</th><th scope="col">Última entrada</th>{report.birthday && <th scope="col">Cumpleaños</th>}<th scope="col">Acceso</th></tr></thead>
               <tbody>{report.users.map(user => <tr key={user.id}>
                 <td>{user.position ?? '—'}</td>
                 <th scope="row">{user.name}</th>
-                <td className={report.cards > 0 && user.unique_cards === report.cards ? styles.positive : undefined}>{user.unique_cards}</td>
-                <td>{user.total_cards - user.unique_cards}</td>
-                <td>{user.packs_opened}</td>
+                <td className={`${styles.numCol} ${report.cards > 0 && user.unique_cards === report.cards ? styles.positive : ''}`.trim()}>{user.unique_cards}</td>
+                <td className={styles.numCol}>{user.total_cards - user.unique_cards}</td>
+                <td className={styles.numCol}>{user.packs_opened}</td>
                 <td>{user.last_opened ? <ActivityTimestamp value={user.last_opened} now={now} /> : 'Sin aperturas'}</td>
-                <td>{user.last_entered ? <ActivityTimestamp value={user.last_entered} now={now} /> : 'Sin entradas registradas'}</td>
+                <td>{user.last_entered ? <ActivityTimestamp value={user.last_entered} now={now} /> : 'Sin registro'}</td>
                 {report.birthday && <td>{user.birthday_opened_at ? <ActivityTimestamp value={user.birthday_opened_at} now={now} /> : 'Pendiente'}</td>}
                 <td><div className={styles.memberActions}>
                   <button
