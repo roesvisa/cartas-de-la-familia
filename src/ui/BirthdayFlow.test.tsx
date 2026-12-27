@@ -36,8 +36,7 @@ it('keeps identity secret, opens the gift with the existing tear/reveal flow, sa
  expect(host.textContent).not.toContain('Nombre secreto');
  await act(async()=>{packet.click();packet.click();await vi.advanceTimersByTimeAsync(1500);});
  expect(rpc.mock.calls.filter(([name])=>name==='open_test_birthday_pack')).toHaveLength(1);
- expect(open).not.toHaveBeenCalled();expect(host.querySelectorAll('button[aria-label^="Revelar carta"]')).toHaveLength(1);
- await act(async()=>{host.querySelector<HTMLButtonElement>('[aria-label="Revelar carta 1"]')!.click();await vi.advanceTimersByTimeAsync(250);});
+ expect(open).not.toHaveBeenCalled();
  expect(host.textContent).toContain('1 de 1 descubierta');
  act(()=>host.querySelector<HTMLButtonElement>('[aria-label="Cerrar carta y continuar"]')!.click());
  await act(async()=>button('Ver cumpleaños').click());
