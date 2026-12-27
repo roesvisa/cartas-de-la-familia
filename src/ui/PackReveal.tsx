@@ -97,10 +97,10 @@ export function PackReveal({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [entry, setEntry] = useState<MobileRevealEntry | null>(null);
-  const [shown, setShown] = useState<number[]>([]),
-    [large, setLarge] = useState<number | null>(null),
-    [freshReveal, setFreshReveal] = useState(false),
-    [sparkleKey, setSparkleKey] = useState(0);
+  const [shown, setShown] = useState<number[]>(() => (birthday && cards.length ? [0] : [])),
+    [large, setLarge] = useState<number | null>(() => (birthday && cards.length ? 0 : null)),
+    [freshReveal, setFreshReveal] = useState(() => Boolean(birthday && cards.length)),
+    [sparkleKey, setSparkleKey] = useState(() => (birthday && cards.length ? 1 : 0));
   useEffect(() => {
     if (entry) return;
     if (large !== null) dialog.current?.showModal();
