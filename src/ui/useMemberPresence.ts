@@ -3,63 +3,129 @@ import { supabase } from '../data/supabaseClient';
 
 const CHANNEL_NAME = 'app-online-presence';
 
+type PresenceListener = (ids: Set<string>) => void;
+
+let sharedChannel: ReturnType<typeof supabase.channel> | null = null;
+let sharedKey: string | null = null;
+let subscribed = false;
+let currentOnline = new Set<string>();
+const listeners = new Set<PresenceListener>();
+
+function emitOnline(next: Set<string>) {
+  currentOnline = next;
+  for (const listener of listeners) listener(next);
+}
+
+function readPresenceIds(channel: ReturnType<typeof supabase.channel>): Set<string> {
+  const ids = new Set<string>();
+  try {
+    const state = channel.presenceState();
+    for (const key of Object.keys(state)) {
+      if (state[key]?.length) ids.add(key);
+    }
+  } catch {
+    // Ignore presence read errors so UI never crashes.
+  }
+  return ids;
+}
+
+function trackCurrentUser(channel: ReturnType<typeof supabase.channel>, userId: string) {
+  if (!subscribed) return;
+  try {
+    if (document.visibilityState === 'visible') {
+      void channel.track({ user_id: userId, online_at: new Date().toISOString() }).catch(() => {});
+    } else {
+      void channel.untrack().catch(() => {});
+    }
+  } catch {
+    // Ignore presence tracking errors.
+  }
+}
+
 export function useMemberPresence(userId: string | undefined) {
   useEffect(() => {
     if (!userId || typeof supabase.channel !== 'function') return;
-    const channel = supabase.channel(CHANNEL_NAME, {
-      config: { presence: { key: userId } },
-    });
-    let subscribed = false;
 
-    const syncVisibility = () => {
-      if (!subscribed) return;
-      if (document.visibilityState === 'visible') {
-        void channel.track({ user_id: userId, online_at: new Date().toISOString() }).catch(() => {});
-      } else {
-        void channel.untrack().catch(() => {});
-      }
+    let activeChannel: ReturnType<typeof supabase.channel> | null = null;
+    const onVisibilityChange = () => {
+      if (activeChannel) trackCurrentUser(activeChannel, userId);
     };
 
-    channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        subscribed = true;
-        syncVisibility();
+    try {
+      if (sharedChannel && sharedKey !== userId) {
+        try {
+          if (subscribed) void sharedChannel.untrack().catch(() => {});
+          void supabase.removeChannel(sharedChannel);
+        } catch {
+          // Ignore teardown errors.
+        }
+        sharedChannel = null;
+        sharedKey = null;
+        subscribed = false;
       }
-    });
 
-    document.addEventListener('visibilitychange', syncVisibility);
+      if (!sharedChannel) {
+        const channel = supabase.channel(CHANNEL_NAME, {
+          config: { presence: { key: userId } },
+        });
+        sharedChannel = channel;
+        sharedKey = userId;
+        subscribed = false;
+
+        const update = () => emitOnline(readPresenceIds(channel));
+        channel
+          .on('presence', { event: 'sync' }, update)
+          .on('presence', { event: 'join' }, update)
+          .on('presence', { event: 'leave' }, update)
+          .subscribe((status) => {
+            if (sharedChannel !== channel) return;
+            if (status === 'SUBSCRIBED') {
+              subscribed = true;
+              trackCurrentUser(channel, userId);
+              update();
+            }
+          });
+      }
+
+      activeChannel = sharedChannel;
+      if (subscribed) trackCurrentUser(activeChannel, userId);
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    } catch {
+      // Realtime presence is optional and must never crash the app.
+    }
+
     return () => {
-      document.removeEventListener('visibilitychange', syncVisibility);
-      if (subscribed) void channel.untrack().catch(() => {});
-      void supabase.removeChannel(channel);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      const channel = sharedChannel;
+      sharedChannel = null;
+      sharedKey = null;
+      subscribed = false;
+      if (channel) {
+        try {
+          void channel.untrack().catch(() => {});
+          void supabase.removeChannel(channel);
+        } catch {
+          // Ignore teardown errors.
+        }
+      }
+      emitOnline(new Set());
     };
   }, [userId]);
 }
 
 export function useOnlineMembers(enabled: boolean): Set<string> {
-  const [online, setOnline] = useState<Set<string>>(() => new Set());
+  const [online, setOnline] = useState<Set<string>>(() => (enabled ? currentOnline : new Set()));
 
   useEffect(() => {
-    if (!enabled || typeof supabase.channel !== 'function') return;
-    const channel = supabase.channel(CHANNEL_NAME);
-
-    const update = () => {
-      const state = channel.presenceState();
-      const ids = new Set<string>();
-      for (const key of Object.keys(state)) {
-        if (state[key]?.length) ids.add(key);
-      }
-      setOnline(ids);
-    };
-
-    channel
-      .on('presence', { event: 'sync' }, update)
-      .on('presence', { event: 'join' }, update)
-      .on('presence', { event: 'leave' }, update)
-      .subscribe();
-
+    if (!enabled) {
+      setOnline(new Set());
+      return;
+    }
+    setOnline(currentOnline);
+    const listener: PresenceListener = (ids) => setOnline(new Set(ids));
+    listeners.add(listener);
     return () => {
-      void supabase.removeChannel(channel);
+      listeners.delete(listener);
     };
   }, [enabled]);
 
