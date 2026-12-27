@@ -1,12 +1,12 @@
 import { Eye, KeyRound } from 'lucide-react';
 import { ResourceImage } from './ResourceImage';
-import { useOnlineMembers } from './useMemberPresence';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { supabase } from '../data/supabaseClient';
+import { useMetricsUpdates, useOnlineMembers } from './useMemberPresence';
 import { isActivityToday } from './adminActivityDate';
 import DailyOpeningsChart from './DailyOpeningsChart';
 import MemberCardsDialog from './MemberCardsDialog';
 import ResetAccessDialog from './ResetAccessDialog';
-import { useEffect, useState } from 'react';
-import { supabase } from '../data/supabaseClient';
 import styles from './AdminDashboard.module.css';
 
 interface Report {
@@ -62,30 +62,58 @@ export default function AdminDashboard() {
   const [attempt, setAttempt] = useState(0);
   const [report, setReport] = useState<Report | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'denied' | 'error'>('loading');
+  const activeRequest = useRef<AbortController | null>(null);
+  const latest = useRef({ collection, days });
+  latest.current = { collection, days };
 
-  useEffect(() => {
+  const fetchMetrics = useCallback(async (silent: boolean) => {
+    activeRequest.current?.abort();
     const controller = new AbortController();
-    async function load() {
+    activeRequest.current = controller;
+    if (!silent) {
       setStatus('loading');
       setReport(null);
-      try {
-        const { data, error } = await supabase.rpc('admin_metrics', {
-          collection_key: collection || null, report_days: days, include_test: true,
-        }).abortSignal(controller.signal);
-        if (controller.signal.aborted) return;
-        if (error || !data) {
-          setStatus(error?.code === '42501' ? 'denied' : 'error');
-          return;
-        }
-        setReport(data as Report);
-        setStatus('ready');
-      } catch {
-        if (!controller.signal.aborted) setStatus('error');
-      }
     }
-    void load();
-    return () => controller.abort();
-  }, [collection, days, attempt]);
+    try {
+      const { data, error } = await supabase.rpc('admin_metrics', {
+        collection_key: latest.current.collection || null,
+        report_days: latest.current.days,
+        include_test: true,
+      }).abortSignal(controller.signal);
+      if (controller.signal.aborted) return;
+      if (error || !data) {
+        if (!silent) setStatus(error?.code === '42501' ? 'denied' : 'error');
+        return;
+      }
+      setReport(data as Report);
+      setStatus('ready');
+    } catch {
+      if (!controller.signal.aborted && !silent) setStatus('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchMetrics(false);
+    return () => activeRequest.current?.abort();
+  }, [collection, days, attempt, fetchMetrics]);
+
+  const silentRefresh = useCallback(() => {
+    if (document.visibilityState === 'visible') void fetchMetrics(true);
+  }, [fetchMetrics]);
+
+  useMetricsUpdates(status === 'ready', silentRefresh);
+
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const timer = window.setInterval(silentRefresh, 10_000);
+    window.addEventListener('focus', silentRefresh);
+    document.addEventListener('visibilitychange', silentRefresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', silentRefresh);
+      document.removeEventListener('visibilitychange', silentRefresh);
+    };
+  }, [status, silentRefresh]);
 
   const summary = report?.summary;
   const onlineUsers = useOnlineMembers(status === 'ready');
