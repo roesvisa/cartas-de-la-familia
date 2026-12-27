@@ -1,4 +1,6 @@
 import { Eye, KeyRound } from 'lucide-react';
+import { ResourceImage } from './ResourceImage';
+import { useOnlineMembers } from './useMemberPresence';
 import { isActivityToday } from './adminActivityDate';
 import DailyOpeningsChart from './DailyOpeningsChart';
 import MemberCardsDialog from './MemberCardsDialog';
@@ -29,7 +31,8 @@ interface Report {
   rarities: { category: string; copies: number }[];
   daily: { day: string; packs: number }[];
   users: {
-    id: string; name: string; email: string | null; position: number | null;
+    id: string; name: string; initials?: string | null; avatar_url?: string | null;
+    email: string | null; position: number | null;
     unique_cards: number; total_cards: number; packs_opened: number;
     active_days: number; last_opened: string | null; last_entered: string | null;
     birthday_opened_at?: string | null;
@@ -84,6 +87,7 @@ export default function AdminDashboard() {
   }, [collection, days, attempt]);
 
   const summary = report?.summary;
+  const onlineUsers = useOnlineMembers(status === 'ready');
 
   return (
     <main className={styles.panel}>
@@ -190,7 +194,28 @@ export default function AdminDashboard() {
               <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col" className={styles.numCol}>Cartas únicas</th><th scope="col" className={styles.numCol}>Repetidas</th><th scope="col" className={styles.numCol}>Sobres del período</th><th scope="col">Última apertura</th><th scope="col">Última entrada</th>{report.birthday && <th scope="col">Cumpleaños</th>}<th scope="col">Acceso</th></tr></thead>
               <tbody>{report.users.map(user => <tr key={user.id}>
                 <td>{user.position ?? '—'}</td>
-                <th scope="row">{user.name}</th>
+                <th scope="row">
+                  <span className={styles.memberCell}>
+                    <span className={styles.avatarWrap}>
+                      <ResourceImage
+                        src={user.avatar_url ?? undefined}
+                        alt=""
+                        width={28}
+                        height={28}
+                        className={styles.memberAvatar}
+                        fallback={user.initials || user.name.slice(0, 2).toUpperCase()}
+                        fallbackClassName={styles.memberAvatarFallback}
+                      />
+                      <span
+                        className={`${styles.presenceDot} ${onlineUsers.has(user.id) ? styles.presenceOnline : styles.presenceOffline}`}
+                        title={onlineUsers.has(user.id) ? 'En línea' : 'Desconectado'}
+                        aria-label={onlineUsers.has(user.id) ? 'En línea' : 'Desconectado'}
+                        role="img"
+                      />
+                    </span>
+                    <span>{user.name}</span>
+                  </span>
+                </th>
                 <td className={`${styles.numCol} ${report.cards > 0 && user.unique_cards === report.cards ? styles.positive : ''}`.trim()}>{user.unique_cards}</td>
                 <td className={styles.numCol}>{user.total_cards - user.unique_cards}</td>
                 <td className={styles.numCol}>{user.packs_opened}</td>

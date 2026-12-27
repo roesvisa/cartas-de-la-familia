@@ -211,6 +211,33 @@
 
 .positive { color: #86efac; }
 .numCol { text-align: center; font-variant-numeric: tabular-nums; }
+.memberCell { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.avatarWrap { position: relative; display: inline-flex; width: 28px; height: 28px; flex-shrink: 0; }
+.memberAvatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid #79638d; background: #282031; }
+.memberAvatarFallback {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #79638d;
+  background: #382849;
+  color: #f3effa;
+  font-size: .7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.presenceDot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #1a1523;
+}
+.presenceOnline { background: #22c55e; }
+.presenceOffline { background: #6b6575; }
 
 .cardPreview {
   width: min(480px, calc(100vw - 40px), calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .75));
