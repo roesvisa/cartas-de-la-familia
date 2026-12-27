@@ -64,7 +64,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
   const [albumView, setAlbumView] = useState<"season" | "birthday">("season");
   const [openingKind, setOpeningKind] = useState<"normal" | "birthday">("normal");
   const isBirthday = openingKind === "birthday";
-  const birthdayView = albumView === "birthday" && Boolean(model.snapshot?.birthdayAccess);
+  const birthdayView = albumView === "birthday" && Boolean(model.snapshot?.birthdayAccess) && birthday.cards.length > 0;
   const revealedCards = isBirthday ? birthday.revealed : model.revealed;
   const openingBusy = isBirthday ? birthday.opening : model.opening;
   const openingError = isBirthday ? birthday.error : model.error;
@@ -336,7 +336,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
             {page === "album" && (
               <section className={s.album}>
                 {festive ? <div className={s.seasonalTitle}><h1>{birthdayView ? "Cumpleaños" : "Mi colección"}</h1>{!birthdayView && <SeasonalBadge />}</div> : <h1>{birthdayView ? "Cumpleaños" : "Mi colección"}</h1>}
-                {data.birthdayAccess && <label className={s.collectionPicker}>Colección
+                {data.birthdayAccess && birthday.cards.length > 0 && <label className={s.collectionPicker}>Colección
                   <select aria-label="Cambiar colección" value={birthdayView ? "birthday" : "season"} onChange={event => {
                     setAlbumView(event.target.value as "season" | "birthday"); setFilter("Todas"); setQuery(""); albumScrollTop.current = null;
                   }}><option value="season">{data.collection.name}</option><option value="birthday">Cumpleaños</option></select>
