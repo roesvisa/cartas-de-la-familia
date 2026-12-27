@@ -29,6 +29,7 @@ import { CollectionGrid } from "./CollectionGrid";
 import { SwipeToOpen } from "./SwipeToOpen";
 import { PackCountdown } from "./PackCountdown";
 import { PackReveal } from "./PackReveal";
+import { TradesView } from "./TradesView";
 import { RankingBoard } from "./RankingBoard";
 import { CollectionSummary } from "./CollectionSummary";
 import { ProfileMenu } from "./ProfileMenu";
@@ -40,11 +41,13 @@ const SHOW_SEARCH: boolean = false;
 const routes: Record<Page, string> = {
   inicio: "#/inicio",
   album: "#/coleccion",
+  trades: "#/intercambios",
   ranking: "#/ranking",
 };
 
 function currentPage(): Page {
   if (location.hash === routes.album) return "album";
+  if (location.hash === routes.trades) return "trades";
   if (location.hash === routes.ranking) return "ranking";
   return "inicio";
 }
@@ -60,6 +63,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     [filter, setFilter] = useState("Todas"),
     [query, setQuery] = useState(""),
     [detail, setDetail] = useState<Card | null>(null);
+  const [pendingTrades, setPendingTrades] = useState(0);
   const model = useCollection(repository, COLLECTION_ID);
   const birthday = useBirthdaySurprise(Boolean(model.snapshot?.birthdayAccess));
   const [albumView, setAlbumView] = useState<"season" | "birthday">("season");
@@ -392,6 +396,17 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                 </>}
               </section>
             )}
+            {page === "trades" && (
+              <TradesView
+                collectionId={data.collection.id}
+                currentUser={data.user}
+                cards={data.cards}
+                quantities={inv?.quantities ?? {}}
+                authenticated={authenticated}
+                onChanged={() => void model.refresh()}
+                onPendingCount={setPendingTrades}
+              />
+            )}
             {page === "ranking" && (
               <section className={s.ranking}>
                 <Title>Ranking</Title>
@@ -412,7 +427,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
       {session === "signed" &&
         data &&
         !openingPage &&
-        !detail && <Navigation page={page} onChange={navigate} />}
+        !detail && <Navigation page={page} onChange={navigate} pendingTrades={pendingTrades} />}
     </div>
     </CollectionArtworkContext.Provider>
   );

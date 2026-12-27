@@ -63,3 +63,36 @@ export interface OpenPackResult {
   snapshot: Snapshot;
   revealed: RevealedCard[];
 }
+
+export const TRADE_POINTS: Record<string, number> = {
+  Común: 1,
+  Rara: 3,
+  Especial: 6,
+};
+
+export function cardTradePoints(category: string): number {
+  return TRADE_POINTS[category] ?? 0;
+}
+
+export interface TradePartnerDuplicate {
+  cardId: string;
+  spare: number;
+}
+
+export interface TradePartner extends User {
+  duplicates: TradePartnerDuplicate[];
+}
+
+export interface Trade {
+  id: string;
+  collectionId: string;
+  fromUser: User;
+  toUser: User;
+  offeredCards: string[];
+  requestedCards: string[];
+  offeredPoints: number;
+  requestedPoints: number;
+  status: "pending" | "accepted" | "rejected" | "cancelled";
+  createdAt: string;
+  resolvedAt?: string | null;
+}
