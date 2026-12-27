@@ -47,7 +47,10 @@ do $$ begin
  begin perform public.test_birthday_state();raise exception 'Other test account accessed birthdays';exception when insufficient_privilege then null;end;
  begin perform public.open_test_birthday_pack('birthday-today');raise exception 'Other test account claimed gift';exception when insufficient_privilege then null;end;
 end $$;
+reset role;
+update private.test_cards set available_on=(clock_timestamp() at time zone 'America/Santiago')::date where id='birthday-today';
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000113',true);
+set local role authenticated;
 do $$ declare state jsonb; opened jsonb; retry jsonb; begin
  if (public.collection_snapshot(null)->>'birthdayAccess')::boolean is distinct from true then
   raise exception 'Familia-2026 member must receive birthdayAccess'; end if;
@@ -56,6 +59,8 @@ do $$ declare state jsonb; opened jsonb; retry jsonb; begin
   raise exception 'Familia-2026 member must see birthday invitation on event day'; end if;
  if private.can_read_test_artwork('front.webp') then
   raise exception 'Member must not read birthday artwork before opening pack'; end if;
+ begin perform public.open_test_birthday_pack('birthday-expired');
+  raise exception 'Member opened expired birthday card'; exception when invalid_parameter_value then null; end;
  opened := public.open_test_birthday_pack('birthday-today');
  if jsonb_array_length(opened->'revealed')<>1 or opened#>'{state,event}'<>'null'::jsonb
   or jsonb_array_length(opened#>'{state,cards}')<>1 then
