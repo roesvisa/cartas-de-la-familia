@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, ArrowUpDown, Check, Plus } from 'lucide-react';
+import { supabase } from '../data/supabaseClient';
 import {
   cardTradePoints,
   type Card,
@@ -9,6 +10,7 @@ import {
 } from '../domain/models';
 import { ResourceImage } from './ResourceImage';
 import { Title } from './Components';
+import { notifyMetricsChanged, useMetricsUpdates } from './useMemberPresence';
 import s from './TradesView.module.css';
 
 interface TradesViewProps {
@@ -89,79 +91,41 @@ export function TradesView({
     if (!silent) setLoading(true);
     setError('');
     try {
-      // Test accounts get realistic in-memory demo trades so UX can be validated safely.
-      const commons = cards.filter((c) => c.category === 'Común');
-      const rares = cards.filter((c) => c.category === 'Rara');
-      const specials = cards.filter((c) => c.category === 'Especial');
-
-      const p1: TradePartner = {
-        id: 'demo-partner-1',
-        name: 'Mariel (Demo)',
-        initials: 'M',
-        duplicates: [
-          ...(rares.slice(0, 2).map((c) => ({ cardId: c.id, spare: 2 }))),
-          ...(commons.slice(0, 6).map((c) => ({ cardId: c.id, spare: 2 }))),
-          ...(specials.slice(0, 1).map((c) => ({ cardId: c.id, spare: 1 }))),
-        ],
-      };
-      const p2: TradePartner = {
-        id: 'demo-partner-2',
-        name: 'Felipe (Demo)',
-        initials: 'F',
-        duplicates: [
-          ...(specials.slice(0, 1).map((c) => ({ cardId: c.id, spare: 1 }))),
-          ...(commons.slice(2, 8).map((c) => ({ cardId: c.id, spare: 3 }))),
-        ],
-      };
-      const demoPartners = [p1, p2];
-      setPartners(demoPartners);
-      if (!partnerId) setPartnerId(p1.id);
-
-      setTrades((prev) => {
-        if (prev.length > 0) return prev;
-        const seeded: Trade[] = [];
-        if (rares.length >= 2 && specials.length >= 1) {
-          seeded.push({
-            id: 'demo-trade-1',
-            collectionId,
-            fromUser: { id: p1.id, name: p1.name, initials: p1.initials },
-            toUser: currentUser,
-            offeredCards: [rares[0].id, rares[1].id],
-            requestedCards: [specials[0].id],
-            offeredPoints: 6,
-            requestedPoints: 6,
-            status: 'pending',
-            createdAt: new Date().toISOString(),
-          });
-        }
-        if (commons.length >= 6 && specials.length >= 1) {
-          seeded.push({
-            id: 'demo-trade-2',
-            collectionId,
-            fromUser: { id: p2.id, name: p2.name, initials: p2.initials },
-            toUser: currentUser,
-            offeredCards: [specials[0].id],
-            requestedCards: commons.slice(0, 6).map((c) => c.id),
-            offeredPoints: 6,
-            requestedPoints: 6,
-            status: 'pending',
-            createdAt: new Date().toISOString(),
-          });
-        }
-        const pendingIncoming = seeded.filter(
-          (t) => t.status === 'pending' && t.toUser.id === currentUser.id,
-        ).length;
-        onPendingCount?.(pendingIncoming);
-        return seeded;
-      });
+      const [tradesRes, partnersRes] = await Promise.all([
+        supabase.rpc('list_trades', { cid: collectionId }),
+        supabase.rpc('trade_partners', { cid: collectionId }),
+      ]);
+      if (tradesRes.error || partnersRes.error) {
+        if (!silent) setError('No pudimos cargar los intercambios. Inténtalo de nuevo.');
+        return;
+      }
+      const nextTrades = Array.isArray(tradesRes.data) ? (tradesRes.data as Trade[]) : [];
+      const nextPartners = Array.isArray(partnersRes.data) ? (partnersRes.data as TradePartner[]) : [];
+      setTrades(nextTrades);
+      setPartners(nextPartners);
+      const pendingIncoming = nextTrades.filter(
+        (t) => t.status === 'pending' && t.toUser.id === currentUser.id,
+      ).length;
+      onPendingCount?.(pendingIncoming);
+      if (nextPartners.length && !partnerId) {
+        setPartnerId(nextPartners[0].id);
+      }
+    } catch {
+      if (!silent) setError('No pudimos cargar los intercambios. Revisa tu conexión.');
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [authenticated, cards, collectionId, currentUser, onPendingCount, partnerId]);
+  }, [authenticated, collectionId, currentUser.id, onPendingCount, partnerId]);
 
   useEffect(() => {
     void loadData(false);
   }, [loadData]);
+
+  const silentRefresh = useCallback(() => {
+    void loadData(true);
+  }, [loadData]);
+
+  useMetricsUpdates(authenticated, silentRefresh);
 
   const incoming = trades.filter((t) => t.status === 'pending' && t.toUser.id === currentUser.id);
   const outgoing = trades.filter((t) => t.status === 'pending' && t.fromUser.id === currentUser.id);
@@ -172,10 +136,9 @@ export function TradesView({
 
   const myDuplicates = useMemo(
     () =>
-      cards.slice(0, 18).map((c) => ({
-        card: c,
-        spare: Math.max(1, (quantities[c.id] ?? 1) - 1, c.category === 'Común' ? 3 : c.category === 'Rara' ? 2 : 1),
-      })),
+      cards
+        .filter((c) => (quantities[c.id] ?? 0) >= 2)
+        .map((c) => ({ card: c, spare: (quantities[c.id] ?? 0) - 1 })),
     [cards, quantities],
   );
 
@@ -204,26 +167,27 @@ export function TradesView({
   }
 
   async function submitTrade() {
-    if (!isBalanced || !selectedPartner || busy) return;
+    if (!isBalanced || !partnerId || busy) return;
     setBusy(true);
     setError('');
     try {
-      const next: Trade = {
-        id: `demo-trade-${Date.now()}`,
-        collectionId,
-        fromUser: currentUser,
-        toUser: { id: selectedPartner.id, name: selectedPartner.name, initials: selectedPartner.initials },
-        offeredCards: offered,
-        requestedCards: requested,
-        offeredPoints,
-        requestedPoints,
-        status: 'pending',
-        createdAt: new Date().toISOString(),
-      };
-      setTrades((prev) => [next, ...prev]);
+      const { error } = await supabase.rpc('create_trade', {
+        cid: collectionId,
+        to_uid: partnerId,
+        offered,
+        requested,
+      });
+      if (error) {
+        setError(error.message || 'No pudimos enviar la propuesta.');
+        return;
+      }
       setOffered([]);
       setRequested([]);
       setMode('hub');
+      notifyMetricsChanged();
+      await loadData(true);
+    } catch {
+      setError('No pudimos enviar la propuesta. Inténtalo de nuevo.');
     } finally {
       setBusy(false);
     }
@@ -234,18 +198,18 @@ export function TradesView({
     setBusy(true);
     setError('');
     try {
-      setTrades((prev) => {
-        const next = prev.map((t) =>
-          t.id === tradeId
-            ? { ...t, status: (accept ? 'accepted' : 'rejected') as Trade['status'], resolvedAt: new Date().toISOString() }
-            : t,
-        );
-        onPendingCount?.(next.filter((t) => t.status === 'pending' && t.toUser.id === currentUser.id).length);
-        return next;
-      });
+      const { error } = await supabase.rpc('respond_trade', { tid: tradeId, accept });
+      if (error) {
+        setError(error.message || 'No pudimos procesar el intercambio.');
+        return;
+      }
       setMode('hub');
       setSelectedTradeId(null);
+      notifyMetricsChanged();
       if (accept) onChanged();
+      await loadData(true);
+    } catch {
+      setError('No pudimos procesar el intercambio.');
     } finally {
       setBusy(false);
     }
@@ -256,9 +220,15 @@ export function TradesView({
     setBusy(true);
     setError('');
     try {
-      setTrades((prev) =>
-        prev.map((t) => (t.id === tradeId ? { ...t, status: 'cancelled' as Trade['status'], resolvedAt: new Date().toISOString() } : t)),
-      );
+      const { error } = await supabase.rpc('cancel_trade', { tid: tradeId });
+      if (error) {
+        setError(error.message || 'No pudimos cancelar la propuesta.');
+        return;
+      }
+      notifyMetricsChanged();
+      await loadData(true);
+    } catch {
+      setError('No pudimos cancelar la propuesta.');
     } finally {
       setBusy(false);
     }
