@@ -210,6 +210,7 @@
 .activityTimestamp > span { white-space: nowrap; }
 
 .positive { color: #86efac; }
+.numCol { text-align: center; font-variant-numeric: tabular-nums; }
 
 .cardPreview {
   width: min(480px, calc(100vw - 40px), calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .75));
