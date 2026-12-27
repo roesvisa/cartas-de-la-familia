@@ -192,7 +192,7 @@ export default function AdminDashboard() {
           <h2 id="players">Usuarios y ranking</h2>
           {report.users.length ? <div className={styles.table} role="region" aria-label="Usuarios y ranking" tabIndex={0}>
             <table>
-              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} title="Cartas únicas - Repetidas" data-tooltip="Cartas únicas - Repetidas">Cartas</span></th><th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} title="Abiertos - Disponibles" data-tooltip="Abiertos - Disponibles">Sobres</span></th><th scope="col">Última apertura</th><th scope="col">Última entrada</th>{report.birthday && <th scope="col">Cumpleaños</th>}<th scope="col">Acceso</th></tr></thead>
+              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} data-tooltip="Únicas - Repetidas">Cartas</span></th><th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} data-tooltip="Abiertos - Disponibles">Sobres</span></th><th scope="col">Última apertura</th><th scope="col">Última entrada</th>{report.birthday && <th scope="col">Cumpleaños</th>}<th scope="col">Acceso</th></tr></thead>
               <tbody>{report.users.map(user => <tr key={user.id}>
                 <td>{user.position ?? '—'}</td>
                 <th scope="row">
@@ -227,7 +227,6 @@ export default function AdminDashboard() {
                     type="button"
                     className={styles.iconAction}
                     aria-label="Ver detalles"
-                    title="Ver detalles"
                     data-tooltip="Ver detalles"
                     onClick={() => setMember(user)}
                   ><Eye size={18} aria-hidden="true" /></button>
@@ -235,7 +234,6 @@ export default function AdminDashboard() {
                     type="button"
                     className={styles.iconAction}
                     aria-label="Restablecer acceso"
-                    title="Restablecer acceso"
                     data-tooltip="Restablecer acceso"
                     onClick={() => setTarget(user)}
                   ><KeyRound size={18} aria-hidden="true" /></button>
