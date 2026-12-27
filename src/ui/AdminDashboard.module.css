@@ -186,6 +186,22 @@
 .cardsDialog::backdrop { background: #0e0d13bb; }
 .cardsDialogHeader { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 .cardsDialogHeader h2 { margin: 0; overflow-wrap: anywhere; }
+.deviceInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #4c3b5c;
+  border-radius: 10px;
+  background: #282031;
+  font-size: .9rem;
+}
+.deviceInfo strong { color: #f8d892; }
+.deviceInfo span { text-align: right; }
+.deviceInfo small { margin-top: 2px; }
 .memberCards { list-style: none; padding: 0; margin: 0; }
 .memberCards li {
   display: grid;

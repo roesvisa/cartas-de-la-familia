@@ -17,6 +17,18 @@ interface MemberCard {
   thumbnail_url: string | null;
 }
 
+interface MemberDevice {
+  platform: string;
+  is_pwa: boolean;
+  updated_at: string;
+}
+
+const deviceDate = new Intl.DateTimeFormat('es-CL', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'America/Santiago',
+});
+
 export default function MemberCardsDialog({ userId, name, collectionId, onClose }: {
   userId: string; name: string; collectionId: string; onClose: () => void;
 }) {
@@ -25,6 +37,7 @@ export default function MemberCardsDialog({ userId, name, collectionId, onClose 
   const [selected, setSelected] = useState<MemberCard>();
   const [section, setSection] = useState<'cards' | 'packs' | 'visits'>('cards');
   const [cards, setCards] = useState<MemberCard[] | null>(null);
+  const [device, setDevice] = useState<MemberDevice | null | undefined>(undefined);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -37,6 +50,28 @@ export default function MemberCardsDialog({ userId, name, collectionId, onClose 
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setDevice(undefined);
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('admin_member_device', {
+          target: userId, collection_key: collectionId,
+        }).abortSignal(controller.signal);
+        if (controller.signal.aborted) return;
+        const candidate = data as MemberDevice | null;
+        const valid = !error && candidate && !Array.isArray(candidate)
+          && typeof candidate.platform === 'string'
+          && typeof candidate.updated_at === 'string'
+          && !Number.isNaN(Date.parse(candidate.updated_at));
+        setDevice(valid ? candidate : null);
+      } catch {
+        if (!controller.signal.aborted) setDevice(null);
+      }
+    })();
+    return () => controller.abort();
+  }, [userId, collectionId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,6 +110,19 @@ export default function MemberCardsDialog({ userId, name, collectionId, onClose 
       <h2 id="member-cards-title">Actividad de {name}</h2>
       <button type="button" onClick={onClose}>Cerrar</button>
     </div>
+    <section className={styles.deviceInfo} aria-label="Dispositivo">
+      <strong>Dispositivo</strong>
+      {device === undefined ? (
+        <span>Cargando…</span>
+      ) : device ? (
+        <span>
+          {device.platform} · {device.is_pwa ? 'App instalada (PWA)' : 'Navegador'}
+          <small>Actualizado: {deviceDate.format(new Date(device.updated_at))}</small>
+        </span>
+      ) : (
+        <span>Sin registro aún</span>
+      )}
+    </section>
     <div className={styles.activityPagination} role="group" aria-label="Detalle de la persona">
       <button type="button" aria-pressed={section === 'cards'} onClick={() => setSection('cards')}>Cartas</button>
       <button type="button" aria-pressed={section === 'packs'} onClick={() => setSection('packs')}>Sobres</button>

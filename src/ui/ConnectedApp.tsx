@@ -9,6 +9,7 @@ import { Button, Title } from './Components';
 import s from './App.module.css';
 import { useRecordMemberVisit } from './useRecordMemberVisit';
 import { useMemberPresence } from './useMemberPresence';
+import { useRecordMemberDevice } from './useRecordMemberDevice';
 import TemporaryPassword from './TemporaryPassword';
 import { createProfileAuth } from '../data/profileAuth';
 const AdminDashboard = lazy(() => import('./AdminDashboard'));
@@ -27,6 +28,7 @@ export function ConnectedApp() {
     ? session.user.id : undefined;
   useRecordMemberVisit(activeMemberId);
   useMemberPresence(activeMemberId);
+  useRecordMemberDevice(activeMemberId);
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, next) => {
       if (next && event !== 'PASSWORD_RECOVERY' && !invitation) restoreDestination();
