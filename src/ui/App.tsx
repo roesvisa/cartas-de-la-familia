@@ -1,3 +1,4 @@
+import { notifyMetricsChanged } from "./useMemberPresence";
 import { BirthdayInvitation, BirthdayCollection, birthdayPack } from "./BirthdayCollection";
 import { useBirthdaySurprise } from "../application/useBirthdaySurprise";
 import { CollectionArtworkContext, collectionArtwork } from "./CollectionArtwork";
@@ -115,6 +116,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
       animationBusy.current = false;
       return false;
     }
+    notifyMetricsChanged();
     setOpeningPhase("revealing");
     fadeTimer.current = setTimeout(
       () => {

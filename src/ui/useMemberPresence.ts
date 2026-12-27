@@ -4,12 +4,23 @@ import { supabase } from '../data/supabaseClient';
 const CHANNEL_NAME = 'app-online-presence';
 
 type PresenceListener = (ids: Set<string>) => void;
+type MetricsListener = () => void;
 
 let sharedChannel: ReturnType<typeof supabase.channel> | null = null;
 let sharedKey: string | null = null;
 let subscribed = false;
 let currentOnline = new Set<string>();
 const listeners = new Set<PresenceListener>();
+const metricsListeners = new Set<MetricsListener>();
+
+export function notifyMetricsChanged() {
+  if (!sharedChannel || !subscribed) return;
+  try {
+    void sharedChannel.send({ type: 'broadcast', event: 'metrics_changed', payload: {} }).catch(() => {});
+  } catch {
+    // Live admin notification is best-effort.
+  }
+}
 
 function emitOnline(next: Set<string>) {
   currentOnline = next;
@@ -73,10 +84,14 @@ export function useMemberPresence(userId: string | undefined) {
         subscribed = false;
 
         const update = () => emitOnline(readPresenceIds(channel));
+        const notifyMetrics = () => {
+          for (const listener of metricsListeners) listener();
+        };
         channel
           .on('presence', { event: 'sync' }, update)
           .on('presence', { event: 'join' }, update)
           .on('presence', { event: 'leave' }, update)
+          .on('broadcast', { event: 'metrics_changed' }, notifyMetrics)
           .subscribe((status) => {
             if (sharedChannel !== channel) return;
             if (status === 'SUBSCRIBED') {
@@ -130,4 +145,14 @@ export function useOnlineMembers(enabled: boolean): Set<string> {
   }, [enabled]);
 
   return online;
+}
+
+export function useMetricsUpdates(enabled: boolean, onUpdate: () => void) {
+  useEffect(() => {
+    if (!enabled) return;
+    metricsListeners.add(onUpdate);
+    return () => {
+      metricsListeners.delete(onUpdate);
+    };
+  }, [enabled, onUpdate]);
 }
