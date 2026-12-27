@@ -1,4 +1,4 @@
-.invitation { position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:90px;margin:0 0 20px;padding:10px 14px;color:#fff4f4;text-align:left;border:1px solid #d6a86b;border-radius:20px;background:radial-gradient(circle at 92% 12%,#9d456b55,transparent 40%),linear-gradient(115deg,#4b2859,#3d2857 58%,#21484d);box-shadow:inset 0 1px #f9d99c33;cursor:pointer; }
+.invitation { position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:90px;margin:18px 0 20px;padding:10px 14px;color:#fff4f4;text-align:left;border:1px solid #d6a86b;border-radius:20px;background:radial-gradient(circle at 92% 12%,#9d456b55,transparent 40%),linear-gradient(115deg,#4b2859,#3d2857 58%,#21484d);box-shadow:inset 0 1px #f9d99c33;cursor:pointer; }
 .invitation::before { content:'✦';position:absolute;right:46px;top:7px;color:#ffe2a4;font-size:13px;pointer-events:none; }
 .invitation img { object-fit:contain;flex-shrink:0;transform:rotate(-7deg); }
 .invitation > span { display:grid;gap:5px;flex:1;min-width:0; }
