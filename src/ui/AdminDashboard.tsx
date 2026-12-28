@@ -171,20 +171,6 @@ export default function AdminDashboard() {
               detail={`${report.birthday.members_opened} de ${report.birthday.members_total} miembros`} />}
           </dl>
         </section>
-        {report.birthday && <section className={styles.card} aria-labelledby="birthday-metrics">
-          <div className={styles.cardHeading}>
-            <h2 id="birthday-metrics">Sobre de cumpleaños</h2>
-            <MetricHelp label="Sobre de cumpleaños"
-              description="Registro de miembros de esta colección que ya abrieron su sobre sorpresa de cumpleaños, con fecha y hora de Chile."
-              example="Útil para verificar quién ya descubrió la carta especial sin afectar los sobres diarios ni el ranking." />
-          </div>
-          {report.birthday.claims.length ? <dl className={styles.figures}>
-            {report.birthday.claims.map(claim => <div key={`${claim.user_id}-${claim.card_id}`}>
-              <dt>{claim.name}</dt>
-              <dd><ActivityTimestamp value={claim.claimed_at} now={now} /></dd>
-            </div>)}
-          </dl> : <p>Ningún miembro ha abierto todavía el sobre de cumpleaños.</p>}
-        </section>}
         <div className={styles.charts}>
           <section className={styles.card} aria-labelledby="pack-activity">
             <div className={styles.cardHeading}>
