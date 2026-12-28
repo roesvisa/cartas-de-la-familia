@@ -226,6 +226,55 @@
 .activityTimestamp > span { white-space: nowrap; }
 
 .positive { color: #86efac; }
+.tableToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 24px 12px;
+}
+.tableToolbar h2 { margin: 0; }
+.columnMenu { position: relative; }
+.columnMenu summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid #79638d;
+  border-radius: 8px;
+  background: #282031;
+  color: #f3effa;
+  font-size: .85rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.columnMenu summary::-webkit-details-marker { display: none; }
+.columnMenu[open] summary { border-color: #c5a0eb; background: #382849; }
+.columnOptions {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 4;
+  min-width: 176px;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid #79638d;
+  border-radius: 10px;
+  background: #20192a;
+  box-shadow: 0 8px 24px #0e0d13bb;
+}
+.columnOptions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .85rem;
+  color: #f3effa;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.columnOptions input { accent-color: #ffd073; }
 .numCol { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .headerTooltip {
   position: relative;
