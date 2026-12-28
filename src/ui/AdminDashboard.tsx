@@ -36,6 +36,7 @@ interface Report {
     email: string | null; position: number | null;
     unique_cards: number; total_cards: number; packs_opened: number;
     packs_available?: number;
+    next_pack_at?: string | null;
     active_days: number; last_opened: string | null; last_entered: string | null;
     birthday_opened_at?: string | null;
   }[];
@@ -47,6 +48,37 @@ const shortDate = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'sho
 const activityDate = new Intl.DateTimeFormat('es-CL', { dateStyle: 'short', timeZone: 'America/Santiago' });
 const activityTime = new Intl.DateTimeFormat('es-CL', { timeStyle: 'short', timeZone: 'America/Santiago' });
 const ratio = (value: number, total: number) => total ? percent.format(value / total) : '—';
+
+type ColumnKey = 'position' | 'user' | 'cards' | 'packs' | 'nextPack' | 'lastOpened' | 'lastEntered' | 'birthday' | 'actions';
+const DEFAULT_COL_ORDER: ColumnKey[] = ['position', 'user', 'cards', 'packs', 'nextPack', 'lastOpened', 'lastEntered', 'birthday', 'actions'];
+const COL_ORDER_KEY = 'admin-table-col-order-v1';
+
+function loadColOrder(): ColumnKey[] {
+  try {
+    const raw = localStorage.getItem(COL_ORDER_KEY);
+    if (!raw) return DEFAULT_COL_ORDER;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return DEFAULT_COL_ORDER;
+    const valid = parsed.filter((k): k is ColumnKey => DEFAULT_COL_ORDER.includes(k as ColumnKey));
+    const missing = DEFAULT_COL_ORDER.filter(k => !valid.includes(k));
+    return [...valid, ...missing];
+  } catch {
+    return DEFAULT_COL_ORDER;
+  }
+}
+
+function formatTimeUntil(targetIso: string | null | undefined, available: number, now: Date): string {
+  if (available >= 3) return 'Lleno';
+  if (!targetIso) return '—';
+  const diffMs = Date.parse(targetIso) - now.getTime();
+  if (Number.isNaN(diffMs)) return '—';
+  if (diffMs <= 0) return 'Listo';
+  const totalMinutes = Math.ceil(diffMs / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours > 0) return `${hours} h ${minutes} m`;
+  return `${minutes} m`;
+}
 
 export default function AdminDashboard() {
   const [now, setNow] = useState(() => new Date());
@@ -66,10 +98,28 @@ export default function AdminDashboard() {
   const [visibleCols, setVisibleCols] = useState({
     cards: true,
     packs: true,
+    nextPack: true,
     lastOpened: true,
     lastEntered: true,
   });
   const [birthdayOverride, setBirthdayOverride] = useState<boolean | null>(null);
+  const [colOrder, setColOrder] = useState<ColumnKey[]>(loadColOrder);
+  const [dragCol, setDragCol] = useState<ColumnKey | null>(null);
+  const [dragOverCol, setDragOverCol] = useState<ColumnKey | null>(null);
+
+  function reorderCol(from: ColumnKey, to: ColumnKey) {
+    if (from === to) return;
+    setColOrder(prev => {
+      const next = [...prev];
+      const fromIdx = next.indexOf(from);
+      const toIdx = next.indexOf(to);
+      if (fromIdx === -1 || toIdx === -1) return prev;
+      next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, from);
+      try { localStorage.setItem(COL_ORDER_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }
   const activeRequest = useRef<AbortController | null>(null);
   const latest = useRef({ collection, days });
   latest.current = { collection, days };
@@ -237,6 +287,14 @@ export default function AdminDashboard() {
                 <label>
                   <input
                     type="checkbox"
+                    checked={visibleCols.nextPack}
+                    onChange={e => setVisibleCols(c => ({ ...c, nextPack: e.target.checked }))}
+                  />
+                  Próximo sobre
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
                     checked={visibleCols.lastOpened}
                     onChange={e => setVisibleCols(c => ({ ...c, lastOpened: e.target.checked }))}
                   />
@@ -263,66 +321,131 @@ export default function AdminDashboard() {
               </div>
             </details>
           </div>
-          {report.users.length ? <div className={styles.table} role="region" aria-label="Usuarios y ranking" tabIndex={0}>
-            <table>
-              <thead><tr>
-                <th scope="col">Puesto</th>
-                <th scope="col">Usuario</th>
-                {visibleCols.cards && <th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} data-tooltip="Únicas - Repetidas">Cartas</span></th>}
-                {visibleCols.packs && <th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} data-tooltip="Abiertos - Disponibles">Sobres</span></th>}
-                {visibleCols.lastOpened && <th scope="col">Última apertura</th>}
-                {visibleCols.lastEntered && <th scope="col">Última entrada</th>}
-                {showBirthdayCol && <th scope="col">Cumpleaños</th>}
-                <th scope="col">Acceso</th>
-              </tr></thead>
-              <tbody>{report.users.map(user => <tr key={user.id}>
-                <td>{user.position ?? '—'}</td>
-                <th scope="row">
-                  <span className={styles.memberCell}>
-                    <span className={styles.avatarWrap}>
-                      <ResourceImage
-                        src={user.avatar_url ?? undefined}
-                        alt=""
-                        width={28}
-                        height={28}
-                        className={styles.memberAvatar}
-                        fallback={user.initials || user.name.slice(0, 2).toUpperCase()}
-                        fallbackClassName={styles.memberAvatarFallback}
-                      />
-                      <span
-                        className={`${styles.presenceDot} ${onlineUsers.has(user.id) ? styles.presenceOnline : styles.presenceOffline}`}
-                        title={onlineUsers.has(user.id) ? 'En línea' : 'Desconectado'}
-                        aria-label={onlineUsers.has(user.id) ? 'En línea' : 'Desconectado'}
-                        role="img"
-                      />
-                    </span>
-                    <span>{user.name}</span>
-                  </span>
-                </th>
-                {visibleCols.cards && <td className={`${styles.numCol} ${report.cards > 0 && user.unique_cards === report.cards ? styles.positive : ''}`.trim()}>{user.unique_cards} - {user.total_cards - user.unique_cards}</td>}
-                {visibleCols.packs && <td className={styles.numCol}>{user.packs_opened} - {user.packs_available ?? 0}</td>}
-                {visibleCols.lastOpened && <td>{user.last_opened ? <ActivityTimestamp value={user.last_opened} now={now} /> : 'Sin aperturas'}</td>}
-                {visibleCols.lastEntered && <td>{user.last_entered ? <ActivityTimestamp value={user.last_entered} now={now} /> : 'Sin registro'}</td>}
-                {showBirthdayCol && <td>{user.birthday_opened_at ? <ActivityTimestamp value={user.birthday_opened_at} now={now} /> : 'Pendiente'}</td>}
-                <td><div className={styles.memberActions}>
-                  <button
-                    type="button"
-                    className={styles.iconAction}
-                    aria-label="Ver detalles"
-                    data-tooltip="Ver detalles"
-                    onClick={() => setMember(user)}
-                  ><Eye size={18} aria-hidden="true" /></button>
-                  <button
-                    type="button"
-                    className={styles.iconAction}
-                    aria-label="Restablecer acceso"
-                    data-tooltip="Restablecer acceso"
-                    onClick={() => setTarget(user)}
-                  ><KeyRound size={18} aria-hidden="true" /></button>
-                </div></td>
-              </tr>)}</tbody>
-            </table>
-          </div> : <p>Esta colección aún no tiene usuarios incluidos en el informe.</p>}
+          {report.users.length ? (() => {
+            const visibleColumnKeys = colOrder.filter(key => {
+              if (key === 'cards') return visibleCols.cards;
+              if (key === 'packs') return visibleCols.packs;
+              if (key === 'nextPack') return visibleCols.nextPack;
+              if (key === 'lastOpened') return visibleCols.lastOpened;
+              if (key === 'lastEntered') return visibleCols.lastEntered;
+              if (key === 'birthday') return showBirthdayCol;
+              return true;
+            });
+
+            const renderHeader = (key: ColumnKey) => {
+              const isNum = key === 'cards' || key === 'packs' || key === 'nextPack';
+              const dragProps = {
+                draggable: true,
+                onDragStart: (e: React.DragEvent) => {
+                  setDragCol(key);
+                  e.dataTransfer.effectAllowed = 'move';
+                },
+                onDragOver: (e: React.DragEvent) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  if (dragOverCol !== key) setDragOverCol(key);
+                },
+                onDragLeave: () => {
+                  if (dragOverCol === key) setDragOverCol(null);
+                },
+                onDrop: (e: React.DragEvent) => {
+                  e.preventDefault();
+                  if (dragCol) reorderCol(dragCol, key);
+                  setDragCol(null);
+                  setDragOverCol(null);
+                },
+                onDragEnd: () => {
+                  setDragCol(null);
+                  setDragOverCol(null);
+                },
+              };
+              const cls = `${styles.draggableTh} ${isNum ? styles.numCol : ''} ${dragOverCol === key && dragCol !== key ? styles.colDragOver : ''}`.trim();
+              const label = {
+                position: 'Puesto',
+                user: 'Usuario',
+                cards: <span className={styles.headerTooltip} tabIndex={0} data-tooltip="Únicas - Repetidas">Cartas</span>,
+                packs: <span className={styles.headerTooltip} tabIndex={0} data-tooltip="Abiertos - Disponibles">Sobres</span>,
+                nextPack: 'Próximo sobre',
+                lastOpened: 'Última apertura',
+                lastEntered: 'Última entrada',
+                birthday: 'Cumpleaños',
+                actions: 'Acceso',
+              }[key];
+              return <th key={key} scope="col" className={cls} {...dragProps}>{label}</th>;
+            };
+
+            const renderCell = (key: ColumnKey, user: Report['users'][number]) => {
+              switch (key) {
+                case 'position':
+                  return <td key={key}>{user.position ?? '—'}</td>;
+                case 'user':
+                  return (
+                    <th key={key} scope="row">
+                      <span className={styles.memberCell}>
+                        <span className={styles.avatarWrap}>
+                          <ResourceImage
+                            src={user.avatar_url ?? undefined}
+                            alt=""
+                            width={28}
+                            height={28}
+                            className={styles.memberAvatar}
+                            fallback={user.initials || user.name.slice(0, 2).toUpperCase()}
+                            fallbackClassName={styles.memberAvatarFallback}
+                          />
+                          <span
+                            className={`${styles.presenceDot} ${onlineUsers.has(user.id) ? styles.presenceOnline : styles.presenceOffline}`}
+                            title={onlineUsers.has(user.id) ? 'En línea' : 'Desconectado'}
+                            aria-label={onlineUsers.has(user.id) ? 'En línea' : 'Desconectado'}
+                            role="img"
+                          />
+                        </span>
+                        <span>{user.name}</span>
+                      </span>
+                    </th>
+                  );
+                case 'cards':
+                  return <td key={key} className={`${styles.numCol} ${report.cards > 0 && user.unique_cards === report.cards ? styles.positive : ''}`.trim()}>{user.unique_cards} - {user.total_cards - user.unique_cards}</td>;
+                case 'packs':
+                  return <td key={key} className={styles.numCol}>{user.packs_opened} - {user.packs_available ?? 0}</td>;
+                case 'nextPack':
+                  return <td key={key} className={`${styles.numCol} ${(user.packs_available ?? 0) >= 3 ? styles.mutedCell : ''}`.trim()}>{formatTimeUntil(user.next_pack_at, user.packs_available ?? 0, now)}</td>;
+                case 'lastOpened':
+                  return <td key={key}>{user.last_opened ? <ActivityTimestamp value={user.last_opened} now={now} /> : 'Sin aperturas'}</td>;
+                case 'lastEntered':
+                  return <td key={key}>{user.last_entered ? <ActivityTimestamp value={user.last_entered} now={now} /> : 'Sin registro'}</td>;
+                case 'birthday':
+                  return <td key={key}>{user.birthday_opened_at ? <ActivityTimestamp value={user.birthday_opened_at} now={now} /> : 'Pendiente'}</td>;
+                case 'actions':
+                  return (
+                    <td key={key}><div className={styles.memberActions}>
+                      <button
+                        type="button"
+                        className={styles.iconAction}
+                        aria-label="Ver detalles"
+                        data-tooltip="Ver detalles"
+                        onClick={() => setMember(user)}
+                      ><Eye size={18} aria-hidden="true" /></button>
+                      <button
+                        type="button"
+                        className={styles.iconAction}
+                        aria-label="Restablecer acceso"
+                        data-tooltip="Restablecer acceso"
+                        onClick={() => setTarget(user)}
+                      ><KeyRound size={18} aria-hidden="true" /></button>
+                    </div></td>
+                  );
+              }
+            };
+
+            return (
+              <div className={styles.table} role="region" aria-label="Usuarios y ranking" tabIndex={0}>
+                <table>
+                  <thead><tr>{visibleColumnKeys.map(renderHeader)}</tr></thead>
+                  <tbody>{report.users.map(user => <tr key={user.id}>{visibleColumnKeys.map(key => renderCell(key, user))}</tr>)}</tbody>
+                </table>
+              </div>
+            );
+          })() : <p>Esta colección aún no tiene usuarios incluidos en el informe.</p>}
         </section>
       </>}
       {member && report?.collection && <MemberCardsDialog userId={member.id} name={member.name}
