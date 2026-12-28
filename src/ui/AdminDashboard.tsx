@@ -19,6 +19,7 @@ interface Report {
   };
   birthday?: {
     total_cards: number;
+    active_today?: boolean;
     members_total: number;
     members_opened: number;
     claims: { user_id: string; name: string; card_id: string; claimed_at: string }[];
@@ -62,6 +63,13 @@ export default function AdminDashboard() {
   const [attempt, setAttempt] = useState(0);
   const [report, setReport] = useState<Report | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'denied' | 'error'>('loading');
+  const [visibleCols, setVisibleCols] = useState({
+    cards: true,
+    packs: true,
+    lastOpened: true,
+    lastEntered: true,
+  });
+  const [birthdayOverride, setBirthdayOverride] = useState<boolean | null>(null);
   const activeRequest = useRef<AbortController | null>(null);
   const latest = useRef({ collection, days });
   latest.current = { collection, days };
@@ -117,6 +125,8 @@ export default function AdminDashboard() {
 
   const summary = report?.summary;
   const onlineUsers = useOnlineMembers(status === 'ready');
+  const birthdayActiveToday = Boolean(report?.birthday?.active_today);
+  const showBirthdayCol = Boolean(report?.birthday) && (birthdayOverride ?? birthdayActiveToday);
 
   return (
     <main className={styles.panel}>
@@ -203,10 +213,68 @@ export default function AdminDashboard() {
           </section>
         </div>
         <section aria-labelledby="players">
-          <h2 id="players">Usuarios y ranking</h2>
+          <div className={styles.tableToolbar}>
+            <h2 id="players">Usuarios y ranking</h2>
+            <details className={styles.columnMenu}>
+              <summary>Columnas</summary>
+              <div className={styles.columnOptions}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={visibleCols.cards}
+                    onChange={e => setVisibleCols(c => ({ ...c, cards: e.target.checked }))}
+                  />
+                  Cartas
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={visibleCols.packs}
+                    onChange={e => setVisibleCols(c => ({ ...c, packs: e.target.checked }))}
+                  />
+                  Sobres
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={visibleCols.lastOpened}
+                    onChange={e => setVisibleCols(c => ({ ...c, lastOpened: e.target.checked }))}
+                  />
+                  Última apertura
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={visibleCols.lastEntered}
+                    onChange={e => setVisibleCols(c => ({ ...c, lastEntered: e.target.checked }))}
+                  />
+                  Última entrada
+                </label>
+                {report.birthday && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={showBirthdayCol}
+                      onChange={e => setBirthdayOverride(e.target.checked)}
+                    />
+                    Cumpleaños
+                  </label>
+                )}
+              </div>
+            </details>
+          </div>
           {report.users.length ? <div className={styles.table} role="region" aria-label="Usuarios y ranking" tabIndex={0}>
             <table>
-              <thead><tr><th scope="col">Puesto</th><th scope="col">Usuario</th><th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} data-tooltip="Únicas - Repetidas">Cartas</span></th><th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} data-tooltip="Abiertos - Disponibles">Sobres</span></th><th scope="col">Última apertura</th><th scope="col">Última entrada</th>{report.birthday && <th scope="col">Cumpleaños</th>}<th scope="col">Acceso</th></tr></thead>
+              <thead><tr>
+                <th scope="col">Puesto</th>
+                <th scope="col">Usuario</th>
+                {visibleCols.cards && <th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} data-tooltip="Únicas - Repetidas">Cartas</span></th>}
+                {visibleCols.packs && <th scope="col" className={styles.numCol}><span className={styles.headerTooltip} tabIndex={0} data-tooltip="Abiertos - Disponibles">Sobres</span></th>}
+                {visibleCols.lastOpened && <th scope="col">Última apertura</th>}
+                {visibleCols.lastEntered && <th scope="col">Última entrada</th>}
+                {showBirthdayCol && <th scope="col">Cumpleaños</th>}
+                <th scope="col">Acceso</th>
+              </tr></thead>
               <tbody>{report.users.map(user => <tr key={user.id}>
                 <td>{user.position ?? '—'}</td>
                 <th scope="row">
@@ -231,11 +299,11 @@ export default function AdminDashboard() {
                     <span>{user.name}</span>
                   </span>
                 </th>
-                <td className={`${styles.numCol} ${report.cards > 0 && user.unique_cards === report.cards ? styles.positive : ''}`.trim()}>{user.unique_cards} - {user.total_cards - user.unique_cards}</td>
-                <td className={styles.numCol}>{user.packs_opened} - {user.packs_available ?? 0}</td>
-                <td>{user.last_opened ? <ActivityTimestamp value={user.last_opened} now={now} /> : 'Sin aperturas'}</td>
-                <td>{user.last_entered ? <ActivityTimestamp value={user.last_entered} now={now} /> : 'Sin registro'}</td>
-                {report.birthday && <td>{user.birthday_opened_at ? <ActivityTimestamp value={user.birthday_opened_at} now={now} /> : 'Pendiente'}</td>}
+                {visibleCols.cards && <td className={`${styles.numCol} ${report.cards > 0 && user.unique_cards === report.cards ? styles.positive : ''}`.trim()}>{user.unique_cards} - {user.total_cards - user.unique_cards}</td>}
+                {visibleCols.packs && <td className={styles.numCol}>{user.packs_opened} - {user.packs_available ?? 0}</td>}
+                {visibleCols.lastOpened && <td>{user.last_opened ? <ActivityTimestamp value={user.last_opened} now={now} /> : 'Sin aperturas'}</td>}
+                {visibleCols.lastEntered && <td>{user.last_entered ? <ActivityTimestamp value={user.last_entered} now={now} /> : 'Sin registro'}</td>}
+                {showBirthdayCol && <td>{user.birthday_opened_at ? <ActivityTimestamp value={user.birthday_opened_at} now={now} /> : 'Pendiente'}</td>}
                 <td><div className={styles.memberActions}>
                   <button
                     type="button"
