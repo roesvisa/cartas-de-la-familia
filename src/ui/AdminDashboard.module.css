@@ -226,6 +226,10 @@
 .activityTimestamp > span { white-space: nowrap; }
 
 .positive { color: #86efac; }
+.mutedCell { color: #a99ab8; }
+.draggableTh { cursor: grab; user-select: none; }
+.draggableTh:active { cursor: grabbing; }
+.colDragOver { box-shadow: inset 3px 0 0 #ffd073; background: #34264466; }
 .tableToolbar {
   display: flex;
   align-items: center;
