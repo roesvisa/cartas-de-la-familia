@@ -18,9 +18,12 @@ it('shows dates and counts on the day column even when its count is zero', () =>
     Object.defineProperty(hover, 'pointerType', { value: 'mouse' });
     act(() => { empty.dispatchEvent(hover); });
     expect(host.querySelector('time')?.dateTime).toBe('2026-12-24');
+    expect(host.querySelector('time')?.textContent).toBe('jueves, 24 de diciembre de 2026');
+    expect(empty.getAttribute('aria-label')).toBe('jueves, 24 de diciembre de 2026, 0 aperturas');
     expect(host.textContent).toContain('0 aperturas');
     act(() => busy.focus());
     expect(host.querySelector('time')?.dateTime).toBe('2026-12-25');
+    expect(host.querySelector('time')?.textContent).toBe('viernes, 25 de diciembre de 2026');
     expect(host.textContent).toContain('3 aperturas');
   } finally {
     act(() => root.unmount());

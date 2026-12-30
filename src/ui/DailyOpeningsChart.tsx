@@ -1,7 +1,7 @@
 import { useRef, useState, type MouseEvent, type FocusEvent, type PointerEvent } from 'react';
 import styles from './AdminDashboard.module.css';
 
-const date = new Intl.DateTimeFormat('es-CL', { dateStyle: 'long', timeZone: 'UTC' });
+const date = new Intl.DateTimeFormat('es-CL', { dateStyle: 'full', timeZone: 'UTC' });
 
 interface Day {
   day: string;
