@@ -174,6 +174,15 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
   }, [reveal]);
 
   useEffect(() => {
+    if (!reveal) return;
+    const src = reveal.card.realisticImageUrl || reveal.card.imageUrl;
+    if (src && typeof Image !== 'undefined') {
+      const preload = new Image();
+      preload.src = src;
+    }
+  }, [reveal?.card.id]);
+
+  useEffect(() => {
     if (!reveal || (reveal.phase !== 'exchange' && reveal.phase !== 'flipping')) return;
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const nextPhase: RevealPhase = reveal.phase === 'exchange' ? 'faceDown' : 'revealed';
@@ -860,25 +869,27 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                 <div className={s.flipStage}>
                   <button
                     type="button"
-                    className={`${s.flipActor} ${reveal.phase === 'flipping' ? s.flipActorTurning : ''}`}
+                    className={s.flipButton}
                     aria-label="Voltear la carta recibida"
-                    disabled={reveal.phase === 'flipping'}
                     onClick={() => {
+                      if (reveal.phase !== 'faceDown') return;
                       const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
                       setReveal(prev => (prev ? { ...prev, phase: reduced ? 'revealed' : 'flipping' } : prev));
                     }}
                   >
-                    <span className={`${s.flipFace} ${s.cardBackFrame}`} data-rarity={visualRarity(reveal.card.category)}>
-                      <CardBack />
-                      {reveal.phase === 'faceDown' && <span className={s.faceDownLabel}>Toca para voltear</span>}
-                    </span>
-                    <span className={`${s.flipFace} ${s.flipFaceFront}`} data-rarity={visualRarity(reveal.card.category)}>
-                      <ResourceImage
-                        src={reveal.card.realisticImageUrl || reveal.card.imageUrl}
-                        style={{ objectPosition: reveal.card.realisticImagePosition ?? 'center' }}
-                        alt={reveal.card.title}
-                      />
-                      <span className={s.flipSheen} aria-hidden="true" />
+                    <span className={`${s.flipActor} ${reveal.phase === 'flipping' ? s.flipActorTurning : ''}`}>
+                      <span className={`${s.flipFace} ${s.cardBackFrame}`} data-rarity={visualRarity(reveal.card.category)}>
+                        <CardBack />
+                        {reveal.phase === 'faceDown' && <span className={s.faceDownLabel}>Toca para voltear</span>}
+                      </span>
+                      <span className={`${s.flipFace} ${s.flipFaceFront}`} data-rarity={visualRarity(reveal.card.category)}>
+                        <ResourceImage
+                          src={reveal.card.realisticImageUrl || reveal.card.imageUrl}
+                          style={{ objectPosition: reveal.card.realisticImagePosition ?? 'center' }}
+                          alt={reveal.card.title}
+                        />
+                        <span className={s.flipSheen} aria-hidden="true" />
+                      </span>
                     </span>
                   </button>
                 </div>

@@ -1468,25 +1468,33 @@
   perspective: 1100px;
 }
 
-.flipActor {
+.flipButton {
   position: relative;
+  display: block;
   width: 100%;
   height: 100%;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
-  transform-style: preserve-3d;
-  animation: cardSettle 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  transition: transform 160ms ease;
 }
 
-.flipActor:active {
+.flipActor {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  animation: cardSettle 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.flipButton:active .flipActor:not(.flipActorTurning) {
   transform: scale(0.975);
 }
 
 .flipActorTurning {
-  cursor: default;
   animation: realisticCardFlip 880ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
