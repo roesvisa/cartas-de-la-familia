@@ -114,6 +114,13 @@ function VeiledCardFace({
   );
 }
 
+function rarityPlural(category: string): string {
+  const rarity = visualRarity(category);
+  if (rarity === 'rare') return 'Raras';
+  if (rarity === 'special') return 'Especiales';
+  return 'Comunes';
+}
+
 function expiryLabel(expiresAt?: string | null): string {
   if (!expiresAt) return 'Vence en 48 h';
   return `Vence el ${new Date(expiresAt).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}`;
@@ -497,7 +504,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                                 <strong>N.º {card.number} · {card.title}</strong>
                                 <span>
                                   {info?.available
-                                    ? `Ya tienen tus ${card.category}`
+                                    ? `Ya tienen tus ${rarityPlural(card.category)}`
                                     : 'Nadie la tiene repetida'}
                                 </span>
                               </div>
