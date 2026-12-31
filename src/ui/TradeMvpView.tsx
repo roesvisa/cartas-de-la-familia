@@ -71,21 +71,26 @@ function HandSilhouette({ className }: { className: string }) {
 
 function VeiledCardFace({ card, compact = false }: { card: Card; compact?: boolean }) {
   const rarity = visualRarity(card.category);
+  if (compact) {
+    return (
+      <span className={s.veiledCard} data-rarity={rarity} style={{ padding: 3 }}>
+        <span className={s.veiledBody} aria-hidden="true" />
+      </span>
+    );
+  }
   return (
     <span className={s.veiledCard} data-rarity={rarity}>
-      <span className={s.veiledTitle} style={compact ? { fontSize: 7.5, minHeight: 15, padding: '2px 3px' } : undefined}>
-        {card.title}
-      </span>
+      <span className={s.veiledTitle}>{card.title}</span>
       <span className={s.veiledBody} aria-hidden="true">
         <span className={s.veilLines}>
           <span />
           <span />
-          {!compact && <span />}
+          <span />
         </span>
       </span>
-      <span className={s.veiledFooter} style={compact ? { fontSize: 7.5 } : undefined}>
+      <span className={s.veiledFooter}>
         <span>N.º {card.number}</span>
-        {!compact && <span className={s.veiledRarity}>{card.category}</span>}
+        <span className={s.veiledRarity}>{card.category}</span>
       </span>
     </span>
   );
