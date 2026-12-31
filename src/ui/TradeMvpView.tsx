@@ -327,7 +327,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
           <p className={s.subtitle}>
             {cards.length > 0 && missing.length === 0
               ? `Álbum completo · ${cards.length} / ${cards.length}`
-              : `${ownedCount} / ${cards.length} cartas · ${ready.length} ${ready.length === 1 ? 'lista' : 'listas'} para cambiar`}
+              : `${ownedCount} / ${cards.length} cartas · ${spareCount} ${spareCount === 1 ? 'repetida' : 'repetidas'}`}
           </p>
         </div>
         <button
@@ -430,22 +430,15 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
 
               {missing.length > 0 ? (
                 <>
-                  <div className={s.summaryStrip}>
-                    <span>Tienes <strong>{spareCount} {spareCount === 1 ? 'repetida' : 'repetidas'}</strong> para ofrecer</span>
-                    <span className={s.summaryAccent}>{ready.length} {ready.length === 1 ? 'disponible' : 'disponibles'}</span>
-                  </div>
-
                   {ready.length > 0 && (
                     <>
                       <div className={s.sectionHeader}>
                         <h2>Elige la carta que te falta</h2>
-                        <span>Toca una carta</span>
                       </div>
                       <div className={s.vitrina}>
                         {ready.map(card => {
                           const info = choices.get(card.id);
                           const matches = info?.matches ?? [];
-                          const watching = state.watchIds.includes(card.id);
                           return (
                             <article className={s.vitrinaItem} key={card.id}>
                               <button
@@ -464,16 +457,6 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                                       : `${matches.length} pers.`}
                                   </span>
                                 </span>
-                                <button
-                                  type="button"
-                                  className={`${s.watchVitrina} ${watching ? s.watchOn : ''}`}
-                                  disabled={busy}
-                                  aria-pressed={watching}
-                                  aria-label={`${watching ? 'Dejar de avisarme por' : 'Avisarme por'} ${card.title}`}
-                                  onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_watch', { cid: collectionId, card_key: card.id, value: !watching }))}
-                                >
-                                  <Bell size={15} fill={watching ? 'currentColor' : 'none'} />
-                                </button>
                               </div>
                             </article>
                           );
@@ -491,18 +474,17 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                         {waiting.map(card => {
                           const info = choices.get(card.id);
                           const watching = state.watchIds.includes(card.id);
-                          const rarity = visualRarity(card.category);
                           return (
                             <article className={s.waitRow} key={card.id}>
                               <div className={s.waitThumb} aria-hidden="true">
-                                <span className={s.cardBackFrame} data-rarity={rarity}><CardBack /></span>
+                                <VeiledCardFace card={card} compact />
                               </div>
                               <div className={s.waitText}>
                                 <strong>N.º {card.number} · {card.title}</strong>
                                 <span>
-                                  {card.category} · {info?.available
-                                    ? `Quienes la ofrecen ya tienen tus repetidas ${card.category}`
-                                    : 'Nadie participante tiene una repetida'}
+                                  {info?.available
+                                    ? `Ya tienen tus ${card.category}`
+                                    : 'Nadie la tiene repetida'}
                                 </span>
                               </div>
                               <button
@@ -529,15 +511,6 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                   <p>Ya tienes todas las cartas de esta colección. La opción de ayudar a otros llegará en una próxima versión.</p>
                 </div>
               )}
-
-              <button
-                type="button"
-                className={s.textButton}
-                disabled={busy}
-                onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_participation', { cid: collectionId, value: false }), () => setSheet(null))}
-              >
-                Desactivar intercambios
-              </button>
             </>
           )}
 
