@@ -1,6 +1,6 @@
 # Relevo del rediseño de intercambios
 
-Estado actual: **MVP limitado a dos cuentas de Cartas de la Familia**. La migración `20261231031416` se aplicó a Supabase; el frontend se publica desde `main` mediante GitHub Pages. Confirmar el resultado del workflow antes de dar por comprobada la interfaz publicada. Leer primero [intercambios-mvp.md](intercambios-mvp.md).
+Estado actual: **MVP publicado solo para las dos cuentas de prueba de Cartas de la Familia**. La migración `20261231031416` se aplicó a Supabase y GitHub Pages publicó el frontend del commit `0afe3ac` en el workflow `52892768644`. Falta probar el recorrido visual con sesiones de ambas cuentas e iterar el diseño antes de ampliar el acceso. Leer primero [intercambios-mvp.md](intercambios-mvp.md).
 
 ## Decisión del usuario
 
@@ -27,12 +27,13 @@ Deprecar el flujo experimental de puntos y lotes usado por `pruebas@familia.cl` 
 - Revisión visual local a 320 y 390 px con datos ficticios: lista, elección de persona con nombre largo, carta propia y resumen. No hubo desbordamiento horizontal y la carta desconocida mantuvo su dorso abstracto. Se retiró la vista temporal usada para esta comprobación.
 - El plazo de prueba es 48 horas y aparece en la revisión y en las propuestas pendientes. Es una decisión provisional de implementación; el usuario no acordó un número.
 - Verificación remota: la lista permitida contiene exactamente `pruebas@familia.cl` y `pruebas2@familia.cl`, ambas en `familia-2026`. Los snapshots de esas cuentas tienen `tradesAccess=true` y ranking aislado de dos personas. Naviweed tiene `tradesAccess=false`; jugador normal, Naviweed y colección ajena son rechazados por el RPC. `anon` no puede ejecutarlo. La migración no cambió inventarios existentes.
+- Con los inventarios remotos existentes se simuló una propuesta y aceptación como `authenticated` dentro de una transacción: devolvió `accepted`. Se hizo `ROLLBACK` y se comprobó que seguían cero participantes activados, cero propuestas nuevas y las mismas cantidades de las dos cartas.
+- GitHub Actions completó con éxito backend nativo, interfaz, build y deploy. GitHub Pages respondió HTTP 200 y sirvió los mismos nombres de archivos JS/CSS de la compilación local.
 
 ## Pendiente para cerrar la prueba de uso
 
-1. Confirmar que GitHub Pages completó el workflow de `main` y que sirve la vista nueva.
-2. Probar el recorrido con sesiones de `pruebas@familia.cl` y `pruebas2@familia.cl` en móvil: activar, proponer, aceptar/rechazar y ver inventarios actualizados. La comprobación remota de permisos por SQL no reemplaza ese recorrido con sesiones reales. Con solo dos cuentas no se puede probar el estado de varios oferentes reales.
-3. Iterar el diseño y corregir cualquier error observado. Habilitar otras cuentas requiere una decisión posterior del usuario.
+1. Probar el recorrido con sesiones de `pruebas@familia.cl` y `pruebas2@familia.cl` en móvil: activar, proponer, aceptar/rechazar y ver inventarios actualizados. La comprobación remota de permisos por SQL no reemplaza ese recorrido con sesiones reales. Con solo dos cuentas no se puede probar el estado de varios oferentes reales.
+2. Iterar el diseño y corregir cualquier error observado. Habilitar otras cuentas requiere una decisión posterior explícita del usuario.
 
 ## Riesgos detectados para el siguiente turno
 
