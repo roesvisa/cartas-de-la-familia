@@ -361,8 +361,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
-  margin-bottom: -8px;
+  margin-top: 18px;
+  margin-bottom: -12px;
 }
 
 .sectionHeader h2 {
@@ -639,6 +639,10 @@
 /* Open waiting list ("Aún no puedes cambiar") */
 .openList {
   display: grid;
+}
+
+.openList > .waitRow:first-child {
+  padding-top: 8px;
 }
 
 .waitRow {
