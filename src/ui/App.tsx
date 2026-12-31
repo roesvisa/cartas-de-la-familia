@@ -66,8 +66,6 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     [detail, setDetail] = useState<Card | null>(null);
   const [pendingTrades, setPendingTrades] = useState(0);
   const [acceptedTrades, setAcceptedTrades] = useState<Trade[]>([]);
-  const [acceptanceError, setAcceptanceError] = useState('');
-  const [openingAccepted, setOpeningAccepted] = useState(false);
   const observedAcceptances = useRef(new Set<string>());
   const tradeRefreshSequence = useRef(0);
   const model = useCollection(repository, COLLECTION_ID);
@@ -174,23 +172,6 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
   const catalogReady = (data?.cards.filter(card => card.availableInPacks !== false).length ?? 0) >= 2;
   const canOpen = catalogReady && available > 0;
   const rows = data ? ranking(data).filter((r) => r.unique > 0) : [];
-  const acceptedCard = data?.cards.find(c => c.id === acceptedTrades[0]?.requestedCards[0]);
-  async function viewAcceptedCard() {
-    const trade = acceptedTrades[0];
-    if (!trade || openingAccepted) return;
-    setOpeningAccepted(true);
-    try {
-      const result = await supabase.rpc('ack_trade_mvp_acceptance', { tid: trade.id });
-      if (result.error) { setAcceptanceError('No pudimos marcar el aviso como visto. Inténtalo de nuevo.'); return; }
-      setAcceptanceError('');
-      setAcceptedTrades(current => current.filter(t => t.id !== trade.id));
-      await model.refresh();
-      void refreshTrades();
-      navigate('album');
-    } catch {
-      setAcceptanceError('No pudimos actualizar tu colección. Inténtalo de nuevo.');
-    } finally { setOpeningAccepted(false); }
-  }
   function showPage(p: Page) {
     if (authenticated) void model.refresh();
     albumScrollTop.current = null;
@@ -340,9 +321,6 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                   <h1>¡Hola, {data.user.name}!</h1>
                   {data.collection.id !== COLLECTION_ID && <p>{data.collection.name}</p>}
                 </header>
-                {acceptedTrades.length > 0 && data.tradesAccess && <button type="button" className={s.tradeNotice} disabled={openingAccepted} onClick={() => void viewAcceptedCard()}><strong>¡Intercambio aceptado!</strong> Ya tienes {acceptedCard ? `la carta N.º ${acceptedCard.number} · ${acceptedCard.title}` : 'una carta nueva'}{acceptedTrades.length > 1 ? ` y ${acceptedTrades.length - 1} más` : ''}. Ver mi colección</button>}
-                {acceptanceError && <p role="alert">{acceptanceError}</p>}
-                {pendingTrades > 0 && data.tradesAccess && <button type="button" className={s.tradeNotice} onClick={() => navigate("trades")}>Tienes {pendingTrades} {pendingTrades === 1 ? 'propuesta de intercambio recibida' : 'propuestas de intercambio recibidas'}. Ver propuestas</button>}
                 <CollectionSummary
                   unique={stats.unique}
                   capacity={stats.total}
@@ -483,7 +461,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
       {session === "signed" &&
         data &&
         !openingPage &&
-        !detail && <Navigation page={page} onChange={navigate} showTrades={Boolean(data.tradesAccess)} pendingTrades={pendingTrades} />}
+        !detail && <Navigation page={page} onChange={navigate} showTrades={Boolean(data.tradesAccess)} pendingTrades={pendingTrades + acceptedTrades.length} />}
     </div>
     </CollectionArtworkContext.Provider>
   );

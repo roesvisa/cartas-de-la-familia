@@ -9,7 +9,7 @@ import { App } from './App';
 const rpc = vi.fn();
 vi.mock('../data/supabaseClient', () => ({ supabase: { rpc: (...args: unknown[]) => rpc(...args) } }));
 
-it('avisa en Inicio cuando aceptan una propuesta y abre la colección tras verla', async () => {
+it('mantiene Inicio limpio y enciende el indicador del navbar cuando aceptan una propuesta', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   history.replaceState(null, '', '#/inicio');
   const data = createFixture();
@@ -22,22 +22,26 @@ it('avisa en Inicio cuando aceptan una propuesta y abre la colección tras verla
     offeredPoints: 1, requestedPoints: 1, status: 'accepted',
     createdAt: new Date().toISOString(), fromSeenAt: null,
   };
-  let seen = false;
-  rpc.mockImplementation(async (name: string) => {
-    if (name === 'ack_trade_mvp_acceptance') seen = true;
-    return { error: null, data: name === 'list_trades' ? [{ ...trade, fromSeenAt: seen ? new Date().toISOString() : null }] : {} };
-  });
+  rpc.mockImplementation(async (name: string) => ({
+    error: null,
+    data: name === 'list_trades' ? [trade] : name === 'trade_mvp_state' ? { enabled: true, watchIds: [], availableCardIds: [] } : [],
+  }));
   const repository = { load: async () => data, open: vi.fn() };
-  const el = document.createElement('div'); document.body.append(el);
+  const el = document.createElement('div');
+  document.body.append(el);
   const root = createRoot(el);
   try {
     await act(async () => root.render(<App repository={repository} authenticated />));
+    expect(el.textContent).not.toContain('¡Intercambio aceptado!');
+    expect(el.querySelector('[aria-label="1 pendientes"]')).toBeTruthy();
+    const tradesNav = [...el.querySelectorAll('nav button')].find(b => b.textContent?.includes('Intercambios'));
+    expect(tradesNav).toBeTruthy();
+    await act(async () => { (tradesNav as HTMLButtonElement).click(); });
+    expect(location.hash).toBe('#/intercambios');
     expect(el.textContent).toContain('¡Intercambio aceptado!');
     expect(el.textContent).toContain(received.title);
-    const button = [...el.querySelectorAll('button')].find(b => b.textContent?.includes('Ver mi colección'));
-    expect(button).toBeTruthy();
-    await act(async () => { button!.click(); });
-    expect(rpc).toHaveBeenCalledWith('ack_trade_mvp_acceptance', { tid: trade.id });
-    expect(location.hash).toBe('#/coleccion');
-  } finally { await act(async () => root.unmount()); el.remove(); }
+  } finally {
+    await act(async () => root.unmount());
+    el.remove();
+  }
 });

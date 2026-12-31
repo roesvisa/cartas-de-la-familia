@@ -178,7 +178,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const timer = window.setTimeout(
       () => setReveal(prev => (prev && prev.phase === 'exchange' ? { ...prev, phase: 'faceDown' } : prev)),
-      reduced ? 0 : 1950,
+      reduced ? 0 : 2600,
     );
     return () => window.clearTimeout(timer);
   }, [reveal]);
@@ -830,18 +830,14 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                 </div>
                 <div className={s.swapStage} role="img" aria-label={`Intercambiando una carta con ${reveal.partnerName}`}>
                   <div className={s.swapMidLine} />
-                  <div className={s.swapActorTop}>
-                    <HandSilhouette className={s.swapHandTop} />
-                    <span className={`${s.swapCardMini} ${s.cardBackFrame}`} data-rarity={visualRarity(reveal.card.category)}>
-                      <CardBack />
-                    </span>
-                  </div>
-                  <div className={s.swapActorBottom}>
-                    <span className={`${s.swapCardMini} ${s.cardBackFrame}`} data-rarity={visualRarity(reveal.card.category)}>
-                      <CardBack />
-                    </span>
-                    <HandSilhouette className={s.swapHandBottom} />
-                  </div>
+                  <span className={`${s.swapCardSlotLeft} ${s.cardBackFrame}`} data-rarity={visualRarity(reveal.card.category)}>
+                    <CardBack />
+                  </span>
+                  <span className={`${s.swapCardSlotRight} ${s.cardBackFrame}`} data-rarity={visualRarity(reveal.card.category)}>
+                    <CardBack />
+                  </span>
+                  <HandSilhouette className={s.swapHandTop} />
+                  <HandSilhouette className={s.swapHandBottom} />
                 </div>
                 <button
                   type="button"

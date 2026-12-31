@@ -1353,10 +1353,10 @@
   color: var(--m-muted);
 }
 
-/* Exchange table animation: two hands slide face-down cards & swap */
+/* Exchange table animation: hands and cards animate independently so each hand drops one card and takes the other */
 .swapStage {
   position: relative;
-  width: min(100%, 300px);
+  width: min(100%, 304px);
   height: 360px;
   border-radius: 26px;
   background:
@@ -1375,65 +1375,87 @@
   background: linear-gradient(90deg, transparent, rgba(248, 203, 101, 0.28), transparent);
 }
 
-.swapActorTop,
-.swapActorBottom {
+.swapCardSlotLeft,
+.swapCardSlotRight {
   position: absolute;
+  top: 50%;
   left: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 96px;
-  margin-left: -48px;
-  will-change: transform;
-}
-
-.swapActorTop {
-  top: 14px;
-  animation: swapTopMotion 1950ms cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
-}
-
-.swapActorBottom {
-  bottom: 14px;
-  animation: swapBottomMotion 1950ms cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
-}
-
-.swapCardMini {
   width: 78px;
   aspect-ratio: 3 / 4;
+  margin-left: -39px;
+  margin-top: -52px;
+  will-change: transform, opacity;
+}
+
+.swapCardSlotLeft {
+  z-index: 2;
+  animation: cardDropLeftTakeBottom 2600ms cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
+}
+
+.swapCardSlotRight {
+  z-index: 2;
+  animation: cardDropRightTakeTop 2600ms cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
 }
 
 .swapHandTop,
 .swapHandBottom {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
   width: 58px;
-  height: 38px;
+  height: 40px;
+  margin-left: -29px;
+  margin-top: -20px;
   color: #e6d6f2;
-  opacity: 0.9;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.48));
+  opacity: 0.96;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.52));
+  will-change: transform, opacity;
+  pointer-events: none;
 }
 
 .swapHandTop {
-  margin-bottom: -10px;
-  transform: rotate(180deg);
+  animation: handTopSwap 2600ms cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
 }
 
 .swapHandBottom {
-  margin-top: -10px;
+  animation: handBottomSwap 2600ms cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
 }
 
-@keyframes swapTopMotion {
-  0% { transform: translate(-22px, -110px) rotate(-6deg); opacity: 0.2; }
-  30% { transform: translate(-18px, 68px) rotate(-3deg); opacity: 1; }
-  48% { transform: translate(-4px, 76px) rotate(-1deg); }
-  62% { transform: translate(18px, 68px) rotate(4deg); }
-  100% { transform: translate(22px, -18px) rotate(2deg); opacity: 0.95; }
+/* Card from top person lands on LEFT (-52px), rests, then you pull it DOWN (+136px) */
+@keyframes cardDropLeftTakeBottom {
+  0% { transform: translate(-52px, -170px) rotate(-5deg); opacity: 0.25; }
+  26% { transform: translate(-52px, 0) rotate(-2deg); opacity: 1; }
+  62% { transform: translate(-52px, 0) rotate(-2deg); opacity: 1; }
+  100% { transform: translate(-52px, 148px) rotate(-1deg); opacity: 0.95; }
 }
 
-@keyframes swapBottomMotion {
-  0% { transform: translate(22px, 110px) rotate(6deg); opacity: 0.2; }
-  30% { transform: translate(18px, -68px) rotate(3deg); opacity: 1; }
-  48% { transform: translate(4px, -76px) rotate(1deg); }
-  62% { transform: translate(-18px, -68px) rotate(-4deg); }
-  100% { transform: translate(-22px, 18px) rotate(-2deg); opacity: 0.95; }
+/* Card from bottom (you) lands on RIGHT (+52px), rests, then they pull it UP (-136px) */
+@keyframes cardDropRightTakeTop {
+  0% { transform: translate(52px, 170px) rotate(5deg); opacity: 0.25; }
+  26% { transform: translate(52px, 0) rotate(2deg); opacity: 1; }
+  62% { transform: translate(52px, 0) rotate(2deg); opacity: 1; }
+  100% { transform: translate(52px, -148px) rotate(1deg); opacity: 0.95; }
+}
+
+/* Their hand: carries card to LEFT -> releases & lifts -> moves empty to RIGHT -> grabs -> pulls UP */
+@keyframes handTopSwap {
+  0% { transform: translate(-52px, -214px) rotate(180deg) scale(1); opacity: 0.2; }
+  26% { transform: translate(-52px, -44px) rotate(180deg) scale(1); opacity: 1; }
+  36% { transform: translate(-52px, -58px) rotate(180deg) scale(1.08); opacity: 0.92; }
+  54% { transform: translate(52px, -58px) rotate(180deg) scale(1.08); opacity: 0.92; }
+  62% { transform: translate(52px, -44px) rotate(180deg) scale(1); opacity: 1; }
+  100% { transform: translate(52px, -192px) rotate(180deg) scale(1); opacity: 0.95; }
+}
+
+/* Your hand: carries card to RIGHT -> releases & lifts -> moves empty to LEFT -> grabs -> pulls DOWN */
+@keyframes handBottomSwap {
+  0% { transform: translate(52px, 214px) scale(1); opacity: 0.2; }
+  26% { transform: translate(52px, 44px) scale(1); opacity: 1; }
+  36% { transform: translate(52px, 58px) scale(1.08); opacity: 0.92; }
+  54% { transform: translate(-52px, 58px) scale(1.08); opacity: 0.92; }
+  62% { transform: translate(-52px, 44px) scale(1); opacity: 1; }
+  100% { transform: translate(-52px, 192px) scale(1); opacity: 0.95; }
 }
 
 /* Large face-down card waiting to be flipped */
@@ -1523,8 +1545,10 @@
   .tab,
   .vitrinaButton,
   .sheetDialog,
-  .swapActorTop,
-  .swapActorBottom,
+  .swapCardSlotLeft,
+  .swapCardSlotRight,
+  .swapHandTop,
+  .swapHandBottom,
   .faceDownButton {
     animation: none !important;
     transition: none !important;
