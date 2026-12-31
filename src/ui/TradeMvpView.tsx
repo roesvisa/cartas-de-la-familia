@@ -254,21 +254,21 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
     [outgoing],
   );
 
-  async function mutate(fn: () => PromiseLike<{ error: { message: string } | null; data: unknown }>, after?: () => void) {
-    if (busy) return false;
+  async function mutate(fn: () => PromiseLike<{ error: { message: string } | null; data: unknown }>, after?: () => void): Promise<{ ok: boolean; data: unknown }> {
+    if (busy) return { ok: false, data: null };
     setBusy(true);
     setError('');
     try {
       const result = await fn();
-      if (result.error) { setError(result.error.message); return false; }
+      if (result.error) { setError(result.error.message); return { ok: false, data: null }; }
       after?.();
       notifyMetricsChanged();
       window.dispatchEvent(new Event('trade-mvp-updated'));
       await load(true);
-      return true;
+      return { ok: true, data: result.data };
     } catch {
       setError('No pudimos completar la acción. Inténtalo de nuevo.');
-      return false;
+      return { ok: false, data: null };
     } finally {
       setBusy(false);
     }
@@ -639,8 +639,20 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                                 className={s.primary}
                                 disabled={busy}
                                 onClick={async () => {
-                                  const ok = await mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: true }), onChanged);
-                                  if (ok && offered) startReveal(offered, shortName(t.fromUser.name));
+                                  const res = await mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: true }), onChanged);
+                                  const payload = (res.data ?? null) as { status?: string; reason?: string } | null;
+                                  if (!res.ok) return;
+                                  if (payload?.status === 'accepted' && offered) {
+                                    startReveal(offered, shortName(t.fromUser.name));
+                                    return;
+                                  }
+                                  if (payload?.status === 'cancelled') {
+                                    setError(
+                                      payload.reason === 'expired'
+                                        ? 'Esta propuesta venció y no se intercambió ninguna carta.'
+                                        : 'No se completó el intercambio: ya tienes esa carta o ya no quedan copias repetidas disponibles.',
+                                    );
+                                  }
                                 }}
                               >
                                 <Check size={16} /> Aceptar y revelar

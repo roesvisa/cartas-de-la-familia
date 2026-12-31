@@ -222,3 +222,48 @@ it('agrupa propuestas recibidas por la misma carta solicitada como Opción A y O
     el.remove();
   }
 });
+
+it('no abre la animación de revelación si el servidor cancela la propuesta por copia o carta no disponible', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const data = createFixture();
+  const cards = data.cards.slice(0, 2);
+  const incomingOffer: Trade = {
+    id: 'in-cancel', collectionId: 'familia-2026',
+    fromUser: { id: 'p1', name: 'Sofía Morales', initials: 'SM' },
+    toUser: data.user,
+    offeredCards: [cards[1].id], requestedCards: [cards[0].id],
+    offeredPoints: 1, requestedPoints: 1, status: 'pending',
+    createdAt: new Date().toISOString(),
+  };
+  rpc.mockImplementation(async (name: string) => ({
+    error: null,
+    data: name === 'respond_trade'
+      ? { status: 'cancelled', reason: 'unavailable' }
+      : name === 'trade_mvp_state'
+        ? { enabled: true, watchIds: [], availableCardIds: [] }
+        : name === 'trade_partners'
+          ? []
+          : name === 'list_trades'
+            ? [incomingOffer]
+            : {},
+  }));
+  const el = document.createElement('div');
+  document.body.append(el);
+  const root = createRoot(el);
+  try {
+    await act(async () => root.render(
+      <TradeMvpView collectionId="familia-2026" currentUser={data.user} cards={cards} quantities={{ [cards[0].id]: 2, [cards[1].id]: 1 }} authenticated onChanged={vi.fn()} />,
+    ));
+    const reqTab = [...el.querySelectorAll('button[role="tab"]')].find(b => b.textContent?.includes('Propuestas'));
+    await act(async () => { (reqTab as HTMLButtonElement).click(); });
+    const acceptBtn = [...el.querySelectorAll('button')].find(b => b.textContent?.includes('Aceptar y revelar'));
+    expect(acceptBtn).toBeTruthy();
+    await act(async () => { (acceptBtn as HTMLButtonElement).click(); });
+    expect(el.textContent).not.toContain('¡Cambio en curso!');
+    expect(el.textContent).not.toContain('Toca para voltear');
+    expect(el.textContent).toContain('No se completó el intercambio');
+  } finally {
+    await act(async () => root.unmount());
+    el.remove();
+  }
+});
