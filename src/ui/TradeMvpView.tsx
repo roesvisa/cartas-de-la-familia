@@ -123,7 +123,14 @@ function rarityPlural(category: string): string {
 
 function expiryLabel(expiresAt?: string | null): string {
   if (!expiresAt) return 'Vence en 48 h';
-  return `Vence el ${new Date(expiresAt).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}`;
+  const diffMs = new Date(expiresAt).getTime() - Date.now();
+  if (Number.isNaN(diffMs)) return 'Vence en 48 h';
+  if (diffMs <= 0) return 'Vencida';
+  const mins = Math.ceil(diffMs / 60_000);
+  if (mins < 60) return `Vence en ${mins} min`;
+  const hours = Math.round(diffMs / 3_600_000);
+  if (hours <= 72) return `Vence en ${hours} h`;
+  return `Vence el ${new Date(expiresAt).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}`;
 }
 
 function Avatar({ user, className }: { user: User; className: string }) {
@@ -652,8 +659,9 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                       {group.offers.map((t, index) => {
                         const offered = byId.get(t.offeredCards[0]);
                         const optionLetter = String.fromCharCode(65 + index);
+                        const single = group.offers.length === 1;
                         return (
-                          <div className={s.optionItem} key={t.id}>
+                          <div className={`${s.optionItem} ${single ? s.optionItemSingle : ''}`} key={t.id}>
                             <div className={s.optionTop}>
                               <div className={s.pairThumb} aria-hidden="true">
                                 {offered ? (
@@ -663,9 +671,11 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                                 )}
                               </div>
                               <div className={s.optionText}>
-                                {group.offers.length > 1 && <span className={s.optionBadge}>Opción {optionLetter}</span>}
+                                {single
+                                  ? <span className={s.optionEyebrow}>Te ofrecen</span>
+                                  : <span className={s.optionBadge}>Opción {optionLetter}</span>}
                                 <strong>{offered ? `N.º ${offered.number} · ${offered.title}` : 'Carta'}</strong>
-                                <span>De {shortName(t.fromUser.name)} · {expiryLabel(t.expiresAt)}</span>
+                                <span>{single ? expiryLabel(t.expiresAt) : `De ${shortName(t.fromUser.name)} · ${expiryLabel(t.expiresAt)}`}</span>
                               </div>
                             </div>
                             <div className={s.actions}>
@@ -673,6 +683,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                                 type="button"
                                 className={s.primary}
                                 disabled={busy}
+                                aria-label={`Aceptar y revelar ${offered ? `N.º ${offered.number}` : 'carta'} de ${shortName(t.fromUser.name)}`}
                                 onClick={async () => {
                                   const res = await mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: true }), onChanged);
                                   const payload = (res.data ?? null) as { status?: string; reason?: string } | null;
@@ -696,6 +707,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                                 type="button"
                                 className={s.secondary}
                                 disabled={busy}
+                                aria-label={`Rechazar oferta ${offered ? `N.º ${offered.number}` : ''} de ${shortName(t.fromUser.name)}`}
                                 onClick={() => void mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: false }))}
                               >
                                 Rechazar
@@ -725,13 +737,14 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                   <article className={s.outgoingRow} key={t.id}>
                     <Avatar user={t.toUser} className={s.avatar} />
                     <div className={s.personMeta}>
-                      <strong>A {shortName(t.toUser.name)}: {give ? `N.º ${give.number}` : 'Carta'} → {get ? `N.º ${get.number}` : 'Carta'}</strong>
-                      <span>{expiryLabel(t.expiresAt)}</span>
+                      <strong>{give ? give.title : 'Carta'} → {get ? get.title : 'Carta'}</strong>
+                      <span>Para {shortName(t.toUser.name)} · {expiryLabel(t.expiresAt)}</span>
                     </div>
                     <button
                       type="button"
                       className={s.dangerText}
                       disabled={busy}
+                      aria-label={`Cancelar propuesta ${give ? `N.º ${give.number}` : ''} por ${get ? `N.º ${get.number}` : ''} a ${shortName(t.toUser.name)}`}
                       onClick={() => void mutate(() => supabase.rpc('cancel_trade', { tid: t.id }))}
                     >
                       Cancelar

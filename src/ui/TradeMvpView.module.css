@@ -310,6 +310,7 @@
   justify-content: center;
   min-height: 44px;
   padding: 6px 12px;
+  border: 1px solid rgba(245, 147, 168, 0.28);
   border-radius: 10px;
   background: rgba(245, 147, 168, 0.12);
   color: var(--m-danger);
@@ -964,6 +965,21 @@
   background: rgba(16, 12, 22, 0.45);
 }
 
+.optionItemSingle {
+  padding: 2px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.optionEyebrow {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--m-gold);
+}
+
 .optionTop {
   display: flex;
   align-items: center;
@@ -1213,7 +1229,7 @@
 
 /* Collapsible Historial accordion */
 .historyAccordion {
-  margin-top: 4px;
+  margin-top: 12px;
   border: 1px solid var(--m-hairline);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.02);
@@ -1259,7 +1275,7 @@
 }
 
 .historyChevron {
-  color: var(--m-dim);
+  color: var(--m-muted);
   transition: transform 200ms ease;
 }
 
