@@ -54,7 +54,7 @@ it('avisa al remitente, revela la carta con Continuar y marca visto el intercamb
       <TradeMvpView collectionId="familia-2026" currentUser={data.user} cards={cards} quantities={{ [cards[0].id]: 1, [cards[1].id]: 1 }} authenticated onChanged={vi.fn()} />,
     ));
     expect(el.textContent).toContain('¡Intercambio aceptado!');
-    expect(el.textContent).toContain(cards[1].title);
+    expect(el.textContent).not.toContain(cards[1].title);
     const openBanner = [...el.querySelectorAll('button')].find(b => b.textContent?.includes('Revelar'));
     expect(openBanner).toBeTruthy();
     await act(async () => { openBanner!.click(); });

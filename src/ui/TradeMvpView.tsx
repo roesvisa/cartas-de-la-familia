@@ -363,10 +363,6 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
             <span className={s.bannerIcon} aria-hidden="true"><Sparkles size={18} /></span>
             <span className={s.bannerBody}>
               <strong>¡Intercambio aceptado!</strong>
-              <span>
-                Ya tienes {receivedCard ? `N.º ${receivedCard.number} · ${receivedCard.title}` : 'tu carta nueva'}
-                {acceptedUnread.length > 1 ? ` y ${acceptedUnread.length - 1} más` : ''}
-              </span>
             </span>
             <span className={s.bannerCta}>Revelar</span>
           </button>

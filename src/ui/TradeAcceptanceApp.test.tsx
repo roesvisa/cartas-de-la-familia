@@ -38,8 +38,10 @@ it('mantiene Inicio limpio y enciende el indicador del navbar cuando aceptan una
     expect(tradesNav).toBeTruthy();
     await act(async () => { (tradesNav as HTMLButtonElement).click(); });
     expect(location.hash).toBe('#/intercambios');
-    expect(el.textContent).toContain('¡Intercambio aceptado!');
-    expect(el.textContent).toContain(received.title);
+    const banner = [...el.querySelectorAll('button')].find(b => b.textContent?.includes('¡Intercambio aceptado!'));
+    expect(banner).toBeTruthy();
+    expect(banner!.textContent).toContain('Revelar');
+    expect(banner!.textContent).not.toContain(received.title);
   } finally {
     await act(async () => root.unmount());
     el.remove();
