@@ -371,22 +371,27 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
             {page === "album" && (
               <section className={s.album}>
                 <header className={s.albumHeader}>
-                  {festive ? <div className={s.seasonalTitle}><h1>{birthdayView ? "Cumpleaños" : "Mi colección"}</h1>{!birthdayView && <SeasonalBadge />}</div> : <h1>{birthdayView ? "Cumpleaños" : "Mi colección"}</h1>}
-                  {!birthdayView && (() => {
-                    const spares = Math.max(0, stats.ownedTotal - stats.unique);
-                    const pct = stats.total > 0 ? Math.min(100, Math.round((stats.unique / stats.total) * 100)) : 0;
-                    return (
-                      <>
+                  <div className={s.albumHeaderLeft}>
+                    <h1>{birthdayView ? "Cumpleaños" : "Mi colección"}</h1>
+                    {!birthdayView && (() => {
+                      const spares = Math.max(0, stats.ownedTotal - stats.unique);
+                      return (
                         <p className={s.albumSubtitle}>
                           {stats.unique} / {stats.total} cartas · {spares} {spares === 1 ? "repetida" : "repetidas"}
                         </p>
-                        <div className={s.albumProgressTrack} aria-hidden="true">
-                          <span className={s.albumProgressFill} style={{ width: `${pct}%` }} />
-                        </div>
-                      </>
-                    );
-                  })()}
+                      );
+                    })()}
+                  </div>
+                  {festive && !birthdayView && <SeasonalBadge />}
                 </header>
+                {!birthdayView && (
+                  <div className={s.albumProgressTrack} aria-hidden="true">
+                    <span
+                      className={s.albumProgressFill}
+                      style={{ width: `${stats.total > 0 ? Math.min(100, Math.round((stats.unique / stats.total) * 100)) : 0}%` }}
+                    />
+                  </div>
+                )}
                 {data.birthdayAccess && birthday.cards.length > 0 && <div className={s.collectionPicker}>
                   <select aria-label="Cambiar colección" value={birthdayView ? "birthday" : "season"} onChange={event => {
                     setAlbumView(event.target.value as "season" | "birthday"); setFilter("Todas"); setQuery(""); albumScrollTop.current = null;
