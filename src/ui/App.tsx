@@ -8,7 +8,7 @@ import { preload } from "react-dom";
 import {
   Search,
   LockKeyhole,
-  CalendarDays,
+  Clock,
 } from "lucide-react";
 import type { CollectionRepository } from "../data/repository";
 import { supabase } from "../data/supabaseClient";
@@ -332,10 +332,12 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                 {data.birthdayAccess && birthday.event && <BirthdayInvitation onOpen={startBirthday}/>}
                 <section className={`${s.packPanel} ${festive ? s.seasonalPackPanel : ""}`}>
                   <SeasonalRibbon />
-                  <h2>Sobres disponibles</h2>
-                  <span className={s.pill}>
-                    <b>{available}</b> de 3
-                  </span>
+                  <div className={s.packHeader}>
+                    <h2>Sobres disponibles</h2>
+                    <span className={s.pill}>
+                      <b>{available}</b> de 3
+                    </span>
+                  </div>
                   <div className={s.packSlots}>
                     {[0, 1, 2].map((i) =>
                       i < available ? (
@@ -345,7 +347,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                       ) : (
                         <div
                           key={i}
-                          className={s.lockedPack}
+                          className={`${s.lockedPack} ${i === available ? s.lockedPackNext : ""}`}
                           aria-label="Espacio sin sobre"
                         >
                           <LockKeyhole />
@@ -362,7 +364,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                   )}
                   {!authenticated && available < 3 && (
                     <p className={s.timer}>
-                      <CalendarDays size={18} /> Próximo sobre diario: simulado
+                      <Clock size={18} aria-hidden="true" /> Próximo sobre diario: simulado
                     </p>
                   )}
                 </section>

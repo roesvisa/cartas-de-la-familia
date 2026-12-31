@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { remainingPackMinutes, formatPackCountdown } from '../application/packCountdown';
 import s from './App.module.css';
 
@@ -29,7 +29,7 @@ export function PackCountdown({ nextPackAt, serverNow, onReady }: {
     return () => window.clearInterval(timer);
   }, [nextPackAt, serverNow, onReady]);
   return <p className={s.timer} role="timer" aria-live="off">
-    <CalendarDays size={18} aria-hidden="true" />
+    <Clock size={18} aria-hidden="true" />
     {minutes === null ? 'Consultando próximo sobre…' : minutes === 0 ? 'Actualizando sobres…' : formatPackCountdown(minutes)}
   </p>;
 }

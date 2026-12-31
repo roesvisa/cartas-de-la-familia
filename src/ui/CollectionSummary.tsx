@@ -36,14 +36,20 @@ export function CollectionSummary({ unique, capacity, ownedTotal, rank, onRankin
   const artwork = useCollectionArtwork();
   const home = rank !== undefined;
   const Metric = home ? "button" : "div";
+  const pct = capacity > 0 ? Math.min(100, Math.round((unique / capacity) * 100)) : 0;
   return (
     <div className={`${s.panel} ${home ? s.home : s.collection}`}>
       <SeasonalHolly />
       <Metric className={`${s.metric} ${home ? s.collectionLink : ""}`} onClick={home ? onCollection : undefined}>
         {home && <img src={artwork.summary} alt="" />}
-        <div>
+        <div className={s.metricBody}>
           <span>{home ? "Mi colección" : "Cartas distintas"}</span>
           <p><strong>{count(unique)}</strong> / {capacity}</p>
+          {home && (
+            <div className={s.miniTrack} aria-hidden="true">
+              <span className={s.miniFill} style={{ width: `${pct}%` }} />
+            </div>
+          )}
         </div>
       </Metric>
       {home ? (

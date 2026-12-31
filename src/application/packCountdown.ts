@@ -4,5 +4,8 @@ export function remainingPackMinutes(nextPackAt: string, serverNow: string, elap
   return Number.isFinite(remaining) ? Math.max(0, Math.ceil(remaining / 60_000)) : null;
 }
 export function formatPackCountdown(minutes: number) {
-  return `Próximo sobre en ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hours === 0) return `Próximo sobre en ${mins} min`;
+  return `Próximo sobre en ${hours} h ${mins} min`;
 }

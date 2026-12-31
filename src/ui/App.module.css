@@ -235,7 +235,7 @@
   box-shadow: 0 0 0 2px #16131e;
 }
 .home {
-  padding: 0 16px;
+  padding: 0 20px;
 }
 .homeHeader {
   overflow: hidden;
@@ -262,7 +262,8 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #ffffff16;
+  border: 1px solid rgba(214, 189, 232, 0.28);
+  background: #2b1e38;
   display: grid;
   place-items: center;
 }
@@ -302,15 +303,24 @@
 .packPanel {
   margin-top: 18px;
   display: grid;
-  gap: clamp(12px, 2.5dvh, 20px);
-  border: 1px solid #b58d9d;
-  border-radius: 24px;
-  background: linear-gradient(120deg, #ffffff12, #ffffff2d);
+  gap: clamp(14px, 2.5dvh, 20px);
+  border: 1px solid rgba(214, 189, 232, 0.16);
+  border-radius: 22px;
+  background: linear-gradient(155deg, #21182c 0%, #15101d 100%);
   padding: 18px clamp(14px, 5vw, 22px);
   text-align: center;
 }
-.packPanel h2 {
-  font-size: 20px;
+.packHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.packHeader h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.packHeader .pill {
   margin: 0;
 }
 .pill {
@@ -353,6 +363,10 @@
   display: grid;
   place-items: center;
   color: #b195bc77;
+}
+.lockedPackNext {
+  border-color: rgba(248, 203, 101, 0.45);
+  color: rgba(248, 203, 101, 0.78);
 }
 .lockedPack svg {
   width: 30px;
