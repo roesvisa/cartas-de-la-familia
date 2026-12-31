@@ -69,7 +69,7 @@ it('avisa al remitente, revela la carta con Continuar y marca visto el intercamb
     await act(async () => { flipBtn!.click(); });
     await act(async () => { vi.advanceTimersByTime(900); });
     expect(el.textContent).toContain('¡Intercambio completado!');
-    expect(el.textContent).toContain('Ya está en tu álbum');
+    expect(el.textContent).toContain('Ya está guardada en tu álbum · Desliza para girarla');
     const continueBtn = [...el.querySelectorAll('button')].find(b => b.textContent === 'Continuar');
     expect(continueBtn).toBeTruthy();
     await act(async () => { continueBtn!.click(); });

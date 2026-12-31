@@ -610,9 +610,11 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                           <div className={s.optionItem} key={t.id}>
                             <div className={s.optionTop}>
                               <div className={s.pairThumb} aria-hidden="true">
-                                <span className={s.cardBackFrame} data-rarity={offered ? visualRarity(offered.category) : 'common'}>
-                                  <CardBack />
-                                </span>
+                                {offered ? (
+                                  <VeiledCardFace card={offered} compact />
+                                ) : (
+                                  <span className={s.cardBackFrame} data-rarity="common"><CardBack /></span>
+                                )}
                               </div>
                               <div className={s.optionText}>
                                 {group.offers.length > 1 && <span className={s.optionBadge}>Opción {optionLetter}</span>}
@@ -923,13 +925,12 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
             {reveal.phase === 'revealed' && (
               <>
                 <div className={s.revealHead}>
-                  <span>¡Intercambio completado!</span>
-                  <h2>N.º {reveal.card.number} · {reveal.card.title}</h2>
+                  <h2>¡Intercambio completado!</h2>
                 </div>
                 <div className={s.revealCardSlot}>
                   <PhysicalCard card={reveal.card} quantity={1} eager />
                 </div>
-                <p className={s.revealHint}>Ya está en tu álbum · Desliza para girarla o voltearla</p>
+                <p className={s.revealHint}>Ya está guardada en tu álbum · Desliza para girarla</p>
                 <button type="button" className={s.primary} disabled={busy} onClick={() => void closeReveal()}>
                   Continuar
                 </button>
