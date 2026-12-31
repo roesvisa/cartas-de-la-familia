@@ -1,3 +1,5 @@
+> Carpeta principal de trabajo: `/Users/rodrigovilches/Documents/NAvidapp/app`. Los recursos originales y diseños locales están en `../recursos/`. La guía local de la carpeta principal está en `../README.md`.
+
 # Cartas de la Familia
 
 Aplicación mobile first de colecciones de cartas, con React, TypeScript, Vite, CSS Modules y Supabase. El frontend está publicado en [GitHub Pages](https://roesvisa.github.io/cartas-de-la-familia/); autenticación, permisos, inventarios y sorteos viven en Supabase.
@@ -44,6 +46,8 @@ El administrador muestra actividad, últimas aperturas y entradas, cartas única
 - `supabase/migrations/`: evolución versionada de la base; no volver a aplicar manualmente sobre el proyecto que ya las tiene.
 - `supabase/tests/`: permisos, aislamiento, sorteos, reposición e idempotencia.
 - [Continuidad y límites de la prueba de cumpleaños](docs/continuidad.md).
+- [Intercambios: decisiones del MVP y versión 2](docs/intercambios-mvp.md).
+- [Intercambios: avance local y tareas pendientes](docs/intercambios-avance.md).
 - [Imágenes y Storage](docs/imagenes-storage.md).
 - [Probabilidades de sobres](docs/probabilidades-sobres.md).
 - [Validación de revelación especial móvil](docs/mobile-special-reveal-validation.md).

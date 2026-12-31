@@ -83,6 +83,7 @@ export interface TradePartnerDuplicate {
 
 export interface TradePartner extends User {
   duplicates: TradePartnerDuplicate[];
+  needs?: string[];
 }
 
 export interface Trade {
@@ -97,4 +98,6 @@ export interface Trade {
   status: "pending" | "accepted" | "rejected" | "cancelled";
   createdAt: string;
   resolvedAt?: string | null;
+  expiresAt?: string | null;
+  resolutionReason?: 'expired' | 'unavailable' | 'participation_disabled' | 'legacy' | null;
 }

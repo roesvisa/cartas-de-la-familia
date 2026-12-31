@@ -1,5 +1,7 @@
 # Guía de continuidad para otra IA
 
+> **Intercambios:** el MVP y su alcance actual están documentados en [intercambios-mvp.md](intercambios-mvp.md) y [intercambios-avance.md](intercambios-avance.md). Solo las dos cuentas de prueba de Cartas de la Familia tienen acceso; no confundirlo con la prueba anterior de puntos.
+
 Actualizada: 27 de diciembre de 2026. Base funcional publicada: commit `6b4620b` (sorpresa privada y álbum de cumpleaños). Esta guía acompaña el código; si una decisión cambió después, revisar migraciones, commits y pruebas antes de ejecutar acciones.
 
 ## Empezar aquí
@@ -13,7 +15,7 @@ Actualizada: 27 de diciembre de 2026. Base funcional publicada: commit `6b4620b`
 Repositorio: `https://github.com/roesvisa/cartas-de-la-familia`.
 Sitio: `https://roesvisa.github.io/cartas-de-la-familia/`.
 Proyecto Supabase: `bkkyustjpclrssqrkrck`.
-Ruta local de esta entrega: `outputs/recuerdos` dentro del espacio de trabajo original. Un clon nuevo del repositorio tiene directamente los archivos de esa carpeta en su raíz.
+Ruta local principal actual: `/Users/rodrigovilches/Documents/NAvidapp/app`. La carpeta de materiales originales está en `/Users/rodrigovilches/Documents/NAvidapp/recursos`. La ruta anterior `outputs/recuerdos` se conserva como respaldo. Un clon nuevo del repositorio contiene directamente los archivos de `app/` en su raíz, pero no los materiales locales de `recursos/`.
 
 ## Reglas que hay que conservar
 

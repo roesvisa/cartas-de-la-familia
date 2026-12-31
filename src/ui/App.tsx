@@ -11,6 +11,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import type { CollectionRepository } from "../data/repository";
+import { supabase } from "../data/supabaseClient";
 import { COLLECTION_ID } from "../data/fixtures";
 import { useCollection } from "../application/useCollection";
 import { progress, ranking } from "../domain/collection";
@@ -29,7 +30,7 @@ import { CollectionGrid } from "./CollectionGrid";
 import { SwipeToOpen } from "./SwipeToOpen";
 import { PackCountdown } from "./PackCountdown";
 import { PackReveal } from "./PackReveal";
-import { TradesView } from "./TradesView";
+import { TradeMvpView } from "./TradeMvpView";
 import { RankingBoard } from "./RankingBoard";
 import { CollectionSummary } from "./CollectionSummary";
 import { ProfileMenu } from "./ProfileMenu";
@@ -138,6 +139,22 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     inv = data?.inventories.find(
       (i) => i.userId === data.user.id && i.collectionId === data.collection.id,
     );
+  useEffect(() => {
+    if (!authenticated || !data?.tradesAccess) { setPendingTrades(0); return; }
+    let active = true;
+    const refreshTrades = async () => {
+      if (document.visibilityState === 'hidden') return;
+      const result = await supabase.rpc('list_trades', { cid: data.collection.id });
+      if (active && !result.error && Array.isArray(result.data)) {
+        setPendingTrades(result.data.filter((trade: { status: string; toUser: { id: string } }) => trade.status === 'pending' && trade.toUser.id === data.user.id).length);
+      }
+    };
+    void refreshTrades();
+    window.addEventListener('focus', refreshTrades);
+    document.addEventListener('visibilitychange', refreshTrades);
+    const timer = window.setInterval(() => { void refreshTrades(); }, 60_000);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refreshTrades); document.removeEventListener('visibilitychange', refreshTrades); };
+  }, [authenticated, data?.tradesAccess, data?.collection.id, data?.user.id]);
   const stats = progress(data?.cards ?? [], inv),
     available = data?.packs.filter((p) => p.status === "available").length ?? 0;
   const catalogReady = (data?.cards.filter(card => card.availableInPacks !== false).length ?? 0) >= 2;
@@ -292,6 +309,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                   <h1>¡Hola, {data.user.name}!</h1>
                   {data.collection.id !== COLLECTION_ID && <p>{data.collection.name}</p>}
                 </header>
+                {pendingTrades > 0 && data.tradesAccess && <button type="button" className={s.tradeNotice} onClick={() => navigate("trades")}>Tienes {pendingTrades} {pendingTrades === 1 ? 'propuesta de intercambio recibida' : 'propuestas de intercambio recibidas'}. Ver propuestas</button>}
                 <CollectionSummary
                   unique={stats.unique}
                   capacity={stats.total}
@@ -397,7 +415,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
               </section>
             )}
             {page === "trades" && data.tradesAccess && (
-              <TradesView
+              <TradeMvpView
                 collectionId={data.collection.id}
                 currentUser={data.user}
                 cards={data.cards}

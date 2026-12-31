@@ -52,10 +52,22 @@ try {
    await db.query(sql);
    const after=(await db.query('select * from public.cards order by id')).rows;
    check(JSON.stringify(after)===JSON.stringify(before),'Migration repairs lowercase rarity without changing any other card fields');
+  } else if(file.includes('trade_mvp_test_only')) {
+   await db.query('alter table auth.users disable trigger enroll_invited_user');
+   await db.query(`insert into auth.users(id,email) values
+    ('00000000-0000-4000-8000-000000000901','pruebas@familia.cl'),
+    ('00000000-0000-4000-8000-000000000902','pruebas2@familia.cl'),
+    ('00000000-0000-4000-8000-000000000903','pruebaweed@familia.cl'),
+    ('00000000-0000-4000-8000-000000000904','normal@example.invalid');
+    insert into private.collection_test_accounts(user_id,collection_id) values
+    ('00000000-0000-4000-8000-000000000901','familia-2026'),
+    ('00000000-0000-4000-8000-000000000902','familia-2026'),
+    ('00000000-0000-4000-8000-000000000903','naviweed');`);
+   await db.query(sql);
   } else await db.query(sql);
  }
  await db.query('alter table auth.users disable trigger enroll_invited_user');
- for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','naviweed_daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql','admin_member_cards.sql','admin_card_preview.sql','admin_member_activity.sql','isolated_test_account.sql','private_collection_memberships.sql','private_animated_test_card.sql','private_birthday_surprise_flow.sql']) {
+ for(const file of ['isolation.sql','ranking_ties.sql','daily_packs.sql','naviweed_daily_packs.sql','category_normalization.sql','admin_metrics.sql','family_password.sql','admin_member_cards.sql','admin_card_preview.sql','admin_member_activity.sql','isolated_test_account.sql','private_collection_memberships.sql','private_animated_test_card.sql','private_birthday_surprise_flow.sql','trade_mvp.sql']) {
   await db.query(await readFile(`supabase/tests/${file}`,'utf8'));checks++;console.log(`PASS ${file}`);
  }
  await db.query(await readFile('supabase/tests/weighted_packs.sql','utf8'));checks++;console.log('PASS weighted_packs.sql');
@@ -84,7 +96,23 @@ try {
  check(Number((await db.query('select sum(quantity) n from public.inventory where user_id=$1',[uid])).rows[0].n)===21,'Concurrent distinct packs credit six');
  check((await db.query(`select quantity from public.inventory where user_id=$1 and card_id='moment-3'`,[uid])).rowCount===1,'Second concurrent opening sees streak 1 and guarantees missing card');
  check((await db.query('select consecutive_duplicate_packs n from public.memberships where user_id=$1',[uid])).rows[0].n===0,'Concurrent guarantee resets streak');
- console.log('PASS real concurrent same-pack and distinct-pack openings');
+ await db.query(`insert into private.test_trade_inventories(user_id,collection_id,card_id,quantity) values
+ ('00000000-0000-4000-8000-000000000901','familia-2026','moment-1',2),
+ ('00000000-0000-4000-8000-000000000901','familia-2026','moment-3',2),
+ ('00000000-0000-4000-8000-000000000902','familia-2026','moment-2',2);`);
+ const a=server.getPgClient(),b1=server.getPgClient(),b2=server.getPgClient();
+ for(const [client,account] of [[a,'00000000-0000-4000-8000-000000000901'],[b1,'00000000-0000-4000-8000-000000000902'],[b2,'00000000-0000-4000-8000-000000000902']]){
+  await client.connect();clients.push(client);await client.query(`select set_config('request.jwt.claim.sub',$1,false)`,[account]);await client.query('set role authenticated');
+ }
+ await a.query(`select public.set_trade_mvp_participation('familia-2026',true)`);
+ await b1.query(`select public.set_trade_mvp_participation('familia-2026',true)`);
+ const first=(await a.query(`select public.create_trade('familia-2026',$1,array['moment-1'],array['moment-2']) as result`,['00000000-0000-4000-8000-000000000902'])).rows[0].result.id;
+ const second=(await a.query(`select public.create_trade('familia-2026',$1,array['moment-3'],array['moment-2']) as result`,['00000000-0000-4000-8000-000000000902'])).rows[0].result.id;
+ const answers=await Promise.all([b1.query(`select public.respond_trade($1,true) as result`,[first]),b2.query(`select public.respond_trade($1,true) as result`,[second])]);
+ check(answers.map(x=>x.rows[0].result.status).sort().join(',')==='accepted,cancelled','Only one competing trade accepts');
+ check(Number((await db.query(`select quantity from private.test_trade_inventories where user_id='00000000-0000-4000-8000-000000000902' and card_id='moment-2'`)).rows[0].quantity)===1,'Concurrent trades preserve last copy');
+ check(Number((await db.query(`select count(*) n from private.test_trade_inventories where user_id='00000000-0000-4000-8000-000000000902' and card_id in ('moment-1','moment-3')`)).rows[0].n)===1,'Concurrent trades transfer one offered card');
+ console.log('PASS real concurrent pack openings and competing trade acceptances');
  } else console.log('SKIP concurrent connections: use npm run test:backend:native on an unrestricted host');
  // A reproducible PRNG only replaces entropy in this disposable database.
  await db.query(`create or replace function private.pack_random() returns double precision language sql volatile set search_path='' as $$select pg_catalog.random()$$;select setseed(0.20261129);`);
