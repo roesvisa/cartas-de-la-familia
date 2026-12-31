@@ -1,13 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowLeftRight, Bell, Check, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeftRight, Bell, Check, Sparkles } from 'lucide-react';
 import { supabase } from '../data/supabaseClient';
 import type { Card, Trade, TradePartner, User } from '../domain/models';
+import { CardBack } from './CardBack';
+import { PhysicalCard } from './PhysicalCard';
+import { ResourceImage } from './ResourceImage';
+import { visualRarity } from './cardVisualConfig';
 import { notifyMetricsChanged, useMetricsUpdates } from './useMemberPresence';
 import s from './TradeMvpView.module.css';
 
 type Partner = TradePartner & { needs: string[] };
 type State = { enabled: boolean; watchIds: string[]; availableCardIds: string[] };
-type Step = 'list' | 'people' | 'give' | 'review' | 'requests';
+type Tab = 'missing' | 'people' | 'requests';
+type SheetState = { cardId: string; partnerId: string | null; giveId: string | null };
+type RevealState = { card: Card; partnerName: string; ackTradeId?: string };
 
 interface Props {
   collectionId: string;
@@ -24,13 +30,18 @@ export function tradeChoices(card: Card, partners: Partner[], cards: Card[], qua
   const available = partners.filter(p => p.duplicates.some(d => d.cardId === card.id && d.spare > 0));
   return {
     available: availableCardIds.includes(card.id),
-    matches: available.map(p => ({ partner: p, give: mine.filter(c => p.needs.includes(c.id)) }))
+    matches: available
+      .map(p => ({ partner: p, give: mine.filter(c => p.needs.includes(c.id)) }))
       .filter(x => x.give.length > 0),
   };
 }
 
 export function unseenAcceptedTrades(trades: Trade[], userId: string): Trade[] {
   return trades.filter(t => t.status === 'accepted' && t.fromUser.id === userId && !t.fromSeenAt);
+}
+
+function shortName(name: string): string {
+  return name.trim().split(/\s+/)[0] || name;
 }
 
 function statusText(t: Trade): string {
@@ -43,17 +54,32 @@ function statusText(t: Trade): string {
   return 'Pendiente';
 }
 
+function expiryLabel(expiresAt?: string | null): string {
+  if (!expiresAt) return 'Vence en 48 h';
+  return `Vence el ${new Date(expiresAt).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}`;
+}
+
+function Avatar({ user, className }: { user: User; className: string }) {
+  return (
+    <span className={className} aria-hidden="true">
+      {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user.initials}
+    </span>
+  );
+}
+
 export function TradeMvpView({ collectionId, currentUser, cards, quantities, authenticated, onChanged, onPendingCount }: Props) {
   const [state, setState] = useState<State | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [trades, setTrades] = useState<Trade[]>([]);
-  const [step, setStep] = useState<Step>('list');
-  const [cardId, setCardId] = useState<string | null>(null);
-  const [partnerId, setPartnerId] = useState<string | null>(null);
-  const [giveId, setGiveId] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('missing');
+  const [sheet, setSheet] = useState<SheetState | null>(null);
+  const [reveal, setReveal] = useState<RevealState | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const sheetDialogRef = useRef<HTMLDialogElement>(null);
+  const revealDialogRef = useRef<HTMLDialogElement>(null);
+
   const byId = useMemo(() => new Map(cards.map(c => [c.id, c])), [cards]);
 
   const load = useCallback(async (quiet = false) => {
@@ -74,104 +100,673 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
       setError('');
     } catch {
       if (!quiet) setError('No pudimos cargar los intercambios. Inténtalo nuevamente.');
-    } finally { if (!quiet) setLoading(false); }
+    } finally {
+      if (!quiet) setLoading(false);
+    }
   }, [authenticated, collectionId, currentUser.id, onPendingCount]);
 
   useEffect(() => { void load(); }, [load]);
   useMetricsUpdates(authenticated, () => { void load(true); });
 
+  useEffect(() => {
+    const dialog = sheetDialogRef.current;
+    if (!dialog) return;
+    if (sheet) {
+      if (!dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
+    } else if (dialog.open && typeof dialog.close === 'function') {
+      dialog.close();
+    }
+  }, [sheet]);
+
+  useEffect(() => {
+    const dialog = revealDialogRef.current;
+    if (!dialog) return;
+    if (reveal) {
+      if (!dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
+    } else if (dialog.open && typeof dialog.close === 'function') {
+      dialog.close();
+    }
+  }, [reveal]);
+
   const missing = useMemo(() => cards.filter(c => (quantities[c.id] ?? 0) === 0), [cards, quantities]);
-  const choices = useMemo(() => new Map(missing.map(c => [c.id, tradeChoices(c, partners, cards, quantities, state?.availableCardIds ?? [])])), [missing, partners, cards, quantities, state?.availableCardIds]);
+  const ownedCount = cards.length - missing.length;
+  const spareCount = useMemo(
+    () => cards.reduce((acc, c) => acc + Math.max(0, (quantities[c.id] ?? 0) - 1), 0),
+    [cards, quantities],
+  );
+  const choices = useMemo(
+    () => new Map(missing.map(c => [c.id, tradeChoices(c, partners, cards, quantities, state?.availableCardIds ?? [])])),
+    [missing, partners, cards, quantities, state?.availableCardIds],
+  );
   const ready = missing.filter(c => (choices.get(c.id)?.matches.length ?? 0) > 0);
   const waiting = missing.filter(c => (choices.get(c.id)?.matches.length ?? 0) === 0);
-  const selectedCard = cardId ? byId.get(cardId) : null;
-  const selectedChoices = selectedCard ? choices.get(selectedCard.id) : null;
-  const selectedMatch = selectedChoices?.matches.find(x => x.partner.id === partnerId);
-  const selectedGive = giveId ? byId.get(giveId) : null;
   const watchedReady = ready.filter(c => state?.watchIds.includes(c.id));
   const incoming = trades.filter(t => t.status === 'pending' && t.toUser.id === currentUser.id);
   const outgoing = trades.filter(t => t.status === 'pending' && t.fromUser.id === currentUser.id);
   const history = trades.filter(t => t.status !== 'pending');
   const acceptedUnread = unseenAcceptedTrades(trades, currentUser.id);
 
+  const personRows = useMemo(() => {
+    return partners
+      .map(partner => {
+        const matches = missing
+          .map(card => {
+            const match = choices.get(card.id)?.matches.find(x => x.partner.id === partner.id);
+            return match ? { card, give: match.give } : null;
+          })
+          .filter((x): x is { card: Card; give: Card[] } => x !== null);
+        return { partner, matches };
+      })
+      .sort((a, b) => b.matches.length - a.matches.length || a.partner.name.localeCompare(b.partner.name, 'es'));
+  }, [partners, missing, choices]);
+
+  const hasPendingProposal = useCallback(
+    (partnerId: string, giveCardId: string, getCardId: string) => outgoing.some(
+      t => t.toUser.id === partnerId && t.offeredCards[0] === giveCardId && t.requestedCards[0] === getCardId,
+    ),
+    [outgoing],
+  );
+
   async function mutate(fn: () => PromiseLike<{ error: { message: string } | null; data: unknown }>, after?: () => void) {
-    if (busy) return;
-    setBusy(true); setError('');
+    if (busy) return false;
+    setBusy(true);
+    setError('');
     try {
       const result = await fn();
-      if (result.error) { setError(result.error.message); return; }
+      if (result.error) { setError(result.error.message); return false; }
       after?.();
       notifyMetricsChanged();
       window.dispatchEvent(new Event('trade-mvp-updated'));
       await load(true);
-    } catch { setError('No pudimos completar la acción. Inténtalo de nuevo.'); }
-    finally { setBusy(false); }
+      return true;
+    } catch {
+      setError('No pudimos completar la acción. Inténtalo de nuevo.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function cardRow(card: Card, actionable: boolean) {
-    const info = choices.get(card.id);
-    const watching = state?.watchIds.includes(card.id) ?? false;
-    return <article className={s.row} key={card.id}>
-      <div className={s.unknown} aria-hidden="true">?</div>
-      <div className={s.rowText}><strong>N.º {card.number} · {card.title}</strong><span>{card.category} · {actionable ? `${info?.matches.length} ${info?.matches.length === 1 ? 'persona compatible' : 'personas compatibles'}` : info?.available ? 'Aún no tienes una carta compatible' : 'Nadie participante tiene una repetida'}</span></div>
-      {actionable ? <button type="button" className={s.iconButton} aria-label={`Ver intercambios para ${card.title}`} onClick={() => { setCardId(card.id); setStep('people'); }}><ChevronRight size={22}/></button> : null}
-      <button type="button" className={`${s.watch} ${watching ? s.watchOn : ''}`} disabled={busy} aria-pressed={watching} aria-label={`${watching ? 'Dejar de avisarme por' : 'Avisarme por'} ${card.title}`} onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_watch', { cid: collectionId, card_key: card.id, value: !watching }))}><Bell size={17}/></button>
-    </article>;
+  async function closeReveal() {
+    const current = reveal;
+    setReveal(null);
+    if (current?.ackTradeId) {
+      await mutate(() => supabase.rpc('ack_trade_mvp_acceptance', { tid: current.ackTradeId! }), onChanged);
+    }
   }
 
-  if (!authenticated) return <section className={s.container}><h1>Intercambios</h1><p>Inicia sesión para ver tus cartas.</p></section>;
-  if (loading) return <section className={s.container}><h1>Intercambios</h1><p role="status">Cargando…</p></section>;
-
-  const title = step === 'list' ? 'Intercambios' : step === 'people' ? `Carta N.º ${selectedCard?.number ?? ''}` : step === 'give' ? 'Elige qué darás' : step === 'review' ? 'Revisa la propuesta' : 'Propuestas';
-  return <section className={s.container}>
-    <header className={s.header}>{step !== 'list' && <button type="button" className={s.iconButton} aria-label="Volver" onClick={() => setStep(step === 'review' ? 'give' : step === 'give' ? 'people' : 'list')}><ArrowLeft size={22}/></button>}<h1>{title}</h1></header>
-    {error && <p className={s.error} role="alert">{error}</p>}
-    {acceptedUnread.length > 0 && <div className={s.notice} role="status"><Check size={19}/><span>¡Intercambio aceptado! Ya tienes la carta {byId.get(acceptedUnread[0].requestedCards[0])?.title ?? 'nueva'}{acceptedUnread.length > 1 ? ` y ${acceptedUnread.length - 1} más` : ''}.</span><button type="button" disabled={busy} onClick={() => void mutate(() => supabase.rpc('ack_trade_mvp_acceptance', { tid: acceptedUnread[0].id }), onChanged)}>Entendido</button></div>}
-    {!state?.enabled ? <div className={s.panel}>
-      <h2>Intercambia con tu familia</h2>
-      <p>Al activar intercambios, otras cuentas de esta prueba podrán encontrar tus cartas repetidas y enviarte propuestas. Tú eliges con quién cambiar y siempre decides si aceptas. Conservarás una copia de cada carta.</p>
-      <button type="button" className={s.primary} disabled={busy} onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_participation', { cid: collectionId, value: true }))}>Activar intercambios</button>
-    </div> : <>
-      {step === 'list' && <>
-        <div className={s.tabs}><button type="button" className={s.tabActive}>Cartas que me faltan</button><button type="button" onClick={() => setStep('requests')}>Propuestas {incoming.length ? `(${incoming.length})` : ''}</button></div>
-        {watchedReady.length > 0 && <div className={s.notice}><Bell size={19}/><span>{watchedReady.length === 1 ? `Ya puedes intercambiar la carta N.º ${watchedReady[0].number}` : `Tienes ${watchedReady.length} cartas prioritarias disponibles para intercambiar`}</span></div>}
-        {missing.length ? <><p className={s.explainer}>Te faltan {missing.length} cartas. {ready.length} {ready.length === 1 ? 'tiene' : 'tienen'} una oportunidad de intercambio ahora.</p>
-          {ready.length > 0 && <><h2 className={s.sectionTitle}>Puedes intercambiar ahora</h2>{ready.map(c => cardRow(c, true))}</>}
-          {waiting.length > 0 && <><h2 className={s.sectionTitle}>Aún no puedes intercambiar</h2>{waiting.map(c => cardRow(c, false))}</>}
-        </> : <div className={s.panel}><h2>¡Colección completa!</h2><p>Ya tienes todas las cartas de esta colección. La opción de ayudar a otros llegará en una próxima versión.</p></div>}
-        <button type="button" className={s.textButton} onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_participation', { cid: collectionId, value: false }), () => setStep('list'))}>Desactivar intercambios</button>
-      </>}
-      {step === 'people' && selectedCard && <>
-        <div className={s.panel}><div className={s.unknownLarge} aria-hidden="true">?</div><h2>N.º {selectedCard.number} · {selectedCard.title}</h2><p>{selectedCard.category} · Su imagen será una sorpresa hasta que la consigas.</p></div>
-        <h2 className={s.sectionTitle}>¿Con quién quieres intercambiar?</h2>
-        {selectedChoices?.matches.map(({ partner, give }) => <button type="button" key={partner.id} className={s.person} onClick={() => { setPartnerId(partner.id); setGiveId(null); setStep('give'); }}><span className={s.avatar}>{partner.initials}</span><span><strong>{partner.name}</strong><small>Necesita {give.length} {give.length === 1 ? 'repetida tuya' : 'repetidas tuyas'}</small></span><ChevronRight size={20}/></button>)}
-      </>}
-      {step === 'give' && selectedCard && selectedMatch && <>
-        <p className={s.explainer}>{selectedMatch.partner.name} te dará la carta N.º {selectedCard.number}. Elige una repetida tuya de la misma rareza que le falte.</p>
-        {selectedMatch.give.map(card => <button type="button" key={card.id} className={s.giveRow} onClick={() => { setGiveId(card.id); setStep('review'); }}>{card.imageUrl ? <img className={s.ownedImage} src={card.imageUrl} alt="" /> : <span className={s.miniOwned}>✦</span>}<span><strong>N.º {card.number} · {card.title}</strong><small>{card.category} · Tienes {quantities[card.id]} copias</small></span><ChevronRight size={20}/></button>)}
-      </>}
-      {step === 'review' && selectedCard && selectedMatch && selectedGive && <>
-        <div className={s.panel}><p>Recibes de {selectedMatch.partner.name}</p><div className={s.summaryCard}><span className={s.unknown} aria-hidden="true">?</span><strong>N.º {selectedCard.number} · {selectedCard.title}</strong></div><ArrowLeftRight className={s.swap}/><p>Entregas a {selectedMatch.partner.name}</p><div className={s.summaryCard}>{selectedGive.imageUrl ? <img className={s.ownedImage} src={selectedGive.imageUrl} alt="" /> : <span className={s.miniOwned}>✦</span>}<strong>N.º {selectedGive.number} · {selectedGive.title}</strong></div><small>Ambos recibirán una carta nueva y conservarán su copia original. La otra persona debe aceptar. La propuesta vence en 48 horas.</small></div>
-        <button type="button" className={s.primary} disabled={busy} onClick={() => void mutate(() => supabase.rpc('create_trade', { cid: collectionId, to_uid: selectedMatch.partner.id, offered: [selectedGive.id], requested: [selectedCard.id] }), () => setStep('requests'))}>Enviar propuesta</button>
-      </>}
-      {step === 'requests' && <>
-        <div className={s.tabs}><button type="button" onClick={() => setStep('list')}>Cartas que me faltan</button><button type="button" className={s.tabActive}>Propuestas {incoming.length ? `(${incoming.length})` : ''}</button></div>
-        <h2 className={s.sectionTitle}>Recibidas</h2>{incoming.length ? incoming.map(t => tradePanel(t, true)) : <p className={s.empty}>No tienes propuestas recibidas.</p>}
-        <h2 className={s.sectionTitle}>Enviadas</h2>{outgoing.length ? outgoing.map(t => tradePanel(t, false)) : <p className={s.empty}>No tienes propuestas pendientes.</p>}
-        {history.length > 0 && <><h2 className={s.sectionTitle}>Historial</h2>{history.map(t => tradePanel(t, t.toUser.id === currentUser.id, true))}</>}
-      </>}
-    </>}
-  </section>;
-
-  function tradePanel(t: Trade, isIncoming: boolean, past = false) {
-    const get = byId.get(isIncoming ? t.offeredCards[0] : t.requestedCards[0]);
-    const give = byId.get(isIncoming ? t.requestedCards[0] : t.offeredCards[0]);
-    const other = isIncoming ? t.fromUser : t.toUser;
-    return <article className={s.panel} key={t.id}>
-      <div className={s.person}><span className={s.avatar}>{other.initials}</span><span><strong>{other.name}</strong><small>{statusText(t)}</small></span></div>
-      <p>Recibes: {get ? `N.º ${get.number} · ${get.title}` : 'Carta'}<br/>Entregas: {give ? `N.º ${give.number} · ${give.title}` : 'Carta'}</p>
-      {!past && t.expiresAt && <small>Vence el {new Date(t.expiresAt).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}</small>}
-      {!past && <div className={s.actions}>{isIncoming ? <><button type="button" className={s.primary} disabled={busy} onClick={() => void mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: true }), onChanged)}><Check size={17}/> Aceptar</button><button type="button" className={s.secondary} disabled={busy} onClick={() => void mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: false }))}>Rechazar</button></> : <button type="button" className={s.secondary} disabled={busy} onClick={() => void mutate(() => supabase.rpc('cancel_trade', { tid: t.id }))}>Cancelar propuesta</button>}</div>}
-    </article>;
+  function openSheet(cardId: string, preferredPartnerId: string | null = null) {
+    const info = choices.get(cardId);
+    if (!info || info.matches.length === 0) return;
+    const match = (preferredPartnerId && info.matches.find(m => m.partner.id === preferredPartnerId)) || info.matches[0];
+    setSheet({ cardId, partnerId: match.partner.id, giveId: match.give[0]?.id ?? null });
   }
+
+  if (!authenticated) {
+    return (
+      <section className={s.container}>
+        <header className={s.header}><div className={s.headerTitle}><h1>Intercambios</h1></div></header>
+        <p className={s.subtitle}>Inicia sesión para ver tus cartas.</p>
+      </section>
+    );
+  }
+
+  if (loading) {
+    return (
+      <section className={s.container}>
+        <header className={s.header}><div className={s.headerTitle}><h1>Intercambios</h1></div></header>
+        <p role="status" className={s.subtitle}>Cargando…</p>
+      </section>
+    );
+  }
+
+  const sheetCard = sheet ? byId.get(sheet.cardId) ?? null : null;
+  const sheetChoices = sheetCard ? choices.get(sheetCard.id) ?? null : null;
+  const activeMatch = sheetChoices && sheet
+    ? sheetChoices.matches.find(m => m.partner.id === sheet.partnerId) ?? sheetChoices.matches[0] ?? null
+    : null;
+  const activeGive = activeMatch && sheet
+    ? activeMatch.give.find(g => g.id === sheet.giveId) ?? activeMatch.give[0] ?? null
+    : null;
+  const duplicatePending = Boolean(
+    sheetCard && activeMatch && activeGive && hasPendingProposal(activeMatch.partner.id, activeGive.id, sheetCard.id),
+  );
+
+  return (
+    <section className={s.container}>
+      <header className={s.header}>
+        <div className={s.headerTitle}>
+          <h1>Intercambios</h1>
+          <p className={s.subtitle}>
+            {cards.length > 0 && missing.length === 0
+              ? `Álbum completo · ${cards.length} / ${cards.length}`
+              : `${ownedCount} / ${cards.length} cartas · ${ready.length} ${ready.length === 1 ? 'lista' : 'listas'} para cambiar`}
+          </p>
+        </div>
+        <button
+          type="button"
+          className={`${s.statusPill} ${state?.enabled ? '' : s.statusPillOff}`}
+          disabled={busy}
+          onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_participation', { cid: collectionId, value: !state?.enabled }), () => setSheet(null))}
+          aria-label={state?.enabled ? 'Participación activa. Toca para pausar' : 'Participación pausada. Toca para activar'}
+        >
+          <span className={s.statusDot} aria-hidden="true" />
+          {state?.enabled ? 'Activo' : 'Pausado'}
+        </button>
+      </header>
+
+      {error && <p className={s.error} role="alert">{error}</p>}
+
+      {acceptedUnread.length > 0 && (() => {
+        const firstAccepted = acceptedUnread[0];
+        const receivedCard = byId.get(firstAccepted.requestedCards[0]);
+        return (
+          <button
+            type="button"
+            className={s.bannerGold}
+            disabled={busy}
+            onClick={() => {
+              if (receivedCard) {
+                setReveal({ card: receivedCard, partnerName: shortName(firstAccepted.toUser.name), ackTradeId: firstAccepted.id });
+              } else {
+                void mutate(() => supabase.rpc('ack_trade_mvp_acceptance', { tid: firstAccepted.id }), onChanged);
+              }
+            }}
+          >
+            <span className={s.bannerIcon} aria-hidden="true"><Sparkles size={18} /></span>
+            <span className={s.bannerBody}>
+              <strong>¡Intercambio aceptado!</strong>
+              <span>
+                Ya tienes {receivedCard ? `N.º ${receivedCard.number} · ${receivedCard.title}` : 'tu carta nueva'}
+                {acceptedUnread.length > 1 ? ` y ${acceptedUnread.length - 1} más` : ''}
+              </span>
+            </span>
+            <span className={s.bannerCta}>Revelar</span>
+          </button>
+        );
+      })()}
+
+      {!state?.enabled ? (
+        <div className={s.panel}>
+          <span className={s.panelIcon} aria-hidden="true"><ArrowLeftRight size={22} /></span>
+          <h2>Intercambia con tu familia</h2>
+          <p>Al activar intercambios, otras cuentas de esta prueba podrán encontrar tus repetidas y enviarte propuestas. Tú eliges con quién cambiar y siempre decides si aceptas. Conservarás una copia de cada carta.</p>
+          <button
+            type="button"
+            className={s.primary}
+            disabled={busy}
+            onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_participation', { cid: collectionId, value: true }))}
+          >
+            Activar intercambios
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className={s.tabs} role="tablist" aria-label="Vistas de intercambios">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'missing'}
+              className={`${s.tab} ${tab === 'missing' ? s.tabActive : ''}`}
+              onClick={() => setTab('missing')}
+            >
+              Faltantes
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'people'}
+              className={`${s.tab} ${tab === 'people' ? s.tabActive : ''}`}
+              onClick={() => setTab('people')}
+            >
+              Personas
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'requests'}
+              className={`${s.tab} ${tab === 'requests' ? s.tabActive : ''}`}
+              onClick={() => setTab('requests')}
+            >
+              Propuestas{incoming.length > 0 && <span className={s.tabBadge}>{incoming.length}</span>}
+            </button>
+          </div>
+
+          {tab === 'missing' && (
+            <>
+              {incoming.length > 0 && (
+                <button type="button" className={s.bannerNeutral} onClick={() => setTab('requests')}>
+                  <Avatar user={incoming[0].fromUser} className={s.avatar} />
+                  <span className={s.bannerBody}>
+                    <strong>{shortName(incoming[0].fromUser.name)} te propuso un cambio</strong>
+                    <span>{incoming.length === 1 ? '1 propuesta pendiente de respuesta' : `${incoming.length} propuestas pendientes de respuesta`}</span>
+                  </span>
+                  <span className={s.bannerCta}>Ver</span>
+                </button>
+              )}
+
+              {watchedReady.length > 0 && (
+                <div className={s.notice} role="status">
+                  <Bell size={17} aria-hidden="true" />
+                  <span>
+                    {watchedReady.length === 1
+                      ? `Ya puedes intercambiar la carta N.º ${watchedReady[0].number}`
+                      : `Tienes ${watchedReady.length} cartas prioritarias disponibles`}
+                  </span>
+                </div>
+              )}
+
+              {missing.length > 0 ? (
+                <>
+                  <div className={s.summaryStrip}>
+                    <span>Tienes <strong>{spareCount} {spareCount === 1 ? 'repetida' : 'repetidas'}</strong> para ofrecer</span>
+                    <span className={s.summaryAccent}>{ready.length} {ready.length === 1 ? 'disponible' : 'disponibles'}</span>
+                  </div>
+
+                  {ready.length > 0 && (
+                    <>
+                      <div className={s.sectionHeader}>
+                        <h2>Puedes intercambiar ahora</h2>
+                        <span>Toca una carta</span>
+                      </div>
+                      <div className={s.vitrina}>
+                        {ready.map(card => {
+                          const info = choices.get(card.id);
+                          const matches = info?.matches ?? [];
+                          const watching = state.watchIds.includes(card.id);
+                          const rarity = visualRarity(card.category);
+                          return (
+                            <article className={s.vitrinaItem} key={card.id}>
+                              <button
+                                type="button"
+                                className={s.vitrinaButton}
+                                aria-label={`Ver intercambios para ${card.title}`}
+                                onClick={() => openSheet(card.id)}
+                              >
+                                <span className={s.cardBackFrame} data-rarity={rarity}>
+                                  <CardBack />
+                                  <span className={s.cardNumberTag}>N.º {card.number}</span>
+                                  <span className={s.cardBackMeta}>
+                                    <span className={s.rarityTag}>{card.category}</span>
+                                    <span className={s.avatarStack}>
+                                      {matches.slice(0, 2).map(m => (
+                                        <Avatar key={m.partner.id} user={m.partner} className={s.miniAvatar} />
+                                      ))}
+                                    </span>
+                                  </span>
+                                </span>
+                                <span className={s.vitrinaCaption}>
+                                  <strong>{card.title}</strong>
+                                  <span>
+                                    {matches.length === 1
+                                      ? `Con ${shortName(matches[0].partner.name)}`
+                                      : `${matches.length} personas compatibles`}
+                                  </span>
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                className={`${s.watchVitrina} ${watching ? s.watchOn : ''}`}
+                                disabled={busy}
+                                aria-pressed={watching}
+                                aria-label={`${watching ? 'Dejar de avisarme por' : 'Avisarme por'} ${card.title}`}
+                                onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_watch', { cid: collectionId, card_key: card.id, value: !watching }))}
+                              >
+                                <Bell size={17} fill={watching ? 'currentColor' : 'none'} />
+                              </button>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+
+                  {waiting.length > 0 && (
+                    <>
+                      <div className={s.sectionHeader}>
+                        <h2>Aún no puedes intercambiar</h2>
+                      </div>
+                      <div className={s.openList}>
+                        {waiting.map(card => {
+                          const info = choices.get(card.id);
+                          const watching = state.watchIds.includes(card.id);
+                          const rarity = visualRarity(card.category);
+                          return (
+                            <article className={s.waitRow} key={card.id}>
+                              <div className={s.waitThumb} aria-hidden="true">
+                                <span className={s.cardBackFrame} data-rarity={rarity}><CardBack /></span>
+                              </div>
+                              <div className={s.waitText}>
+                                <strong>N.º {card.number} · {card.title}</strong>
+                                <span>
+                                  {card.category} · {info?.available ? 'Aún no tienes una carta compatible' : 'Nadie participante tiene una repetida'}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                className={`${s.watchInline} ${watching ? s.watchOn : ''}`}
+                                disabled={busy}
+                                aria-pressed={watching}
+                                aria-label={`${watching ? 'Dejar de avisarme por' : 'Avisarme por'} ${card.title}`}
+                                onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_watch', { cid: collectionId, card_key: card.id, value: !watching }))}
+                              >
+                                <Bell size={17} fill={watching ? 'currentColor' : 'none'} />
+                              </button>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                <div className={s.panel}>
+                  <span className={s.panelIcon} aria-hidden="true"><Sparkles size={22} /></span>
+                  <h2>¡Colección completa!</h2>
+                  <p>Ya tienes todas las cartas de esta colección. La opción de ayudar a otros llegará en una próxima versión.</p>
+                </div>
+              )}
+
+              <button
+                type="button"
+                className={s.textButton}
+                disabled={busy}
+                onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_participation', { cid: collectionId, value: false }), () => setSheet(null))}
+              >
+                Desactivar intercambios
+              </button>
+            </>
+          )}
+
+          {tab === 'people' && (
+            <>
+              <p className={s.subtitle}>
+                Personas participantes ordenadas por intercambios compatibles contigo.
+              </p>
+              {personRows.length > 0 ? (
+                <div className={s.openList}>
+                  {personRows.map(({ partner, matches }) => (
+                    <article className={s.personRow} key={partner.id}>
+                      <Avatar user={partner} className={s.avatar} />
+                      <div className={s.personMeta}>
+                        <strong>{partner.name}</strong>
+                        <span className={matches.length > 0 ? s.matchText : undefined}>
+                          {matches.length > 0
+                            ? `${matches.length} ${matches.length === 1 ? 'cambio compatible' : 'cambios compatibles'}`
+                            : 'Sin coincidencia por ahora'}
+                        </span>
+                      </div>
+                      {matches.length > 0 && (
+                        <button
+                          type="button"
+                          className={s.proposeChip}
+                          onClick={() => openSheet(matches[0].card.id, partner.id)}
+                        >
+                          Proponer
+                        </button>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className={s.emptyLine}>Todavía no hay otras personas participando en esta prueba.</p>
+              )}
+            </>
+          )}
+
+          {tab === 'requests' && (
+            <>
+              <div className={s.sectionHeader}><h2>Recibidas</h2></div>
+              {incoming.length > 0 ? incoming.map(t => {
+                const get = byId.get(t.offeredCards[0]);
+                const give = byId.get(t.requestedCards[0]);
+                return (
+                  <article className={s.requestCard} key={t.id}>
+                    <div className={s.requestHead}>
+                      <div className={s.requestWho}>
+                        <Avatar user={t.fromUser} className={s.avatar} />
+                        <strong>{t.fromUser.name}</strong>
+                      </div>
+                      <span className={s.requestExpiry}>{expiryLabel(t.expiresAt)}</span>
+                    </div>
+                    <div className={s.requestPair}>
+                      <div className={s.pairSide}>
+                        <div className={s.pairThumb} aria-hidden="true">
+                          <span className={s.cardBackFrame} data-rarity={get ? visualRarity(get.category) : 'common'}>
+                            <CardBack />
+                          </span>
+                        </div>
+                        <div className={s.pairText}>
+                          <small>Recibes</small>
+                          <strong>{get ? `N.º ${get.number} · ${get.title}` : 'Carta'}</strong>
+                        </div>
+                      </div>
+                      <ArrowLeftRight size={16} className={s.swapIcon} aria-hidden="true" />
+                      <div className={s.pairSide}>
+                        {give?.realisticThumbnailUrl || give?.imageUrl ? (
+                          <ResourceImage className={s.ownedThumb} src={give.realisticThumbnailUrl || give.imageUrl} alt="" />
+                        ) : (
+                          <div className={s.pairThumb} aria-hidden="true">
+                            <span className={s.cardBackFrame} data-rarity={give ? visualRarity(give.category) : 'common'}><CardBack /></span>
+                          </div>
+                        )}
+                        <div className={s.pairText}>
+                          <small>Das</small>
+                          <strong>{give ? `N.º ${give.number} · ${give.title}` : 'Carta'}</strong>
+                        </div>
+                      </div>
+                    </div>
+                    <div className={s.actions}>
+                      <button
+                        type="button"
+                        className={s.primary}
+                        disabled={busy}
+                        onClick={async () => {
+                          const ok = await mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: true }), onChanged);
+                          if (ok && get) setReveal({ card: get, partnerName: shortName(t.fromUser.name) });
+                        }}
+                      >
+                        <Check size={16} /> Aceptar y revelar
+                      </button>
+                      <button
+                        type="button"
+                        className={s.secondary}
+                        disabled={busy}
+                        onClick={() => void mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: false }))}
+                      >
+                        Rechazar
+                      </button>
+                    </div>
+                  </article>
+                );
+              }) : <p className={s.emptyLine}>No tienes propuestas recibidas.</p>}
+
+              <div className={s.sectionHeader}><h2>Enviadas</h2></div>
+              {outgoing.length > 0 ? outgoing.map(t => {
+                const get = byId.get(t.requestedCards[0]);
+                const give = byId.get(t.offeredCards[0]);
+                return (
+                  <article className={s.outgoingRow} key={t.id}>
+                    <Avatar user={t.toUser} className={s.avatar} />
+                    <div className={s.personMeta}>
+                      <strong>A {shortName(t.toUser.name)}: {give ? `N.º ${give.number}` : 'Carta'} → {get ? `N.º ${get.number}` : 'Carta'}</strong>
+                      <span>{expiryLabel(t.expiresAt)}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={s.dangerText}
+                      disabled={busy}
+                      onClick={() => void mutate(() => supabase.rpc('cancel_trade', { tid: t.id }))}
+                    >
+                      Cancelar
+                    </button>
+                  </article>
+                );
+              }) : <p className={s.emptyLine}>No tienes propuestas pendientes.</p>}
+
+              {history.length > 0 && (
+                <>
+                  <div className={s.sectionHeader}><h2>Historial</h2></div>
+                  <div className={s.openList}>
+                    {history.map(t => {
+                      const incomingHistory = t.toUser.id === currentUser.id;
+                      const other = incomingHistory ? t.fromUser : t.toUser;
+                      const get = byId.get(incomingHistory ? t.offeredCards[0] : t.requestedCards[0]);
+                      return (
+                        <article className={s.historyRow} key={t.id}>
+                          <span>
+                            <strong>{shortName(other.name)}</strong> · {get ? `N.º ${get.number} (${get.title})` : 'Carta'}
+                          </span>
+                          <span className={t.status === 'accepted' ? s.statusDone : s.statusMuted}>{statusText(t)}</span>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {/* Mesa de intercambio: un solo bottom sheet */}
+      {sheet && sheetCard && activeMatch && activeGive && (
+        <dialog
+          ref={sheetDialogRef}
+          open
+          className={s.sheetDialog}
+          aria-label="Mesa de intercambio"
+          onCancel={e => { e.preventDefault(); setSheet(null); }}
+          onClick={e => { if (e.target === e.currentTarget) setSheet(null); }}
+        >
+          <div className={s.sheetInner}>
+            <div className={s.sheetHandle} aria-hidden="true" />
+            <div className={s.sheetHead}>
+              <span className={s.sheetEyebrow}>Mesa de intercambio</span>
+              <button type="button" className={s.closeBtn} onClick={() => setSheet(null)}>Cerrar</button>
+            </div>
+
+            <div className={s.receiveBox}>
+              <div className={s.receiveThumb} aria-hidden="true">
+                <span className={s.cardBackFrame} data-rarity={visualRarity(sheetCard.category)}>
+                  <CardBack />
+                </span>
+              </div>
+              <div className={s.receiveText}>
+                <small>Recibes · {sheetCard.category}</small>
+                <strong>N.º {sheetCard.number} · {sheetCard.title}</strong>
+                <span>Su arte se revela cuando acepten el cambio.</span>
+              </div>
+            </div>
+
+            <div className={s.fieldBlock}>
+              <div className={s.fieldHead}>
+                <strong>¿Con quién cambias?</strong>
+                <span>{sheetChoices?.matches.length === 1 ? 'Única coincidencia' : `${sheetChoices?.matches.length ?? 0} compatibles`}</span>
+              </div>
+              <div className={s.chipStrip}>
+                {sheetChoices?.matches.map(m => (
+                  <button
+                    key={m.partner.id}
+                    type="button"
+                    className={`${s.partnerChip} ${m.partner.id === activeMatch.partner.id ? s.partnerChipActive : ''}`}
+                    onClick={() => setSheet({ cardId: sheetCard.id, partnerId: m.partner.id, giveId: m.give[0]?.id ?? null })}
+                  >
+                    <Avatar user={m.partner} className={s.miniAvatar} />
+                    <span>{shortName(m.partner.name)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={s.fieldBlock}>
+              <div className={s.fieldHead}>
+                <strong>Elige tu repetida</strong>
+                <span>
+                  {activeMatch.give.length === 1
+                    ? `1 que le falta a ${shortName(activeMatch.partner.name)}`
+                    : `${activeMatch.give.length} que le faltan a ${shortName(activeMatch.partner.name)}`}
+                </span>
+              </div>
+              <div className={s.giveStrip}>
+                {activeMatch.give.map(card => {
+                  const selected = card.id === activeGive.id;
+                  const sent = hasPendingProposal(activeMatch.partner.id, card.id, sheetCard.id);
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      className={`${s.giveOption} ${selected ? s.giveOptionActive : ''}`}
+                      onClick={() => setSheet({ cardId: sheetCard.id, partnerId: activeMatch.partner.id, giveId: card.id })}
+                    >
+                      <span className={s.giveArtWrap}>
+                        {card.realisticThumbnailUrl || card.imageUrl
+                          ? <ResourceImage src={card.realisticThumbnailUrl || card.imageUrl} alt="" />
+                          : <CardBack />}
+                        {sent && <span className={s.sentTag}>Enviada</span>}
+                        <span className={s.qtyTag}>×{quantities[card.id] ?? 0}</span>
+                      </span>
+                      <strong>{card.title}</strong>
+                      <small className={sent ? s.sentNote : undefined}>
+                        {sent ? 'Ya propuesta' : `N.º ${card.number}`}
+                      </small>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className={s.sheetFooter}>
+              <p className={s.sheetFootnote}>
+                {duplicatePending
+                  ? `Ya le enviaste esta misma propuesta a ${shortName(activeMatch.partner.name)}. Espera su respuesta o cancélala en Propuestas.`
+                  : 'Ninguno tiene la carta que recibe · Conservas 1 copia · Vence en 48 h'}
+              </p>
+              <button
+                type="button"
+                className={s.primary}
+                disabled={busy || duplicatePending}
+                onClick={() => void mutate(
+                  () => supabase.rpc('create_trade', {
+                    cid: collectionId,
+                    to_uid: activeMatch.partner.id,
+                    offered: [activeGive.id],
+                    requested: [sheetCard.id],
+                  }),
+                  () => { setSheet(null); setTab('requests'); },
+                )}
+              >
+                {duplicatePending ? 'Propuesta ya enviada' : `Proponer cambio a ${shortName(activeMatch.partner.name)}`}
+              </button>
+            </div>
+          </div>
+        </dialog>
+      )}
+
+      {/* Revelación de carta nueva reutilizando PhysicalCard */}
+      {reveal && (
+        <dialog
+          ref={revealDialogRef}
+          open
+          className={s.revealDialog}
+          aria-label="Carta recibida por intercambio"
+          onCancel={e => { e.preventDefault(); void closeReveal(); }}
+        >
+          <div className={s.revealInner}>
+            <div className={s.revealHead}>
+              <span>¡Intercambio completado!</span>
+              <h2>N.º {reveal.card.number} · {reveal.card.title}</h2>
+            </div>
+            <div className={s.revealCardSlot}>
+              <PhysicalCard card={reveal.card} quantity={1} eager />
+            </div>
+            <p className={s.revealHint}>Ya está en tu álbum · Desliza para girarla o voltearla</p>
+            <button type="button" className={s.primary} disabled={busy} onClick={() => void closeReveal()}>
+              Continuar
+            </button>
+          </div>
+        </dialog>
+      )}
+    </section>
+  );
 }
