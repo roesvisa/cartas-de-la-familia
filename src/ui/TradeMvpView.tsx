@@ -13,7 +13,7 @@ type Partner = TradePartner & { needs: string[] };
 type State = { enabled: boolean; watchIds: string[]; availableCardIds: string[] };
 type Tab = 'missing' | 'people' | 'requests';
 type SheetState = { cardId: string; partnerId: string | null; giveId: string | null };
-type RevealPhase = 'exchange' | 'faceDown' | 'revealed';
+type RevealPhase = 'exchange' | 'faceDown' | 'flipping' | 'revealed';
 type RevealState = { card: Card; partnerName: string; ackTradeId?: string; phase: RevealPhase };
 
 interface Props {
@@ -174,11 +174,13 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
   }, [reveal]);
 
   useEffect(() => {
-    if (!reveal || reveal.phase !== 'exchange') return;
+    if (!reveal || (reveal.phase !== 'exchange' && reveal.phase !== 'flipping')) return;
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const nextPhase: RevealPhase = reveal.phase === 'exchange' ? 'faceDown' : 'revealed';
+    const delay = reduced ? 0 : reveal.phase === 'exchange' ? 2600 : 880;
     const timer = window.setTimeout(
-      () => setReveal(prev => (prev && prev.phase === 'exchange' ? { ...prev, phase: 'faceDown' } : prev)),
-      reduced ? 0 : 2600,
+      () => setReveal(prev => (prev && prev.phase === reveal.phase ? { ...prev, phase: nextPhase } : prev)),
+      delay,
     );
     return () => window.clearTimeout(timer);
   }, [reveal]);
@@ -849,23 +851,37 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
               </>
             )}
 
-            {reveal.phase === 'faceDown' && (
+            {(reveal.phase === 'faceDown' || reveal.phase === 'flipping') && (
               <>
                 <div className={s.revealHead}>
                   <span>¡Intercambio completado!</span>
-                  <h2>Recibiste una carta de {reveal.partnerName}</h2>
+                  <h2>{reveal.phase === 'flipping' ? `N.º ${reveal.card.number} · ${reveal.card.title}` : `Recibiste una carta de ${reveal.partnerName}`}</h2>
                 </div>
-                <button
-                  type="button"
-                  className={s.faceDownButton}
-                  aria-label="Voltear la carta recibida"
-                  onClick={() => setReveal(prev => (prev ? { ...prev, phase: 'revealed' } : prev))}
-                >
-                  <span className={s.cardBackFrame} data-rarity={visualRarity(reveal.card.category)}>
-                    <CardBack />
-                  </span>
-                  <span className={s.faceDownLabel}>Toca para voltear</span>
-                </button>
+                <div className={s.flipStage}>
+                  <button
+                    type="button"
+                    className={`${s.flipActor} ${reveal.phase === 'flipping' ? s.flipActorTurning : ''}`}
+                    aria-label="Voltear la carta recibida"
+                    disabled={reveal.phase === 'flipping'}
+                    onClick={() => {
+                      const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                      setReveal(prev => (prev ? { ...prev, phase: reduced ? 'revealed' : 'flipping' } : prev));
+                    }}
+                  >
+                    <span className={`${s.flipFace} ${s.cardBackFrame}`} data-rarity={visualRarity(reveal.card.category)}>
+                      <CardBack />
+                      {reveal.phase === 'faceDown' && <span className={s.faceDownLabel}>Toca para voltear</span>}
+                    </span>
+                    <span className={`${s.flipFace} ${s.flipFaceFront}`} data-rarity={visualRarity(reveal.card.category)}>
+                      <ResourceImage
+                        src={reveal.card.realisticImageUrl || reveal.card.imageUrl}
+                        style={{ objectPosition: reveal.card.realisticImagePosition ?? 'center' }}
+                        alt={reveal.card.title}
+                      />
+                      <span className={s.flipSheen} aria-hidden="true" />
+                    </span>
+                  </button>
+                </div>
               </>
             )}
 

@@ -49,6 +49,7 @@ it('avisa al remitente, revela la carta con Continuar y marca visto el intercamb
   document.body.append(el);
   const root = createRoot(el);
   try {
+    vi.useFakeTimers();
     await act(async () => root.render(
       <TradeMvpView collectionId="familia-2026" currentUser={data.user} cards={cards} quantities={{ [cards[0].id]: 1, [cards[1].id]: 1 }} authenticated onChanged={vi.fn()} />,
     ));
@@ -66,6 +67,7 @@ it('avisa al remitente, revela la carta con Continuar y marca visto el intercamb
     const flipBtn = [...el.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Voltear la carta recibida');
     expect(flipBtn).toBeTruthy();
     await act(async () => { flipBtn!.click(); });
+    await act(async () => { vi.advanceTimersByTime(900); });
     expect(el.textContent).toContain('¡Intercambio completado!');
     expect(el.textContent).toContain('Ya está en tu álbum');
     const continueBtn = [...el.querySelectorAll('button')].find(b => b.textContent === 'Continuar');
@@ -74,6 +76,7 @@ it('avisa al remitente, revela la carta con Continuar y marca visto el intercamb
     expect(rpc).toHaveBeenCalledWith('ack_trade_mvp_acceptance', { tid: trade.id });
     expect(el.textContent).not.toContain('¡Intercambio aceptado!');
   } finally {
+    vi.useRealTimers();
     await act(async () => root.unmount());
     el.remove();
   }
