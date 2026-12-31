@@ -139,6 +139,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
   const [partners, setPartners] = useState<Partner[]>([]);
   const [trades, setTrades] = useState<Trade[]>([]);
   const [tab, setTab] = useState<Tab>('missing');
+  const [expandedPersonId, setExpandedPersonId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [reveal, setReveal] = useState<RevealState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -272,7 +273,11 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
             return match ? { card, give: match.give } : null;
           })
           .filter((x): x is { card: Card; give: Card[] } => x !== null);
-        return { partner, matches };
+        return {
+          partner,
+          matches,
+          helpCount: new Set(matches.flatMap(m => m.give.map(g => g.id))).size,
+        };
       })
       .sort((a, b) => b.matches.length - a.matches.length || a.partner.name.localeCompare(b.partner.name, 'es'));
   }, [partners, missing, choices]);
@@ -537,33 +542,80 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
 
           {tab === 'people' && (
             <>
-              <p className={s.subtitle}>
-                Personas participantes ordenadas por intercambios compatibles contigo.
-              </p>
               {personRows.length > 0 ? (
-                <div className={s.openList}>
-                  {personRows.map(({ partner, matches }) => (
-                    <article className={s.personRow} key={partner.id}>
-                      <Avatar user={partner} className={s.avatar} />
-                      <div className={s.personMeta}>
-                        <strong>{partner.name}</strong>
-                        <span className={matches.length > 0 ? s.matchText : undefined}>
-                          {matches.length > 0
-                            ? `${matches.length} ${matches.length === 1 ? 'cambio compatible' : 'cambios compatibles'}`
-                            : 'Sin coincidencia por ahora'}
-                        </span>
-                      </div>
-                      {matches.length > 0 && (
-                        <button
-                          type="button"
-                          className={s.proposeChip}
-                          onClick={() => openSheet(matches[0].card.id, partner.id)}
-                        >
-                          Proponer
-                        </button>
-                      )}
-                    </article>
-                  ))}
+                <div className={s.peopleList}>
+                  {personRows.map(({ partner, matches, helpCount }) => {
+                    const hasMatches = matches.length > 0;
+                    const expanded = hasMatches && matches.length > 1 && expandedPersonId === partner.id;
+                    const handleRowClick = () => {
+                      if (!hasMatches) return;
+                      if (matches.length === 1) {
+                        openSheet(matches[0].card.id, partner.id);
+                      } else {
+                        setExpandedPersonId(prev => (prev === partner.id ? null : partner.id));
+                      }
+                    };
+                    return (
+                      <article className={s.personBlock} key={partner.id}>
+                        {hasMatches ? (
+                          <button
+                            type="button"
+                            className={s.personRow}
+                            aria-expanded={matches.length > 1 ? expanded : undefined}
+                            aria-label={`${matches.length === 1 ? 'Proponer cambio con' : 'Ver cartas compatibles con'} ${partner.name}`}
+                            onClick={handleRowClick}
+                          >
+                            <Avatar user={partner} className={s.avatar} />
+                            <span className={s.personMeta}>
+                              <strong>{partner.name}</strong>
+                              <span className={s.matchText}>
+                                {matches.length} {matches.length === 1 ? 'cambio' : 'cambios'} · puedes darle {helpCount}
+                              </span>
+                              <span className={s.personPreviewStrip} aria-hidden="true">
+                                {matches.slice(0, 3).map(({ card }) => (
+                                  <span key={card.id} className={s.personPreviewThumb}>
+                                    <VeiledCardFace card={card} compact />
+                                  </span>
+                                ))}
+                              </span>
+                            </span>
+                            <span className={s.proposeChip}>
+                              {matches.length === 1 ? 'Proponer' : expanded ? 'Ocultar' : 'Ver cartas'}
+                            </span>
+                          </button>
+                        ) : (
+                          <div className={`${s.personRow} ${s.personRowStatic}`}>
+                            <Avatar user={partner} className={s.avatar} />
+                            <div className={s.personMeta}>
+                              <strong>{partner.name}</strong>
+                              <span>Al día contigo</span>
+                            </div>
+                          </div>
+                        )}
+                        {expanded && (
+                          <div className={s.personCardsDrawer}>
+                            {matches.map(({ card, give }) => (
+                              <button
+                                key={card.id}
+                                type="button"
+                                className={s.personCardPick}
+                                onClick={() => openSheet(card.id, partner.id)}
+                              >
+                                <span className={s.personCardPickThumb} aria-hidden="true">
+                                  <VeiledCardFace card={card} compact />
+                                </span>
+                                <span className={s.personCardPickText}>
+                                  <strong>N.º {card.number} · {card.title}</strong>
+                                  <span>{card.category} · {give.length} {give.length === 1 ? 'repetida sirve' : 'repetidas sirven'}</span>
+                                </span>
+                                <span className={s.personCardPickCta}>Elegir</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
               ) : (
                 <p className={s.emptyLine}>Todavía no hay otras personas participando en esta prueba.</p>

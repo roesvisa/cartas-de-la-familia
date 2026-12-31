@@ -153,8 +153,8 @@ it('bloquea en UI el envío de una propuesta idéntica ya pendiente y permite ex
     expect(peopleTab).toBeTruthy();
     await act(async () => { (peopleTab as HTMLButtonElement).click(); });
     expect(el.textContent).toContain('Sofía Morales');
-    expect(el.textContent).toContain('1 cambio compatible');
-    const proposeBtn = [...el.querySelectorAll('button')].find(b => b.textContent === 'Proponer');
+    expect(el.textContent).toContain('1 cambio · puedes darle 1');
+    const proposeBtn = [...el.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Proponer cambio con Sofía Morales');
     expect(proposeBtn).toBeTruthy();
     await act(async () => { (proposeBtn as HTMLButtonElement).click(); });
     expect(el.textContent).toContain('Enviada');
