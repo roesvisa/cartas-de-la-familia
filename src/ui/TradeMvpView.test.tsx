@@ -156,3 +156,57 @@ it('bloquea en UI el envío de una propuesta idéntica ya pendiente y permite ex
     el.remove();
   }
 });
+
+it('agrupa propuestas recibidas por la misma carta solicitada como Opción A y Opción B', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const data = createFixture();
+  const cards = data.cards.slice(0, 3);
+  const incomingOffers: Trade[] = [
+    {
+      id: 'in-a', collectionId: 'familia-2026',
+      fromUser: { id: 'p1', name: 'Sofía Morales', initials: 'SM' },
+      toUser: data.user,
+      offeredCards: [cards[1].id], requestedCards: [cards[0].id],
+      offeredPoints: 1, requestedPoints: 1, status: 'pending',
+      createdAt: new Date().toISOString(),
+    },
+    {
+      id: 'in-b', collectionId: 'familia-2026',
+      fromUser: { id: 'p2', name: 'Mateo Herrera', initials: 'MH' },
+      toUser: data.user,
+      offeredCards: [cards[2].id], requestedCards: [cards[0].id],
+      offeredPoints: 1, requestedPoints: 1, status: 'pending',
+      createdAt: new Date().toISOString(),
+    },
+  ];
+  rpc.mockImplementation(async (name: string) => ({
+    error: null,
+    data: name === 'trade_mvp_state'
+      ? { enabled: true, watchIds: [], availableCardIds: [] }
+      : name === 'trade_partners'
+        ? []
+        : name === 'list_trades'
+          ? incomingOffers
+          : {},
+  }));
+  const el = document.createElement('div');
+  document.body.append(el);
+  const root = createRoot(el);
+  try {
+    await act(async () => root.render(
+      <TradeMvpView collectionId="familia-2026" currentUser={data.user} cards={cards} quantities={{ [cards[0].id]: 2 }} authenticated onChanged={vi.fn()} />,
+    ));
+    const reqTab = [...el.querySelectorAll('button[role="tab"]')].find(b => b.textContent?.includes('Propuestas'));
+    expect(reqTab).toBeTruthy();
+    await act(async () => { (reqTab as HTMLButtonElement).click(); });
+    expect(el.textContent).toContain('Te piden');
+    expect(el.textContent).toContain('2 ofertas · 2 personas');
+    expect(el.textContent).toContain('Opción A');
+    expect(el.textContent).toContain('Opción B');
+    expect(el.querySelector(`img[src="${cards[1].imageUrl}"]`)).toBeNull();
+    expect(el.querySelector(`img[src="${cards[2].imageUrl}"]`)).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    el.remove();
+  }
+});

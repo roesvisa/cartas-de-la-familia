@@ -146,6 +146,22 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
   const history = trades.filter(t => t.status !== 'pending');
   const acceptedUnread = unseenAcceptedTrades(trades, currentUser.id);
 
+  const incomingGroups = useMemo(() => {
+    const grouped = new Map<string, Trade[]>();
+    for (const trade of incoming) {
+      const requestedId = trade.requestedCards[0] ?? 'unknown';
+      const list = grouped.get(requestedId) ?? [];
+      list.push(trade);
+      grouped.set(requestedId, list);
+    }
+    return [...grouped.entries()].map(([requestedCardId, offers]) => ({
+      requestedCardId,
+      card: byId.get(requestedCardId) ?? null,
+      offers,
+      peopleCount: new Set(offers.map(o => o.fromUser.id)).size,
+    }));
+  }, [incoming, byId]);
+
   const personRows = useMemo(() => {
     return partners
       .map(partner => {
@@ -383,37 +399,40 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                                 aria-label={`Ver intercambios para ${card.title}`}
                                 onClick={() => openSheet(card.id)}
                               >
-                                <span className={s.cardBackFrame} data-rarity={rarity}>
-                                  <CardBack />
-                                  <span className={s.cardNumberTag}>N.º {card.number}</span>
-                                  <span className={s.cardBackMeta}>
-                                    <span className={s.rarityTag}>{card.category}</span>
-                                    <span className={s.avatarStack}>
-                                      {matches.slice(0, 2).map(m => (
-                                        <Avatar key={m.partner.id} user={m.partner} className={s.miniAvatar} />
-                                      ))}
+                                <span className={s.veiledCard} data-rarity={rarity}>
+                                  <span className={s.veiledTitle}>{card.title}</span>
+                                  <span className={s.veiledBody} aria-hidden="true">
+                                    <span className={s.veilLines}>
+                                      <span />
+                                      <span />
+                                      <span />
                                     </span>
                                   </span>
-                                </span>
-                                <span className={s.vitrinaCaption}>
-                                  <strong>{card.title}</strong>
-                                  <span>
-                                    {matches.length === 1
-                                      ? `Con ${shortName(matches[0].partner.name)}`
-                                      : `${matches.length} personas compatibles`}
+                                  <span className={s.veiledFooter}>
+                                    <span>N.º {card.number}</span>
+                                    <span className={s.veiledRarity}>{card.category}</span>
                                   </span>
                                 </span>
                               </button>
-                              <button
-                                type="button"
-                                className={`${s.watchVitrina} ${watching ? s.watchOn : ''}`}
-                                disabled={busy}
-                                aria-pressed={watching}
-                                aria-label={`${watching ? 'Dejar de avisarme por' : 'Avisarme por'} ${card.title}`}
-                                onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_watch', { cid: collectionId, card_key: card.id, value: !watching }))}
-                              >
-                                <Bell size={17} fill={watching ? 'currentColor' : 'none'} />
-                              </button>
+                              <div className={s.vitrinaMetaRow}>
+                                <span className={s.vitrinaMatch}>
+                                  <span>
+                                    {matches.length === 1
+                                      ? shortName(matches[0].partner.name)
+                                      : `${matches.length} pers.`}
+                                  </span>
+                                </span>
+                                <button
+                                  type="button"
+                                  className={`${s.watchVitrina} ${watching ? s.watchOn : ''}`}
+                                  disabled={busy}
+                                  aria-pressed={watching}
+                                  aria-label={`${watching ? 'Dejar de avisarme por' : 'Avisarme por'} ${card.title}`}
+                                  onClick={() => void mutate(() => supabase.rpc('set_trade_mvp_watch', { cid: collectionId, card_key: card.id, value: !watching }))}
+                                >
+                                  <Bell size={15} fill={watching ? 'currentColor' : 'none'} />
+                                </button>
+                              </div>
                             </article>
                           );
                         })}
@@ -517,65 +536,70 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
           {tab === 'requests' && (
             <>
               <div className={s.sectionHeader}><h2>Recibidas</h2></div>
-              {incoming.length > 0 ? incoming.map(t => {
-                const get = byId.get(t.offeredCards[0]);
-                const give = byId.get(t.requestedCards[0]);
+              {incomingGroups.length > 0 ? incomingGroups.map(group => {
+                const requested = group.card;
                 return (
-                  <article className={s.requestCard} key={t.id}>
-                    <div className={s.requestHead}>
-                      <div className={s.requestWho}>
-                        <Avatar user={t.fromUser} className={s.avatar} />
-                        <strong>{t.fromUser.name}</strong>
-                      </div>
-                      <span className={s.requestExpiry}>{expiryLabel(t.expiresAt)}</span>
-                    </div>
-                    <div className={s.requestPair}>
-                      <div className={s.pairSide}>
+                  <article className={s.groupCard} key={group.requestedCardId}>
+                    <div className={s.groupHeader}>
+                      {requested?.realisticThumbnailUrl || requested?.imageUrl ? (
+                        <ResourceImage className={s.ownedThumb} src={requested.realisticThumbnailUrl || requested.imageUrl} alt="" />
+                      ) : (
                         <div className={s.pairThumb} aria-hidden="true">
-                          <span className={s.cardBackFrame} data-rarity={get ? visualRarity(get.category) : 'common'}>
-                            <CardBack />
-                          </span>
+                          <span className={s.cardBackFrame} data-rarity={requested ? visualRarity(requested.category) : 'common'}><CardBack /></span>
                         </div>
-                        <div className={s.pairText}>
-                          <small>Recibes</small>
-                          <strong>{get ? `N.º ${get.number} · ${get.title}` : 'Carta'}</strong>
-                        </div>
-                      </div>
-                      <ArrowLeftRight size={16} className={s.swapIcon} aria-hidden="true" />
-                      <div className={s.pairSide}>
-                        {give?.realisticThumbnailUrl || give?.imageUrl ? (
-                          <ResourceImage className={s.ownedThumb} src={give.realisticThumbnailUrl || give.imageUrl} alt="" />
-                        ) : (
-                          <div className={s.pairThumb} aria-hidden="true">
-                            <span className={s.cardBackFrame} data-rarity={give ? visualRarity(give.category) : 'common'}><CardBack /></span>
-                          </div>
-                        )}
-                        <div className={s.pairText}>
-                          <small>Das</small>
-                          <strong>{give ? `N.º ${give.number} · ${give.title}` : 'Carta'}</strong>
-                        </div>
+                      )}
+                      <div className={s.groupMeta}>
+                        <small>Te piden</small>
+                        <strong>{requested ? `N.º ${requested.number} · ${requested.title}` : 'Carta'}</strong>
+                        <span className={s.groupSummary}>
+                          {group.offers.length === 1
+                            ? `1 oferta · ${shortName(group.offers[0].fromUser.name)}`
+                            : `${group.offers.length} ofertas · ${group.peopleCount} ${group.peopleCount === 1 ? 'persona' : 'personas'}`}
+                        </span>
                       </div>
                     </div>
-                    <div className={s.actions}>
-                      <button
-                        type="button"
-                        className={s.primary}
-                        disabled={busy}
-                        onClick={async () => {
-                          const ok = await mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: true }), onChanged);
-                          if (ok && get) setReveal({ card: get, partnerName: shortName(t.fromUser.name) });
-                        }}
-                      >
-                        <Check size={16} /> Aceptar y revelar
-                      </button>
-                      <button
-                        type="button"
-                        className={s.secondary}
-                        disabled={busy}
-                        onClick={() => void mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: false }))}
-                      >
-                        Rechazar
-                      </button>
+                    <div className={s.optionList}>
+                      {group.offers.map((t, index) => {
+                        const offered = byId.get(t.offeredCards[0]);
+                        const optionLetter = String.fromCharCode(65 + index);
+                        return (
+                          <div className={s.optionItem} key={t.id}>
+                            <div className={s.optionTop}>
+                              <div className={s.pairThumb} aria-hidden="true">
+                                <span className={s.cardBackFrame} data-rarity={offered ? visualRarity(offered.category) : 'common'}>
+                                  <CardBack />
+                                </span>
+                              </div>
+                              <div className={s.optionText}>
+                                {group.offers.length > 1 && <span className={s.optionBadge}>Opción {optionLetter}</span>}
+                                <strong>{offered ? `N.º ${offered.number} · ${offered.title}` : 'Carta'}</strong>
+                                <span>De {shortName(t.fromUser.name)} · {expiryLabel(t.expiresAt)}</span>
+                              </div>
+                            </div>
+                            <div className={s.actions}>
+                              <button
+                                type="button"
+                                className={s.primary}
+                                disabled={busy}
+                                onClick={async () => {
+                                  const ok = await mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: true }), onChanged);
+                                  if (ok && offered) setReveal({ card: offered, partnerName: shortName(t.fromUser.name) });
+                                }}
+                              >
+                                <Check size={16} /> Aceptar y revelar
+                              </button>
+                              <button
+                                type="button"
+                                className={s.secondary}
+                                disabled={busy}
+                                onClick={() => void mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: false }))}
+                              >
+                                Rechazar
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </article>
                 );
