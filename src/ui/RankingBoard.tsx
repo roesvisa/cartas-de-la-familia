@@ -69,9 +69,6 @@ export function RankingBoard({
                   <strong>{user.unique}</strong>
                   <span>/{totalCards}</span>
                 </div>
-                <div className={s.progressTrack} aria-hidden="true">
-                  <span className={s.progressFill} style={{ width: `${pct(user.unique)}%` }} />
-                </div>
               </div>
             </li>
           );

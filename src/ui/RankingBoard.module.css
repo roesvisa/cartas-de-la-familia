@@ -161,10 +161,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  height: 82px;
-  padding: 14px 10px 10px;
+  justify-content: center;
+  height: 78px;
+  padding: 12px 10px;
   border-radius: 16px 16px 0 0;
   border: 1px solid rgba(214, 189, 232, 0.12);
   border-top: 3px solid var(--medal);
@@ -175,13 +174,11 @@
 }
 
 .winner[data-place="1"] .step {
-  height: 108px;
-  padding-top: 18px;
+  height: 104px;
 }
 
 .winner[data-place="3"] .step {
-  height: 68px;
-  padding-top: 12px;
+  height: 62px;
 }
 
 .stepScore {
@@ -205,21 +202,6 @@
   font-size: 11px;
   font-weight: 600;
   color: #9e8ab0;
-}
-
-.progressTrack {
-  width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(214, 189, 232, 0.14);
-  overflow: hidden;
-}
-
-.progressFill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--medal);
 }
 
 /* Open list for positions 4+ */
