@@ -69,7 +69,15 @@ function HandSilhouette({ className }: { className: string }) {
   );
 }
 
-function VeiledCardFace({ card, compact = false }: { card: Card; compact?: boolean }) {
+function VeiledCardFace({
+  card,
+  compact = false,
+  partners,
+}: {
+  card: Card;
+  compact?: boolean;
+  partners?: User[];
+}) {
   const rarity = visualRarity(card.category);
   if (compact) {
     return (
@@ -78,11 +86,21 @@ function VeiledCardFace({ card, compact = false }: { card: Card; compact?: boole
       </span>
     );
   }
+  const hasOverflow = Boolean(partners && partners.length > 4);
+  const visiblePartners = partners ? (hasOverflow ? partners.slice(0, 3) : partners) : [];
   return (
     <span className={s.veiledCard} data-rarity={rarity}>
       <span className={s.veiledTitle}>{card.title}</span>
-      <span className={s.veiledBody} aria-hidden="true">
-        <span className={s.veilLines}>
+      <span className={s.veiledBody}>
+        {partners && partners.length > 0 && (
+          <span className={s.cardAvatars} aria-hidden="true">
+            {visiblePartners.map(partner => (
+              <Avatar key={partner.id} user={partner} className={s.cardAvatar} />
+            ))}
+            {hasOverflow && <span className={`${s.cardAvatar} ${s.cardAvatarMore}`}>+4</span>}
+          </span>
+        )}
+        <span className={s.veilLines} aria-hidden="true">
           <span />
           <span />
           <span />
@@ -452,17 +470,8 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                                 aria-label={`Ver intercambios para ${card.title}`}
                                 onClick={() => openSheet(card.id)}
                               >
-                                <VeiledCardFace card={card} />
+                                <VeiledCardFace card={card} partners={matches.map(m => m.partner)} />
                               </button>
-                              <div className={s.vitrinaMetaRow}>
-                                <span className={s.vitrinaMatch}>
-                                  <span>
-                                    {matches.length === 1
-                                      ? shortName(matches[0].partner.name)
-                                      : `${matches.length} pers.`}
-                                  </span>
-                                </span>
-                              </div>
                             </article>
                           );
                         })}

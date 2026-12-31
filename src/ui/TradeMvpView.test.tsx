@@ -267,3 +267,40 @@ it('no abre la animación de revelación si el servidor cancela la propuesta por
     el.remove();
   }
 });
+
+it('muestra máximo 4 círculos sobre la carta y usa +4 cuando hay más de 4 personas', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const data = createFixture();
+  const cards = data.cards.slice(0, 2);
+  const partners = Array.from({ length: 6 }, (_, i) => ({
+    id: `p${i + 1}`,
+    name: `Persona ${i + 1}`,
+    initials: `P${i + 1}`,
+    duplicates: [{ cardId: cards[1].id, spare: 1 }],
+    needs: [cards[0].id],
+  }));
+  rpc.mockImplementation(async (name: string) => ({
+    error: null,
+    data: name === 'trade_mvp_state'
+      ? { enabled: true, watchIds: [], availableCardIds: [cards[1].id] }
+      : name === 'trade_partners'
+        ? partners
+        : [],
+  }));
+  const el = document.createElement('div');
+  document.body.append(el);
+  const root = createRoot(el);
+  try {
+    await act(async () => root.render(
+      <TradeMvpView collectionId="familia-2026" currentUser={data.user} cards={cards} quantities={{ [cards[0].id]: 2 }} authenticated onChanged={vi.fn()} />,
+    ));
+    expect(el.textContent).toContain('P1');
+    expect(el.textContent).toContain('P2');
+    expect(el.textContent).toContain('P3');
+    expect(el.textContent).toContain('+4');
+    expect(el.textContent).not.toContain('P4');
+  } finally {
+    await act(async () => root.unmount());
+    el.remove();
+  }
+});
