@@ -1,7 +1,6 @@
 import { ResourceImage } from './ResourceImage';
 import { Cake, Crown } from "lucide-react";
 import type { User } from "../domain/models";
-import { SeasonalHolly } from "./SeasonalDecorations";
 import s from "./RankingBoard.module.css";
 
 const IGNACIA_ID = "921eb22f-7b4b-44a5-bbe2-cee7a2ec282a";
@@ -12,16 +11,42 @@ function isIgnaciaBirthday(userId: string): boolean {
 }
 
 type RankedUser = User & { unique: number };
-export function RankingBoard({ rows, currentUserId }: { rows: RankedUser[]; currentUserId: string }) {
+
+export function RankingBoard({
+  rows,
+  currentUserId,
+  totalCards = 45,
+}: {
+  rows: RankedUser[];
+  currentUserId: string;
+  totalCards?: number;
+}) {
+  const top = rows.slice(0, 3);
+  const rest = rows.slice(3);
+  const pct = (count: number) =>
+    totalCards > 0 ? Math.min(100, Math.round((count / totalCards) * 100)) : 0;
+
   return (
     <div className={s.board}>
-      <ol className={s.podium} aria-label="Podio: primeros tres lugares">
-        {rows.slice(0, 3).map((user, index) => {
+      <ol
+        className={s.podium}
+        data-count={top.length}
+        aria-label="Podio: primeros tres lugares"
+      >
+        {top.map((user, index) => {
+          const place = index + 1;
+          const isYou = user.id === currentUserId;
           const birthday = isIgnaciaBirthday(user.id);
           return (
-            <li key={user.id} value={index + 1} className={s.winner} data-place={index + 1} data-you={user.id === currentUserId}>
+            <li
+              key={user.id}
+              value={place}
+              className={s.winner}
+              data-place={place}
+              data-you={isYou}
+            >
               <div className={s.portrait}>
-                {index === 0 && <><Crown className={s.crown} aria-hidden="true" /><SeasonalHolly placement="crown" /></>}
+                {index === 0 && <Crown className={s.crown} aria-hidden="true" />}
                 {birthday && (
                   <span
                     className={`${s.birthdayBadge} ${index === 0 ? s.birthdayBadgeCorner : s.birthdayBadgeTop}`}
@@ -32,28 +57,38 @@ export function RankingBoard({ rows, currentUserId }: { rows: RankedUser[]; curr
                     <Cake size={15} aria-hidden="true" />
                   </span>
                 )}
-                <ResourceImage src={user.avatarUrl} alt="" fallback={user.initials}/>
-                <b className={s.medal} aria-label={`Puesto ${index + 1}`}>{index + 1}</b>
+                <ResourceImage src={user.avatarUrl} alt="" fallback={user.initials} />
+                <b className={s.medal} aria-label={`Puesto ${place}`}>{place}</b>
               </div>
-              <strong className={s.name}>{user.name}</strong>
-              <div className={s.identity} aria-hidden="true" />
+              <div className={s.nameRow}>
+                <strong className={s.name}>{user.name}</strong>
+                {isYou && <span className={s.youTag}>Tú</span>}
+              </div>
               <div className={s.step}>
-                <strong>{String(user.unique).padStart(2, "0")}</strong>
-                <span>cartas</span>
+                <div className={s.stepScore}>
+                  <strong>{user.unique}</strong>
+                  <span>/{totalCards}</span>
+                </div>
+                <div className={s.progressTrack} aria-hidden="true">
+                  <span className={s.progressFill} style={{ width: `${pct(user.unique)}%` }} />
+                </div>
               </div>
             </li>
           );
         })}
       </ol>
-      {rows.length > 3 && (
+
+      {rest.length > 0 && (
         <ol className={s.list} start={4} aria-label="Ranking desde el cuarto lugar">
-          {rows.slice(3).map((user, index) => {
+          {rest.map((user, index) => {
+            const place = index + 4;
+            const isYou = user.id === currentUserId;
             const birthday = isIgnaciaBirthday(user.id);
             return (
-              <li key={user.id} value={index + 4} data-you={user.id === currentUserId}>
-                <span className={s.position} aria-label={`Puesto ${index + 4}`}>{index + 4}</span>
+              <li key={user.id} value={place} data-you={isYou}>
+                <span className={s.position} aria-label={`Puesto ${place}`}>{place}</span>
                 <div className={s.listAvatar}>
-                  <ResourceImage src={user.avatarUrl} alt="" fallback={user.initials}/>
+                  <ResourceImage src={user.avatarUrl} alt="" fallback={user.initials} />
                   {birthday && (
                     <span
                       className={`${s.birthdayBadge} ${s.birthdayBadgeList}`}
@@ -65,8 +100,19 @@ export function RankingBoard({ rows, currentUserId }: { rows: RankedUser[]; curr
                     </span>
                   )}
                 </div>
-                <strong>{user.name}</strong>
-                <span className={s.count}>{String(user.unique).padStart(2, "0")} cartas</span>
+                <div className={s.listInfo}>
+                  <div className={s.listNameRow}>
+                    <strong>{user.name}</strong>
+                    {isYou && <span className={s.youTag}>Tú</span>}
+                  </div>
+                  <div className={s.listTrack} aria-hidden="true">
+                    <span className={s.listFill} style={{ width: `${pct(user.unique)}%` }} />
+                  </div>
+                </div>
+                <span className={s.count}>
+                  <b>{user.unique}</b>
+                  <small> cartas</small>
+                </span>
               </li>
             );
           })}

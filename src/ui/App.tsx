@@ -460,9 +460,26 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
             )}
             {page === "ranking" && (
               <section className={s.ranking}>
-                <Title>Ranking</Title>
+                <header className={s.albumHeader}>
+                  <div className={s.albumHeaderLeft}>
+                    <h1>Ranking</h1>
+                    {rows.length > 0 && (() => {
+                      const myIndex = rows.findIndex(r => r.id === data.user.id);
+                      const leader = rows[0];
+                      const subtitle = myIndex === 0
+                        ? `Vas en #1 · ${leader.unique} / ${stats.total} cartas`
+                        : myIndex > 0 && myIndex < 3
+                          ? `Vas en #${myIndex + 1} · ${rows[myIndex].unique === leader.unique ? 'Mismas cartas que #1' : `A ${leader.unique - rows[myIndex].unique} del #1`}`
+                          : myIndex >= 3
+                            ? `Vas en #${myIndex + 1} · ${rows[myIndex].unique === rows[2].unique ? 'Mismas cartas que el podio' : `A ${rows[2].unique - rows[myIndex].unique} del podio`}`
+                            : `${stats.total} cartas en juego`;
+                      return <p className={s.albumSubtitle}>{subtitle}</p>;
+                    })()}
+                  </div>
+                  {festive && <SeasonalBadge />}
+                </header>
                 {rows.length ? (
-                  <RankingBoard rows={rows} currentUserId={data.user.id} />
+                  <RankingBoard rows={rows} currentUserId={data.user.id} totalCards={stats.total} />
                 ) : (
                   <EmptyState
                     ranking

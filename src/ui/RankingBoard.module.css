@@ -1,30 +1,346 @@
-.board { padding-top: 10px; }
-.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 7px; margin: 0; padding: 24px 4px 0; list-style: none; }
-.winner { --medal: #d5cbe6; --step: #685877; grid-row: 1; text-align: center; min-width: 0; }
-.winner[data-place="1"] { --medal: #ffdc73; --step: #a76b26; grid-column: 2; }
-.winner[data-place="2"] { grid-column: 1; }
-.winner[data-place="3"] { --medal: #e9ad87; --step: #84503f; grid-column: 3; }
-.portrait { position: relative; width: clamp(56px, 18vw, 76px); height: clamp(56px, 18vw, 76px); margin: 0 auto 17px; border: 3px solid var(--medal); border-radius: 50%; background: #49255d; padding: 3px; display: grid; place-items: center; }
-.portrait img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.winner[data-place="1"] .portrait { width: clamp(66px, 21vw, 88px); height: clamp(66px, 21vw, 88px); box-shadow: 0 0 26px #ffcf6530; }
-.crown { position: absolute; width: 28px; height: 28px; color: #ffdc73; fill: #ffdc73; top: -32px; left: calc(50% - 14px); }
-.medal { position: absolute; bottom: -13px; left: calc(50% - 13px); width: 26px; height: 26px; border-radius: 50%; background: var(--medal); color: #32183d; display: grid; place-items: center; font-size: 14px; border: 2px solid #32183d; }
-.name { display: block; font-size: 18px; overflow-wrap: anywhere; }
-.identity { min-height: 25px; padding-top: 3px; }
-.step { height: 92px; border: 1px solid var(--medal); border-bottom: 0; border-radius: 14px 14px 0 0; background: linear-gradient(180deg,var(--step),#37203e); padding-top: 17px; display: flex; flex-direction: column; gap: 3px; }
-.step strong { font-size: 25px; }
-.step span { font-size: 12px; color: #f4e8fa; }
-.winner[data-place="1"] .step { height: 118px; }
-.winner[data-place="3"] .step { height: 76px; padding-top: 10px; }
-.winner[data-you="true"] .portrait { outline: 2px solid #c5a0eb; outline-offset: 3px; }
-.list { display: grid; gap: 7px; list-style: none; margin: 0 -2px; padding: 16px 0 8px; border-top: 1px solid #b691c460; }
-.list li { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 6px 9px; border: 1px solid #74508599; border-radius: 16px; background: #372847; }
-.list li[data-you="true"] { border-color: #c5a0eb; background: #493259; box-shadow: inset 3px 0 #c5a0eb; }
-.position { min-width: 25px; text-align: center; font-size: 18px; color: #e8d4ef; }
-.list img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
-.list strong { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
-.count { font-size: 14px; font-weight: 700; white-space: nowrap; }
-.listAvatar { position: relative; width: 38px; height: 38px; flex-shrink: 0; }
+.board {
+  padding-top: 8px;
+}
+
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  margin: 0;
+  padding: 28px 0 0;
+  list-style: none;
+}
+
+.podium[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 148px));
+  justify-content: center;
+  gap: 14px;
+}
+
+.podium[data-count="1"] {
+  grid-template-columns: minmax(0, 168px);
+  justify-content: center;
+}
+
+.winner {
+  --medal: #c9d2de;
+  --medal-ink: #1e1628;
+  --pedestal-glow: rgba(201, 210, 222, 0.14);
+  grid-row: 1;
+  text-align: center;
+  min-width: 0;
+}
+
+.winner[data-place="1"] {
+  --medal: #f8cb65;
+  --pedestal-glow: rgba(248, 203, 101, 0.2);
+  grid-column: 2;
+}
+
+.winner[data-place="2"] {
+  grid-column: 1;
+}
+
+.winner[data-place="3"] {
+  --medal: #d99b66;
+  --pedestal-glow: rgba(217, 155, 102, 0.16);
+  grid-column: 3;
+}
+
+.podium[data-count="2"] .winner[data-place="1"] {
+  grid-column: 2;
+}
+
+.podium[data-count="2"] .winner[data-place="2"] {
+  grid-column: 1;
+}
+
+.podium[data-count="1"] .winner[data-place="1"] {
+  grid-column: 1;
+}
+
+.portrait {
+  position: relative;
+  width: clamp(56px, 17.5vw, 72px);
+  height: clamp(56px, 17.5vw, 72px);
+  margin: 0 auto 16px;
+  border: 2.5px solid var(--medal);
+  border-radius: 50%;
+  background: #2b1e38;
+  padding: 2.5px;
+  display: grid;
+  place-items: center;
+  font-size: clamp(18px, 5vw, 22px);
+  font-weight: 800;
+  color: #fbf6ff;
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.winner[data-place="1"] .portrait {
+  width: clamp(68px, 21vw, 86px);
+  height: clamp(68px, 21vw, 86px);
+  font-size: clamp(22px, 6vw, 28px);
+  box-shadow: 0 0 32px rgba(248, 203, 101, 0.24);
+}
+
+.winner[data-you="true"] .portrait {
+  outline: 2px solid rgba(248, 203, 101, 0.55);
+  outline-offset: 4px;
+}
+
+.crown {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  color: #f8cb65;
+  fill: #f8cb65;
+  top: -30px;
+  left: calc(50% - 13px);
+  filter: drop-shadow(0 2px 8px rgba(248, 203, 101, 0.4));
+}
+
+.medal {
+  position: absolute;
+  bottom: -11px;
+  left: calc(50% - 12px);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--medal);
+  color: var(--medal-ink);
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  border: 2px solid #140f1c;
+}
+
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 24px;
+  margin-bottom: 10px;
+}
+
+.name {
+  font-size: 14px;
+  line-height: 1.2;
+  color: #fbf6ff;
+  overflow-wrap: anywhere;
+}
+
+.winner[data-place="1"] .name {
+  font-size: 15.5px;
+}
+
+.youTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(248, 203, 101, 0.16);
+  border: 1px solid rgba(248, 203, 101, 0.45);
+  color: #f8cb65;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  flex: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  height: 82px;
+  padding: 14px 10px 10px;
+  border-radius: 16px 16px 0 0;
+  border: 1px solid rgba(214, 189, 232, 0.12);
+  border-top: 3px solid var(--medal);
+  border-bottom: 0;
+  background:
+    radial-gradient(ellipse 90% 50% at 50% 0%, var(--pedestal-glow) 0%, transparent 75%),
+    linear-gradient(180deg, #21182c 0%, #140f1c 100%);
+}
+
+.winner[data-place="1"] .step {
+  height: 108px;
+  padding-top: 18px;
+}
+
+.winner[data-place="3"] .step {
+  height: 68px;
+  padding-top: 12px;
+}
+
+.stepScore {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  line-height: 1;
+}
+
+.stepScore strong {
+  font-size: 22px;
+  color: #fbf6ff;
+}
+
+.winner[data-place="1"] .stepScore strong {
+  font-size: 25px;
+  color: #fff3cf;
+}
+
+.stepScore span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9e8ab0;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(214, 189, 232, 0.14);
+  overflow: hidden;
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--medal);
+}
+
+/* Open list for positions 4+ */
+.list {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 6px 0 8px;
+  border-top: 1px solid rgba(214, 189, 232, 0.16);
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 6px;
+  border-bottom: 1px solid rgba(214, 189, 232, 0.1);
+}
+
+.list li[data-you="true"] {
+  margin: 4px -6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(248, 203, 101, 0.36);
+  background: linear-gradient(135deg, rgba(248, 203, 101, 0.1), rgba(44, 30, 62, 0.6));
+}
+
+.position {
+  min-width: 24px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #b8a4c9;
+}
+
+.list li[data-you="true"] .position {
+  color: #f8cb65;
+}
+
+.listAvatar {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #2b1e38;
+  border: 1px solid rgba(214, 189, 232, 0.18);
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fbf6ff;
+}
+
+.list img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.listInfo {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.listNameRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.listNameRow strong {
+  font-size: 14px;
+  color: #fbf6ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listTrack {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(214, 189, 232, 0.12);
+  overflow: hidden;
+}
+
+.listFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #9d75cc 0%, #c9b2e6 100%);
+}
+
+.list li[data-you="true"] .listFill {
+  background: linear-gradient(90deg, #c9a148 0%, #f8cb65 100%);
+}
+
+.count {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #fbf6ff;
+  flex: none;
+}
+
+.count b {
+  font-size: 15px;
+}
+
+.count small {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #a18cb3;
+}
+
 .birthdayBadge {
   position: absolute;
   z-index: 2;
@@ -33,10 +349,54 @@
   border-radius: 50%;
   background: linear-gradient(#ffe5a2, #ffd073);
   color: #4a1e5c;
-  border: 2px solid #32183d;
-  box-shadow: 0 2px 8px #00000055;
+  border: 2px solid #140f1c;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
-.birthdayBadgeTop { width: 26px; height: 26px; top: -14px; left: calc(50% - 13px); }
-.birthdayBadgeCorner { width: 26px; height: 26px; top: -6px; right: -6px; }
-.birthdayBadgeList { width: 19px; height: 19px; top: -5px; right: -5px; border-width: 1.5px; }
-@media (max-width: 350px) { .list li { gap: 6px; padding-inline: 6px; } .list strong { font-size: 12px; } .name { font-size: 16px; } }
+
+.birthdayBadgeTop {
+  width: 24px;
+  height: 24px;
+  top: -12px;
+  left: calc(50% - 12px);
+}
+
+.birthdayBadgeCorner {
+  width: 24px;
+  height: 24px;
+  top: -4px;
+  right: -4px;
+}
+
+.birthdayBadgeList {
+  width: 18px;
+  height: 18px;
+  top: -4px;
+  right: -4px;
+  border-width: 1.5px;
+}
+
+@media (max-width: 350px) {
+  .podium {
+    gap: 6px;
+  }
+
+  .step {
+    padding-inline: 7px;
+  }
+
+  .name {
+    font-size: 12.5px;
+  }
+
+  .winner[data-place="1"] .name {
+    font-size: 13.5px;
+  }
+
+  .count small {
+    display: none;
+  }
+
+  .list li {
+    gap: 8px;
+  }
+}
