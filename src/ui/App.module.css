@@ -403,10 +403,38 @@
   font-weight: 700;
 }
 .album {
-  padding: 28px 16px 0;
+  padding: 6px 20px 0;
+}
+.albumHeader {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 14px;
 }
 .album h1 {
-  margin-bottom: 7px;
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.albumSubtitle {
+  margin: 0;
+  font-size: 12.5px;
+  color: #cbb9da;
+}
+.albumProgressTrack {
+  width: 100%;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgba(214, 189, 232, 0.14);
+  overflow: hidden;
+}
+.albumProgressFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #b68ee0 0%, #f8cb65 100%);
+  transition: width 260ms ease;
 }
 .album .collectionPanel {
   height: 73px;
@@ -447,27 +475,44 @@
   color: #e8d4ef;
 }
 .filters {
-  display: flex;
-  gap: 6px;
-  margin-top: 14px;
-  padding-bottom: 20px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(214, 189, 232, 0.14);
+  background: rgba(16, 12, 22, 0.65);
 }
 .filters button {
-  border: 1px solid #b58ac8;
-  background: #ffffff15;
-  border-radius: 20px;
-  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: 10px;
-  color: #dcc6e6;
   min-height: 44px;
-  padding: 4px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #cbb9da;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 180ms ease, color 180ms ease;
+}
+.filters button small {
+  font-size: 10px;
+  font-weight: 700;
+  color: #9b87ad;
 }
 .filters button[aria-pressed="true"] {
-  background: linear-gradient(#9e53cc, #542191);
-  color: #fff;
-  font-weight: 700;
+  background: #2c203b;
+  color: #fbf6ff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+.filters button[aria-pressed="true"] small {
+  color: #f8cb65;
 }
 .albumGrid {
   display: grid;
@@ -776,11 +821,18 @@
   .packPanel {
     padding-inline: 16px;
   }
+  .album {
+    padding: 4px 14px 0;
+  }
   .filters {
-    gap: 3px;
+    gap: 2px;
   }
   .filters button {
-    font-size: 9px;
+    font-size: 10px;
+    padding: 4px 2px;
+  }
+  .filters button small {
+    display: none;
   }
   .rankingList {
     gap: 6px;
@@ -1315,8 +1367,8 @@
 .seasonalCanvas > main { position: relative; z-index: 1; }
 .seasonalPackPanel { position: relative; }
 
-.collectionPicker { display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0 20px;font-size:13px;color:var(--color-text); }
-.collectionPicker select { appearance:none;-webkit-appearance:none;min-width:0;max-width:100%;min-height:44px;flex:1;padding:10px 52px 10px 14px;border:1px solid #8c6ba2;border-radius:12px;font:inherit;font-size:14px;background:#2b1e38 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f9f1ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 24px center / 16px 16px;color:#f9f1ff;cursor:pointer; }
+.collectionPicker { display:flex;align-items:center;margin:0 0 14px;font-size:13px;color:var(--color-text); }
+.collectionPicker select { appearance:none;-webkit-appearance:none;min-width:0;max-width:100%;min-height:44px;flex:1;padding:10px 44px 10px 14px;border:1px solid rgba(214,189,232,0.18);border-radius:12px;font:inherit;font-size:14px;font-weight:600;background:#1b1424 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f9f1ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center / 16px 16px;color:#fbf6ff;cursor:pointer; }
 .tradeNotice {
   width: calc(100% - 32px);
   margin: 8px 16px 0;

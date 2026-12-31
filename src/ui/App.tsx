@@ -370,19 +370,30 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
             )}
             {page === "album" && (
               <section className={s.album}>
-                {festive ? <div className={s.seasonalTitle}><h1>{birthdayView ? "Cumpleaños" : "Mi colección"}</h1>{!birthdayView && <SeasonalBadge />}</div> : <h1>{birthdayView ? "Cumpleaños" : "Mi colección"}</h1>}
-                {data.birthdayAccess && birthday.cards.length > 0 && <label className={s.collectionPicker}>Colección
+                <header className={s.albumHeader}>
+                  {festive ? <div className={s.seasonalTitle}><h1>{birthdayView ? "Cumpleaños" : "Mi colección"}</h1>{!birthdayView && <SeasonalBadge />}</div> : <h1>{birthdayView ? "Cumpleaños" : "Mi colección"}</h1>}
+                  {!birthdayView && (() => {
+                    const spares = Math.max(0, stats.ownedTotal - stats.unique);
+                    const pct = stats.total > 0 ? Math.min(100, Math.round((stats.unique / stats.total) * 100)) : 0;
+                    return (
+                      <>
+                        <p className={s.albumSubtitle}>
+                          {stats.unique} / {stats.total} cartas · {spares} {spares === 1 ? "repetida" : "repetidas"}
+                        </p>
+                        <div className={s.albumProgressTrack} aria-hidden="true">
+                          <span className={s.albumProgressFill} style={{ width: `${pct}%` }} />
+                        </div>
+                      </>
+                    );
+                  })()}
+                </header>
+                {data.birthdayAccess && birthday.cards.length > 0 && <div className={s.collectionPicker}>
                   <select aria-label="Cambiar colección" value={birthdayView ? "birthday" : "season"} onChange={event => {
                     setAlbumView(event.target.value as "season" | "birthday"); setFilter("Todas"); setQuery(""); albumScrollTop.current = null;
                   }}><option value="season">{data.collection.name}</option><option value="birthday">Cumpleaños</option></select>
-                </label>}
+                </div>}
                 {birthdayView ? <BirthdayCollection cards={birthday.cards} loading={birthday.loading} error={birthday.error}
                   available={Boolean(birthday.event)} onOpen={openDetail} onDiscover={startBirthday} onRetry={() => void birthday.refresh()}/> : <>
-                <CollectionSummary
-                  unique={stats.unique}
-                  capacity={stats.total}
-                  ownedTotal={stats.ownedTotal}
-                />
                 {SHOW_SEARCH && (
                   <label className={s.search}>
                     <Search size={22} />
@@ -395,23 +406,22 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                   </label>
                 )}
                 <div className={s.filters} aria-label="Filtrar por rareza">
-                  {["Todas", "Común", "Rara", "Especial"].map((f) => (
-                    <button
-                      key={f}
-                      aria-pressed={filter === f}
-                      onClick={() => setFilter(f)}
-                    >
-                      {f === "Todas"
-                        ? f
-                        : {
-                            Común: "Comunes",
-                            Rara: "Raras",
-                            Especial: "Especiales",
-                          }[f]}{" "}
-                      {f !== "Todas" &&
-                        `(${data.cards.filter((c) => c.category === f && quantity(c) > 0).length})`}
-                    </button>
-                  ))}
+                  {["Todas", "Común", "Rara", "Especial"].map((f) => {
+                    const count = f === "Todas"
+                      ? stats.unique
+                      : data.cards.filter((c) => c.category === f && quantity(c) > 0).length;
+                    const label = f === "Todas" ? "Todas" : { Común: "Comunes", Rara: "Raras", Especial: "Especiales" }[f];
+                    return (
+                      <button
+                        key={f}
+                        aria-pressed={filter === f}
+                        onClick={() => setFilter(f)}
+                      >
+                        <span>{label}</span>
+                        <small>{count}</small>
+                      </button>
+                    );
+                  })}
                 </div>
                 {!stats.unique && !query && filter === "Todas" ? (
                   <EmptyState available={canOpen} onOpen={start} />
