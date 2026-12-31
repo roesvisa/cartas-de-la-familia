@@ -13,7 +13,8 @@ type Partner = TradePartner & { needs: string[] };
 type State = { enabled: boolean; watchIds: string[]; availableCardIds: string[] };
 type Tab = 'missing' | 'people' | 'requests';
 type SheetState = { cardId: string; partnerId: string | null; giveId: string | null };
-type RevealState = { card: Card; partnerName: string; ackTradeId?: string };
+type RevealPhase = 'exchange' | 'faceDown' | 'revealed';
+type RevealState = { card: Card; partnerName: string; ackTradeId?: string; phase: RevealPhase };
 
 interface Props {
   collectionId: string;
@@ -52,6 +53,42 @@ function statusText(t: Trade): string {
   if (t.status === 'cancelled' && t.resolutionReason === 'participation_disabled') return 'Participación desactivada';
   if (t.status === 'cancelled') return 'Cancelado';
   return 'Pendiente';
+}
+
+function historyDateLabel(t: Trade): string {
+  const iso = t.resolvedAt || t.createdAt;
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
+}
+
+function HandSilhouette({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 64 44" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M22 4c2.2 0 4 1.8 4 4v12h3V6c0-2.2 1.8-4 4-4s4 1.8 4 4v14h3V9c0-2.2 1.8-4 4-4s4 1.8 4 4v15l3-2c1.8-1.2 4.3-.7 5.5 1.1 1.2 1.8.7 4.3-1.1 5.5l-12.5 8.5C41.7 40.3 37.8 42 33.8 42H24c-6.6 0-12-5.4-12-12V16c0-2.2 1.8-4 4-4s4 1.8 4 4v4h2V8c0-2.2 1.8-4 4-4z" />
+    </svg>
+  );
+}
+
+function VeiledCardFace({ card, compact = false }: { card: Card; compact?: boolean }) {
+  const rarity = visualRarity(card.category);
+  return (
+    <span className={s.veiledCard} data-rarity={rarity}>
+      <span className={s.veiledTitle} style={compact ? { fontSize: 7.5, minHeight: 15, padding: '2px 3px' } : undefined}>
+        {card.title}
+      </span>
+      <span className={s.veiledBody} aria-hidden="true">
+        <span className={s.veilLines}>
+          <span />
+          <span />
+          {!compact && <span />}
+        </span>
+      </span>
+      <span className={s.veiledFooter} style={compact ? { fontSize: 7.5 } : undefined}>
+        <span>N.º {card.number}</span>
+        {!compact && <span className={s.veiledRarity}>{card.category}</span>}
+      </span>
+    </span>
+  );
 }
 
 function expiryLabel(expiresAt?: string | null): string {
@@ -112,9 +149,13 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
     const dialog = sheetDialogRef.current;
     if (!dialog) return;
     if (sheet) {
-      if (!dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
-    } else if (dialog.open && typeof dialog.close === 'function') {
-      dialog.close();
+      if (!dialog.open) {
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
+      }
+    } else if (dialog.open) {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
     }
   }, [sheet]);
 
@@ -122,11 +163,30 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
     const dialog = revealDialogRef.current;
     if (!dialog) return;
     if (reveal) {
-      if (!dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
-    } else if (dialog.open && typeof dialog.close === 'function') {
-      dialog.close();
+      if (!dialog.open) {
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
+      }
+    } else if (dialog.open) {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
     }
   }, [reveal]);
+
+  useEffect(() => {
+    if (!reveal || reveal.phase !== 'exchange') return;
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(
+      () => setReveal(prev => (prev && prev.phase === 'exchange' ? { ...prev, phase: 'faceDown' } : prev)),
+      reduced ? 0 : 1950,
+    );
+    return () => window.clearTimeout(timer);
+  }, [reveal]);
+
+  function startReveal(card: Card, partnerName: string, ackTradeId?: string) {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setReveal({ card, partnerName, ackTradeId, phase: reduced ? 'faceDown' : 'exchange' });
+  }
 
   const missing = useMemo(() => cards.filter(c => (quantities[c.id] ?? 0) === 0), [cards, quantities]);
   const ownedCount = cards.length - missing.length;
@@ -283,7 +343,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
             disabled={busy}
             onClick={() => {
               if (receivedCard) {
-                setReveal({ card: receivedCard, partnerName: shortName(firstAccepted.toUser.name), ackTradeId: firstAccepted.id });
+                startReveal(receivedCard, shortName(firstAccepted.toUser.name), firstAccepted.id);
               } else {
                 void mutate(() => supabase.rpc('ack_trade_mvp_acceptance', { tid: firstAccepted.id }), onChanged);
               }
@@ -382,7 +442,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                   {ready.length > 0 && (
                     <>
                       <div className={s.sectionHeader}>
-                        <h2>Puedes intercambiar ahora</h2>
+                        <h2>Elige la carta que te falta</h2>
                         <span>Toca una carta</span>
                       </div>
                       <div className={s.vitrina}>
@@ -390,7 +450,6 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                           const info = choices.get(card.id);
                           const matches = info?.matches ?? [];
                           const watching = state.watchIds.includes(card.id);
-                          const rarity = visualRarity(card.category);
                           return (
                             <article className={s.vitrinaItem} key={card.id}>
                               <button
@@ -399,20 +458,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                                 aria-label={`Ver intercambios para ${card.title}`}
                                 onClick={() => openSheet(card.id)}
                               >
-                                <span className={s.veiledCard} data-rarity={rarity}>
-                                  <span className={s.veiledTitle}>{card.title}</span>
-                                  <span className={s.veiledBody} aria-hidden="true">
-                                    <span className={s.veilLines}>
-                                      <span />
-                                      <span />
-                                      <span />
-                                    </span>
-                                  </span>
-                                  <span className={s.veiledFooter}>
-                                    <span>N.º {card.number}</span>
-                                    <span className={s.veiledRarity}>{card.category}</span>
-                                  </span>
-                                </span>
+                                <VeiledCardFace card={card} />
                               </button>
                               <div className={s.vitrinaMetaRow}>
                                 <span className={s.vitrinaMatch}>
@@ -583,7 +629,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                                 disabled={busy}
                                 onClick={async () => {
                                   const ok = await mutate(() => supabase.rpc('respond_trade', { tid: t.id, accept: true }), onChanged);
-                                  if (ok && offered) setReveal({ card: offered, partnerName: shortName(t.fromUser.name) });
+                                  if (ok && offered) startReveal(offered, shortName(t.fromUser.name));
                                 }}
                               >
                                 <Check size={16} /> Aceptar y revelar
@@ -638,9 +684,12 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                       const get = byId.get(incomingHistory ? t.offeredCards[0] : t.requestedCards[0]);
                       return (
                         <article className={s.historyRow} key={t.id}>
-                          <span>
-                            <strong>{shortName(other.name)}</strong> · {get ? `N.º ${get.number} (${get.title})` : 'Carta'}
-                          </span>
+                          <div className={s.historyMain}>
+                            <span>
+                              <strong>{shortName(other.name)}</strong> · {get ? `N.º ${get.number} (${get.title})` : 'Carta'}
+                            </span>
+                            <span className={s.historyDate}>{historyDateLabel(t)}</span>
+                          </div>
                           <span className={t.status === 'accepted' ? s.statusDone : s.statusMuted}>{statusText(t)}</span>
                         </article>
                       );
@@ -653,11 +702,10 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
         </>
       )}
 
-      {/* Mesa de intercambio: un solo bottom sheet */}
+      {/* Mesa de intercambio: bottom sheet en capa superior */}
       {sheet && sheetCard && activeMatch && activeGive && (
         <dialog
           ref={sheetDialogRef}
-          open
           className={s.sheetDialog}
           aria-label="Mesa de intercambio"
           onCancel={e => { e.preventDefault(); setSheet(null); }}
@@ -672,9 +720,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
 
             <div className={s.receiveBox}>
               <div className={s.receiveThumb} aria-hidden="true">
-                <span className={s.cardBackFrame} data-rarity={visualRarity(sheetCard.category)}>
-                  <CardBack />
-                </span>
+                <VeiledCardFace card={sheetCard} compact />
               </div>
               <div className={s.receiveText}>
                 <small>Recibes · {sheetCard.category}</small>
@@ -767,27 +813,81 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
         </dialog>
       )}
 
-      {/* Revelación de carta nueva reutilizando PhysicalCard */}
+      {/* Escena limpia de intercambio y revelación con volteo */}
       {reveal && (
         <dialog
           ref={revealDialogRef}
-          open
           className={s.revealDialog}
-          aria-label="Carta recibida por intercambio"
-          onCancel={e => { e.preventDefault(); void closeReveal(); }}
+          aria-label="Intercambio completado"
+          onCancel={e => { e.preventDefault(); if (reveal.phase === 'revealed') void closeReveal(); }}
         >
           <div className={s.revealInner}>
-            <div className={s.revealHead}>
-              <span>¡Intercambio completado!</span>
-              <h2>N.º {reveal.card.number} · {reveal.card.title}</h2>
-            </div>
-            <div className={s.revealCardSlot}>
-              <PhysicalCard card={reveal.card} quantity={1} eager />
-            </div>
-            <p className={s.revealHint}>Ya está en tu álbum · Desliza para girarla o voltearla</p>
-            <button type="button" className={s.primary} disabled={busy} onClick={() => void closeReveal()}>
-              Continuar
-            </button>
+            {reveal.phase === 'exchange' && (
+              <>
+                <div className={s.revealHead}>
+                  <span>Intercambiando con {reveal.partnerName}</span>
+                  <h2>¡Cambio en curso!</h2>
+                </div>
+                <div className={s.swapStage} role="img" aria-label={`Intercambiando una carta con ${reveal.partnerName}`}>
+                  <div className={s.swapMidLine} />
+                  <div className={s.swapActorTop}>
+                    <HandSilhouette className={s.swapHandTop} />
+                    <span className={`${s.swapCardMini} ${s.cardBackFrame}`} data-rarity={visualRarity(reveal.card.category)}>
+                      <CardBack />
+                    </span>
+                  </div>
+                  <div className={s.swapActorBottom}>
+                    <span className={`${s.swapCardMini} ${s.cardBackFrame}`} data-rarity={visualRarity(reveal.card.category)}>
+                      <CardBack />
+                    </span>
+                    <HandSilhouette className={s.swapHandBottom} />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={s.textButton}
+                  onClick={() => setReveal(prev => (prev ? { ...prev, phase: 'faceDown' } : prev))}
+                >
+                  Saltar animación
+                </button>
+              </>
+            )}
+
+            {reveal.phase === 'faceDown' && (
+              <>
+                <div className={s.revealHead}>
+                  <span>¡Intercambio completado!</span>
+                  <h2>Recibiste una carta de {reveal.partnerName}</h2>
+                </div>
+                <button
+                  type="button"
+                  className={s.faceDownButton}
+                  aria-label="Voltear la carta recibida"
+                  onClick={() => setReveal(prev => (prev ? { ...prev, phase: 'revealed' } : prev))}
+                >
+                  <span className={s.cardBackFrame} data-rarity={visualRarity(reveal.card.category)}>
+                    <CardBack />
+                  </span>
+                  <span className={s.faceDownLabel}>Toca para voltear</span>
+                </button>
+              </>
+            )}
+
+            {reveal.phase === 'revealed' && (
+              <>
+                <div className={s.revealHead}>
+                  <span>¡Intercambio completado!</span>
+                  <h2>N.º {reveal.card.number} · {reveal.card.title}</h2>
+                </div>
+                <div className={s.revealCardSlot}>
+                  <PhysicalCard card={reveal.card} quantity={1} eager />
+                </div>
+                <p className={s.revealHint}>Ya está en tu álbum · Desliza para girarla o voltearla</p>
+                <button type="button" className={s.primary} disabled={busy} onClick={() => void closeReveal()}>
+                  Continuar
+                </button>
+              </>
+            )}
           </div>
         </dialog>
       )}

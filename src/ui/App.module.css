@@ -218,6 +218,22 @@
   background: #2a2238;
   color: #f3effa;
 }
+.navIconWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.navBadgeDot {
+  position: absolute;
+  top: -2px;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #f8cb65;
+  box-shadow: 0 0 0 2px #16131e;
+}
 .home {
   padding: 0 16px;
 }

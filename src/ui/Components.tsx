@@ -77,13 +77,13 @@ export function Navigation({
           aria-current={page === id ? "page" : undefined}
           onClick={() => onChange(id)}
         >
-          <Icon size={showTrades ? 24 : 26} />
+          <span className={s.navIconWrap}>
+            <Icon size={showTrades ? 24 : 26} />
+            {id === "trades" && pendingTrades > 0 && (
+              <span className={s.navBadgeDot} aria-label={`${pendingTrades} pendientes`} />
+            )}
+          </span>
           {label}
-          {id === "trades" && pendingTrades > 0 && (
-            <span aria-label={`${pendingTrades} pendientes`} style={{ fontSize: 10, fontWeight: 800, color: '#ffe29a' }}>
-              ({pendingTrades})
-            </span>
-          )}
         </button>
       ))}
     </nav>

@@ -57,6 +57,15 @@ it('avisa al remitente, revela la carta con Continuar y marca visto el intercamb
     const openBanner = [...el.querySelectorAll('button')].find(b => b.textContent?.includes('Revelar'));
     expect(openBanner).toBeTruthy();
     await act(async () => { openBanner!.click(); });
+    expect(el.textContent).toContain('¡Cambio en curso!');
+    const skipBtn = [...el.querySelectorAll('button')].find(b => b.textContent === 'Saltar animación');
+    expect(skipBtn).toBeTruthy();
+    await act(async () => { skipBtn!.click(); });
+    expect(el.textContent).toContain('Toca para voltear');
+    expect([...el.querySelectorAll('button')].find(b => b.textContent === 'Continuar')).toBeUndefined();
+    const flipBtn = [...el.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Voltear la carta recibida');
+    expect(flipBtn).toBeTruthy();
+    await act(async () => { flipBtn!.click(); });
     expect(el.textContent).toContain('¡Intercambio completado!');
     expect(el.textContent).toContain('Ya está en tu álbum');
     const continueBtn = [...el.querySelectorAll('button')].find(b => b.textContent === 'Continuar');
@@ -92,7 +101,7 @@ it('abre la mesa en un solo paso, oculta el arte desconocido y envía la propues
     await act(async () => root.render(
       <TradeMvpView collectionId="familia-2026" currentUser={data.user} cards={cards} quantities={{ [cards[0].id]: 2 }} authenticated onChanged={vi.fn()} />,
     ));
-    expect(el.textContent).toContain('Puedes intercambiar ahora');
+    expect(el.textContent).toContain('Elige la carta que te falta');
     expect(el.querySelector(`img[src="${cards[1].imageUrl}"]`)).toBeNull();
     await click(`Ver intercambios para ${cards[1].title}`);
     expect(el.textContent).toContain('Mesa de intercambio');
