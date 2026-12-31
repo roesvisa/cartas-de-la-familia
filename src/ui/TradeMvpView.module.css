@@ -15,8 +15,8 @@
   --m-danger: #f593a8;
 
   display: grid;
-  gap: 14px;
-  padding: 0 16px 32px;
+  gap: 20px;
+  padding: 6px 20px 36px;
   color: var(--m-text);
   max-width: 640px;
   margin: 0 auto;
@@ -33,13 +33,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 46px;
+  gap: 12px;
+  min-height: 48px;
+  padding-top: 2px;
 }
 
 .headerTitle {
   display: grid;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -360,7 +361,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 2px;
+  margin-top: 10px;
+  margin-bottom: -8px;
 }
 
 .sectionHeader h2 {
@@ -375,17 +377,17 @@
   color: var(--m-dim);
 }
 
-/* 3-column veiled card showcase ("Puedes intercambiar ahora") */
+/* 3-column veiled card showcase ("Elige la carta que te falta") */
 .vitrina {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 9px;
+  gap: 16px 12px;
 }
 
 .vitrinaItem {
   position: relative;
   display: grid;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
   align-content: start;
 }
@@ -642,8 +644,8 @@
 .waitRow {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 0;
+  gap: 14px;
+  padding: 15px 0;
   border-bottom: 1px solid var(--m-hairline);
 }
 
@@ -1717,11 +1719,11 @@
 
 @media (max-width: 350px) {
   .container {
-    padding: 0 10px 28px;
+    padding: 4px 14px 32px;
   }
 
   .vitrina {
-    gap: 10px 6px;
+    gap: 12px 8px;
   }
 
   .veiledCard {
