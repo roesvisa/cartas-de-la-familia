@@ -33,6 +33,7 @@ Estado: diseño acordado para sustituir la prueba anterior. Este documento es la
 | Hay repetidas, pero no puedo corresponder | Mostrar motivo general; no mostrar oferentes como opciones. |
 | Varios oferentes | Agrupar por carta y dejar elegir persona. |
 | Propuesta recibida | Aviso propio, detalle de ambas cartas, aceptar o rechazar. |
+| Propuesta enviada aceptada | Avisar a quien propuso que ya recibió la carta nueva. Mantener el aviso en Inicio e Intercambios hasta que lo vea; abrir su colección desde Inicio. |
 | Propuesta enviada | Pendiente, ver detalle y cancelar. |
 | Copia consumida, participación desactivada o vencimiento | Cerrar o invalidar la propuesta con explicación; no hacer media transferencia. |
 | Álbum completo | Felicitación y sin coincidencias normales en esa colección. |

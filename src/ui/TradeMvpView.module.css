@@ -7,3 +7,6 @@
 .row{padding-right:52px}
 .tabs button{min-height:44px}
 @media(max-width:350px){.row{padding-right:50px}}
+.notice{flex-wrap:wrap}
+.notice span{flex:1;min-width:160px;overflow-wrap:anywhere}
+.notice button{min-height:44px;padding:8px 14px;border:1px solid #ffdd8a;border-radius:11px;background:#ffdb8c;color:#302040;font:inherit;font-weight:800;cursor:pointer}

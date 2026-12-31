@@ -16,12 +16,13 @@ Deprecar el flujo experimental de puntos y lotes usado por `pruebas@familia.cl` 
 - El snapshot de las dos cuentas calcula el ranking con cartas únicas de los inventarios aislados; la prueba comprueba el recálculo tras aceptar y que el inventario real no cambie.
 - `supabase/tests/trade_mvp.sql` comprueba acceso, participación, privacidad, validación de cartas, aceptación, rechazo, cancelación, vencimiento, copia consumida e inventario real intacto. `src/ui/TradeMvpView.test.tsx` comprueba el recorrido principal y el arte desconocido oculto.
 - Inicio muestra un aviso de propuestas recibidas. Se actualiza al abrir, al recuperar foco y cada minuto mientras la app está visible. «Avisarme» sigue siendo una prioridad y un aviso dentro de Intercambios; no es una notificación push.
+- La migración aplicada `20261231033503_trade_acceptance_notice.sql` guarda cuándo quien propuso vio una aceptación. Inicio e Intercambios avisan que ya tiene la carta nueva; el aviso permanece entre sesiones y dispositivos hasta abrir la colección o marcarlo visto. Se actualiza al volver a la app, por difusión en tiempo real cuando está conectada y mediante la consulta periódica. Sigue siendo un aviso dentro de la app, no una notificación push del teléfono.
 
 ## Comprobaciones realizadas
 
 - `npm run build` terminó correctamente con TypeScript y Vite.
 - `npm run test:backend` aplicó las migraciones en una base local desechable.
-- `npm test`: 180 pruebas de interfaz aprobadas, incluidas las dos nuevas del MVP.
+- `npm test`: 182 pruebas de interfaz aprobadas, incluidas las del recorrido y del aviso de aceptación.
 - `npm run test:backend`: 33 grupos aprobados, incluido `trade_mvp.sql`.
 - `npm run test:backend:native`: 41 grupos aprobados, incluidas dos aceptaciones simultáneas que competían por la misma copia; solo una se completó.
 - Revisión visual local a 320 y 390 px con datos ficticios: lista, elección de persona con nombre largo, carta propia y resumen. No hubo desbordamiento horizontal y la carta desconocida mantuvo su dorso abstracto. Se retiró la vista temporal usada para esta comprobación.
@@ -29,6 +30,7 @@ Deprecar el flujo experimental de puntos y lotes usado por `pruebas@familia.cl` 
 - Verificación remota: la lista permitida contiene exactamente `pruebas@familia.cl` y `pruebas2@familia.cl`, ambas en `familia-2026`. Los snapshots de esas cuentas tienen `tradesAccess=true` y ranking aislado de dos personas. Naviweed tiene `tradesAccess=false`; jugador normal, Naviweed y colección ajena son rechazados por el RPC. `anon` no puede ejecutarlo. La migración no cambió inventarios existentes.
 - Con los inventarios remotos existentes se simuló una propuesta y aceptación como `authenticated` dentro de una transacción: devolvió `accepted`. Se hizo `ROLLBACK` y se comprobó que seguían cero participantes activados, cero propuestas nuevas y las mismas cantidades de las dos cartas.
 - GitHub Actions completó con éxito backend nativo, interfaz, build y deploy. GitHub Pages respondió HTTP 200 y sirvió los mismos nombres de archivos JS/CSS de la compilación local.
+- La prueba del aviso de aceptación pasó en PostgreSQL local y remoto: en Supabase, el remitente pudo marcar una aceptación como vista dentro de una transacción de prueba; el `ROLLBACK` dejó las tres aceptaciones anteriores sin marcar, listas para mostrar el aviso cuando entre a la app.
 
 ## Pendiente para cerrar la prueba de uso
 

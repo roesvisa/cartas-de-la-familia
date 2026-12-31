@@ -10,6 +10,9 @@ do $$ begin
   if has_function_privilege('authenticated','private.test_collection_snapshot_legacy(text)','execute') then
     raise exception 'Legacy snapshot remains callable by test accounts';
   end if;
+  if has_function_privilege('anon','public.ack_trade_mvp_acceptance(uuid)','execute') then
+    raise exception 'Anonymous account can mark an acceptance as seen';
+  end if;
 end $$;
 insert into private.test_trade_inventories(user_id,collection_id,card_id,quantity) values
  ('00000000-0000-4000-8000-000000000901','familia-2026','moment-1',2),
@@ -53,13 +56,26 @@ do $$ declare tid uuid; begin
   exception when invalid_parameter_value then null; end;
   tid := (public.create_trade('familia-2026','00000000-0000-4000-8000-000000000902',array['moment-1'],array['moment-2'])->>'id')::uuid;
   if (select count(*) from jsonb_array_elements(public.list_trades('familia-2026')) x where x->>'id'=tid::text and x->>'status'='pending')<>1 then raise exception 'Pending proposal absent'; end if;
+  begin perform public.ack_trade_mvp_acceptance(tid); raise exception 'Pending proposal marked seen';
+  exception when insufficient_privilege then null; end;
   perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000902',true);
   if public.respond_trade(tid,true)->>'status'<>'accepted' then raise exception 'Trade not accepted'; end if;
+  begin perform public.ack_trade_mvp_acceptance(tid); raise exception 'Recipient marked sender notice seen';
+  exception when insufficient_privilege then null; end;
   if (select count(*) from jsonb_array_elements(public.collection_snapshot('familia-2026')->'leaderboard') x where (x->>'unique')::integer=2)<>2 then
     raise exception 'Isolated ranking did not recalculate after acceptance';
   end if;
   begin perform public.respond_trade(tid,true); raise exception 'Trade accepted twice';
   exception when invalid_parameter_value then null; end;
+  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000901',true);
+  if (select x->>'fromSeenAt' from jsonb_array_elements(public.list_trades('familia-2026')) x where x->>'id'=tid::text) is not null then
+    raise exception 'Accepted trade was not initially unread';
+  end if;
+  perform public.ack_trade_mvp_acceptance(tid);
+  if (select x->>'fromSeenAt' from jsonb_array_elements(public.list_trades('familia-2026')) x where x->>'id'=tid::text) is null then
+    raise exception 'Sender could not mark acceptance seen';
+  end if;
+  perform public.ack_trade_mvp_acceptance(tid);
 end $$;
 reset role;
 do $$ begin

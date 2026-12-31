@@ -99,5 +99,6 @@ export interface Trade {
   createdAt: string;
   resolvedAt?: string | null;
   expiresAt?: string | null;
+  fromSeenAt?: string | null;
   resolutionReason?: 'expired' | 'unavailable' | 'participation_disabled' | 'legacy' | null;
 }

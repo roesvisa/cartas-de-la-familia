@@ -29,6 +29,10 @@ export function tradeChoices(card: Card, partners: Partner[], cards: Card[], qua
   };
 }
 
+export function unseenAcceptedTrades(trades: Trade[], userId: string): Trade[] {
+  return trades.filter(t => t.status === 'accepted' && t.fromUser.id === userId && !t.fromSeenAt);
+}
+
 function statusText(t: Trade): string {
   if (t.status === 'accepted') return 'Completado';
   if (t.status === 'rejected') return 'Rechazado';
@@ -88,6 +92,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
   const incoming = trades.filter(t => t.status === 'pending' && t.toUser.id === currentUser.id);
   const outgoing = trades.filter(t => t.status === 'pending' && t.fromUser.id === currentUser.id);
   const history = trades.filter(t => t.status !== 'pending');
+  const acceptedUnread = unseenAcceptedTrades(trades, currentUser.id);
 
   async function mutate(fn: () => PromiseLike<{ error: { message: string } | null; data: unknown }>, after?: () => void) {
     if (busy) return;
@@ -97,6 +102,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
       if (result.error) { setError(result.error.message); return; }
       after?.();
       notifyMetricsChanged();
+      window.dispatchEvent(new Event('trade-mvp-updated'));
       await load(true);
     } catch { setError('No pudimos completar la acción. Inténtalo de nuevo.'); }
     finally { setBusy(false); }
@@ -120,6 +126,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
   return <section className={s.container}>
     <header className={s.header}>{step !== 'list' && <button type="button" className={s.iconButton} aria-label="Volver" onClick={() => setStep(step === 'review' ? 'give' : step === 'give' ? 'people' : 'list')}><ArrowLeft size={22}/></button>}<h1>{title}</h1></header>
     {error && <p className={s.error} role="alert">{error}</p>}
+    {acceptedUnread.length > 0 && <div className={s.notice} role="status"><Check size={19}/><span>¡Intercambio aceptado! Ya tienes la carta {byId.get(acceptedUnread[0].requestedCards[0])?.title ?? 'nueva'}{acceptedUnread.length > 1 ? ` y ${acceptedUnread.length - 1} más` : ''}.</span><button type="button" disabled={busy} onClick={() => void mutate(() => supabase.rpc('ack_trade_mvp_acceptance', { tid: acceptedUnread[0].id }), onChanged)}>Entendido</button></div>}
     {!state?.enabled ? <div className={s.panel}>
       <h2>Intercambia con tu familia</h2>
       <p>Al activar intercambios, otras cuentas de esta prueba podrán encontrar tus cartas repetidas y enviarte propuestas. Tú eliges con quién cambiar y siempre decides si aceptas. Conservarás una copia de cada carta.</p>

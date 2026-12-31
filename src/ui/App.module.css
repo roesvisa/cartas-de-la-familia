@@ -1315,3 +1315,5 @@
   text-align: left;
   cursor: pointer;
 }
+.tradeNotice strong { display: block; margin-bottom: 4px; }
+.tradeNotice:disabled { opacity: .6; cursor: wait; }

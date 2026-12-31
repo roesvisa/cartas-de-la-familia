@@ -1,9 +1,9 @@
-import { notifyMetricsChanged } from "./useMemberPresence";
+import { notifyMetricsChanged, useMetricsUpdates } from "./useMemberPresence";
 import { BirthdayInvitation, BirthdayCollection, birthdayPack } from "./BirthdayCollection";
 import { useBirthdaySurprise } from "../application/useBirthdaySurprise";
 import { CollectionArtworkContext, collectionArtwork } from "./CollectionArtwork";
 import { restoreDestination, showLogin, useAccessRoute } from './useAccessRoute';
-import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef, useCallback } from "react";
 import { preload } from "react-dom";
 import {
   Search,
@@ -15,7 +15,7 @@ import { supabase } from "../data/supabaseClient";
 import { COLLECTION_ID } from "../data/fixtures";
 import { useCollection } from "../application/useCollection";
 import { progress, ranking } from "../domain/collection";
-import type { Card } from "../domain/models";
+import type { Card, Trade } from "../domain/models";
 import {
   Button,
   Logo,
@@ -30,7 +30,7 @@ import { CollectionGrid } from "./CollectionGrid";
 import { SwipeToOpen } from "./SwipeToOpen";
 import { PackCountdown } from "./PackCountdown";
 import { PackReveal } from "./PackReveal";
-import { TradeMvpView } from "./TradeMvpView";
+import { TradeMvpView, unseenAcceptedTrades } from "./TradeMvpView";
 import { RankingBoard } from "./RankingBoard";
 import { CollectionSummary } from "./CollectionSummary";
 import { ProfileMenu } from "./ProfileMenu";
@@ -65,6 +65,11 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     [query, setQuery] = useState(""),
     [detail, setDetail] = useState<Card | null>(null);
   const [pendingTrades, setPendingTrades] = useState(0);
+  const [acceptedTrades, setAcceptedTrades] = useState<Trade[]>([]);
+  const [acceptanceError, setAcceptanceError] = useState('');
+  const [openingAccepted, setOpeningAccepted] = useState(false);
+  const observedAcceptances = useRef(new Set<string>());
+  const tradeRefreshSequence = useRef(0);
   const model = useCollection(repository, COLLECTION_ID);
   const birthday = useBirthdaySurprise(Boolean(model.snapshot?.birthdayAccess));
   const [albumView, setAlbumView] = useState<"season" | "birthday">("season");
@@ -139,27 +144,53 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     inv = data?.inventories.find(
       (i) => i.userId === data.user.id && i.collectionId === data.collection.id,
     );
+  const tradesAccess = authenticated && Boolean(data?.tradesAccess);
+  const refreshTrades = useCallback(async () => {
+    if (!tradesAccess || !data?.collection.id || !data?.user.id || document.visibilityState === 'hidden') return;
+    const requestId = ++tradeRefreshSequence.current;
+    const result = await supabase.rpc('list_trades', { cid: data.collection.id });
+    if (requestId !== tradeRefreshSequence.current || result.error || !Array.isArray(result.data)) return;
+    const trades = result.data as Trade[];
+    setPendingTrades(trades.filter(t => t.status === 'pending' && t.toUser.id === data.user.id).length);
+    const unread = unseenAcceptedTrades(trades, data.user.id);
+    setAcceptedTrades(unread);
+    if (unread.some(t => !observedAcceptances.current.has(t.id))) {
+      unread.forEach(t => observedAcceptances.current.add(t.id));
+      void model.refresh();
+    }
+  }, [tradesAccess, data?.collection.id, data?.user.id, model.refresh]);
   useEffect(() => {
-    if (!authenticated || !data?.tradesAccess) { setPendingTrades(0); return; }
-    let active = true;
-    const refreshTrades = async () => {
-      if (document.visibilityState === 'hidden') return;
-      const result = await supabase.rpc('list_trades', { cid: data.collection.id });
-      if (active && !result.error && Array.isArray(result.data)) {
-        setPendingTrades(result.data.filter((trade: { status: string; toUser: { id: string } }) => trade.status === 'pending' && trade.toUser.id === data.user.id).length);
-      }
-    };
+    if (!tradesAccess) { setPendingTrades(0); setAcceptedTrades([]); return; }
     void refreshTrades();
     window.addEventListener('focus', refreshTrades);
     document.addEventListener('visibilitychange', refreshTrades);
+    window.addEventListener('trade-mvp-updated', refreshTrades);
     const timer = window.setInterval(() => { void refreshTrades(); }, 60_000);
-    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refreshTrades); document.removeEventListener('visibilitychange', refreshTrades); };
-  }, [authenticated, data?.tradesAccess, data?.collection.id, data?.user.id]);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refreshTrades); document.removeEventListener('visibilitychange', refreshTrades); window.removeEventListener('trade-mvp-updated', refreshTrades); };
+  }, [tradesAccess, refreshTrades]);
+  useMetricsUpdates(tradesAccess, refreshTrades);
   const stats = progress(data?.cards ?? [], inv),
     available = data?.packs.filter((p) => p.status === "available").length ?? 0;
   const catalogReady = (data?.cards.filter(card => card.availableInPacks !== false).length ?? 0) >= 2;
   const canOpen = catalogReady && available > 0;
   const rows = data ? ranking(data).filter((r) => r.unique > 0) : [];
+  const acceptedCard = data?.cards.find(c => c.id === acceptedTrades[0]?.requestedCards[0]);
+  async function viewAcceptedCard() {
+    const trade = acceptedTrades[0];
+    if (!trade || openingAccepted) return;
+    setOpeningAccepted(true);
+    try {
+      const result = await supabase.rpc('ack_trade_mvp_acceptance', { tid: trade.id });
+      if (result.error) { setAcceptanceError('No pudimos marcar el aviso como visto. Inténtalo de nuevo.'); return; }
+      setAcceptanceError('');
+      setAcceptedTrades(current => current.filter(t => t.id !== trade.id));
+      await model.refresh();
+      void refreshTrades();
+      navigate('album');
+    } catch {
+      setAcceptanceError('No pudimos actualizar tu colección. Inténtalo de nuevo.');
+    } finally { setOpeningAccepted(false); }
+  }
   function showPage(p: Page) {
     if (authenticated) void model.refresh();
     albumScrollTop.current = null;
@@ -309,6 +340,8 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                   <h1>¡Hola, {data.user.name}!</h1>
                   {data.collection.id !== COLLECTION_ID && <p>{data.collection.name}</p>}
                 </header>
+                {acceptedTrades.length > 0 && data.tradesAccess && <button type="button" className={s.tradeNotice} disabled={openingAccepted} onClick={() => void viewAcceptedCard()}><strong>¡Intercambio aceptado!</strong> Ya tienes {acceptedCard ? `la carta N.º ${acceptedCard.number} · ${acceptedCard.title}` : 'una carta nueva'}{acceptedTrades.length > 1 ? ` y ${acceptedTrades.length - 1} más` : ''}. Ver mi colección</button>}
+                {acceptanceError && <p role="alert">{acceptanceError}</p>}
                 {pendingTrades > 0 && data.tradesAccess && <button type="button" className={s.tradeNotice} onClick={() => navigate("trades")}>Tienes {pendingTrades} {pendingTrades === 1 ? 'propuesta de intercambio recibida' : 'propuestas de intercambio recibidas'}. Ver propuestas</button>}
                 <CollectionSummary
                   unique={stats.unique}

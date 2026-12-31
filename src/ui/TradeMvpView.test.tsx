@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { createFixture } from '../data/fixtures';
 import { TradeMvpView, tradeChoices } from './TradeMvpView';
+import type { Trade } from '../domain/models';
 
 const rpc = vi.fn();
 vi.mock('../data/supabaseClient', () => ({ supabase: { rpc: (...args: unknown[]) => rpc(...args) } }));
@@ -17,6 +18,37 @@ it('separa la carta ofrecida sin reciprocidad de una coincidencia real', () => {
   const result = tradeChoices(cards[1], [partner], cards, { [cards[0].id]: 2 }, [cards[1].id]);
   expect(result.available).toBe(true);
   expect(result.matches).toHaveLength(0);
+});
+
+it('avisa al remitente que recibió una carta y conserva el aviso hasta marcarlo visto', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const data = createFixture();
+  const cards = data.cards.slice(0, 2);
+  let seen = false;
+  const trade: Trade = {
+    id: 'accepted-trade', collectionId: 'familia-2026', fromUser: data.user,
+    toUser: { id: 'other', name: 'Otra persona', initials: 'OP' },
+    offeredCards: [cards[0].id], requestedCards: [cards[1].id],
+    offeredPoints: 1, requestedPoints: 1, status: 'accepted',
+    createdAt: new Date().toISOString(), fromSeenAt: null,
+  };
+  rpc.mockImplementation(async (name: string) => {
+    if (name === 'ack_trade_mvp_acceptance') seen = true;
+    return { error: null, data: name === 'trade_mvp_state' ? { enabled: true, watchIds: [], availableCardIds: [] }
+      : name === 'trade_partners' ? [] : name === 'list_trades' ? [{ ...trade, fromSeenAt: seen ? new Date().toISOString() : null }] : { seenAt: new Date().toISOString() } };
+  });
+  const el = document.createElement('div'); document.body.append(el);
+  const root = createRoot(el);
+  try {
+    await act(async () => root.render(<TradeMvpView collectionId="familia-2026" currentUser={data.user} cards={cards} quantities={{ [cards[0].id]: 1, [cards[1].id]: 1 }} authenticated onChanged={vi.fn()} />));
+    expect(el.textContent).toContain('¡Intercambio aceptado!');
+    expect(el.textContent).toContain(cards[1].title);
+    const button = [...el.querySelectorAll('button')].find(b => b.textContent === 'Entendido');
+    expect(button).toBeTruthy();
+    await act(async () => { button!.click(); });
+    expect(rpc).toHaveBeenCalledWith('ack_trade_mvp_acceptance', { tid: trade.id });
+    expect(el.textContent).not.toContain('¡Intercambio aceptado!');
+  } finally { await act(async () => root.unmount()); el.remove(); }
 });
 
 it('recorre carta, persona y propuesta sin mostrar el arte de la carta desconocida', async () => {
