@@ -421,17 +421,6 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
 
           {tab === 'missing' && (
             <>
-              {incoming.length > 0 && (
-                <button type="button" className={s.bannerNeutral} onClick={() => setTab('requests')}>
-                  <Avatar user={incoming[0].fromUser} className={s.avatar} />
-                  <span className={s.bannerBody}>
-                    <strong>{shortName(incoming[0].fromUser.name)} te propuso un cambio</strong>
-                    <span>{incoming.length === 1 ? '1 propuesta pendiente de respuesta' : `${incoming.length} propuestas pendientes de respuesta`}</span>
-                  </span>
-                  <span className={s.bannerCta}>Ver</span>
-                </button>
-              )}
-
               {watchedReady.length > 0 && (
                 <div className={s.notice} role="status">
                   <Bell size={17} aria-hidden="true" />
@@ -515,7 +504,9 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                               <div className={s.waitText}>
                                 <strong>N.º {card.number} · {card.title}</strong>
                                 <span>
-                                  {card.category} · {info?.available ? 'Aún no tienes una carta compatible' : 'Nadie participante tiene una repetida'}
+                                  {card.category} · {info?.available
+                                    ? `Quienes la ofrecen ya tienen tus repetidas ${card.category}`
+                                    : 'Nadie participante tiene una repetida'}
                                 </span>
                               </div>
                               <button
