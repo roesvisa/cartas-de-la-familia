@@ -1015,6 +1015,127 @@
   flex: none;
 }
 
+/* Compact empty states for Recibidas & Enviadas */
+.emptyState {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px dashed var(--m-hairline-strong);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 12px;
+  background: rgba(214, 189, 232, 0.09);
+  color: var(--m-muted);
+}
+
+.emptyCopy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.emptyCopy strong {
+  font-size: 13px;
+  color: var(--m-text);
+}
+
+.emptyCopy span {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--m-dim);
+}
+
+.emptyAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--m-gold-border);
+  background: var(--m-gold-soft);
+  color: var(--m-gold);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+}
+
+/* Collapsible Historial accordion */
+.historyAccordion {
+  margin-top: 4px;
+  border: 1px solid var(--m-hairline);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  overflow: hidden;
+}
+
+.historySummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--m-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.historySummary::-webkit-details-marker {
+  display: none;
+}
+
+.historySummaryLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.historyCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(214, 189, 232, 0.12);
+  color: var(--m-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.historyChevron {
+  color: var(--m-dim);
+  transition: transform 200ms ease;
+}
+
+.historyAccordion[open] .historyChevron {
+  transform: rotate(180deg);
+}
+
+.historyBody {
+  padding: 0 14px 6px;
+  border-top: 1px solid var(--m-hairline);
+}
+
+.historyBody .historyRow:last-child {
+  border-bottom: 0;
+}
+
 .emptyLine {
   margin: 0;
   padding: 12px 0;

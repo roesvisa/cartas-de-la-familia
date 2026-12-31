@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, Bell, Check, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, Bell, Check, ChevronDown, Inbox, Send, Sparkles } from 'lucide-react';
 import { supabase } from '../data/supabaseClient';
 import type { Card, Trade, TradePartner, User } from '../domain/models';
 import { CardBack } from './CardBack';
@@ -672,7 +672,15 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                     </div>
                   </article>
                 );
-              }) : <p className={s.emptyLine}>No tienes propuestas recibidas.</p>}
+              }) : (
+                <div className={s.emptyState}>
+                  <span className={s.emptyIcon} aria-hidden="true"><Inbox size={18} /></span>
+                  <div className={s.emptyCopy}>
+                    <strong>Todo al día</strong>
+                    <span>Cuando alguien quiera una repetida tuya, aparecerá aquí.</span>
+                  </div>
+                </div>
+              )}
 
               <div className={s.sectionHeader}><h2>Enviadas</h2></div>
               {outgoing.length > 0 ? outgoing.map(t => {
@@ -695,12 +703,29 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                     </button>
                   </article>
                 );
-              }) : <p className={s.emptyLine}>No tienes propuestas pendientes.</p>}
+              }) : (
+                <div className={s.emptyState}>
+                  <span className={s.emptyIcon} aria-hidden="true"><Send size={18} /></span>
+                  <div className={s.emptyCopy}>
+                    <strong>Sin envíos pendientes</strong>
+                    <span>Elige una faltante para proponer un cambio.</span>
+                  </div>
+                  <button type="button" className={s.emptyAction} onClick={() => setTab('missing')}>
+                    Ver faltantes
+                  </button>
+                </div>
+              )}
 
               {history.length > 0 && (
-                <>
-                  <div className={s.sectionHeader}><h2>Historial</h2></div>
-                  <div className={s.openList}>
+                <details className={s.historyAccordion}>
+                  <summary className={s.historySummary}>
+                    <span className={s.historySummaryLeft}>
+                      Historial
+                      <span className={s.historyCount}>{history.length}</span>
+                    </span>
+                    <ChevronDown size={18} className={s.historyChevron} aria-hidden="true" />
+                  </summary>
+                  <div className={`${s.openList} ${s.historyBody}`}>
                     {history.map(t => {
                       const incomingHistory = t.toUser.id === currentUser.id;
                       const other = incomingHistory ? t.fromUser : t.toUser;
@@ -718,7 +743,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                       );
                     })}
                   </div>
-                </>
+                </details>
               )}
             </>
           )}
