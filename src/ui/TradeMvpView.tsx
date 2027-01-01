@@ -101,11 +101,6 @@ function VeiledCardFace({
             {hasOverflow && <span className={`${s.cardAvatar} ${s.cardAvatarMore}`}>+4</span>}
           </span>
         )}
-        <span className={s.veilLines} aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
       </span>
       <span className={s.veiledFooter}>
         <span>N.º {card.number}</span>

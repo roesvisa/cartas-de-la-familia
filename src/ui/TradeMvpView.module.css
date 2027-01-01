@@ -488,10 +488,10 @@
 
 .veiledEye {
   position: absolute;
-  top: 34%;
+  top: 46%;
   left: 50%;
-  width: 38%;
-  max-width: 38px;
+  width: 42%;
+  max-width: 42px;
   height: auto;
   transform: translate(-50%, -50%);
   color: var(--rim-hi);
@@ -538,27 +538,6 @@
   border-color: var(--m-gold-border);
   color: var(--m-gold);
   font-size: 8.5px;
-}
-
-.veilLines {
-  display: grid;
-  gap: 3px;
-  opacity: 0.42;
-}
-
-.veilLines span {
-  display: block;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--veil-header);
-}
-
-.veilLines span:nth-child(2) {
-  width: 78%;
-}
-
-.veilLines span:nth-child(3) {
-  width: 58%;
 }
 
 .veiledFooter {
