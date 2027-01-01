@@ -435,7 +435,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
         <div className={s.panel}>
           <span className={s.panelIcon} aria-hidden="true"><ArrowLeftRight size={22} /></span>
           <h2>Intercambia con tu familia</h2>
-          <p>Al activar intercambios, otras cuentas de esta prueba podrán encontrar tus repetidas y enviarte propuestas. Tú eliges con quién cambiar y siempre decides si aceptas. Conservarás una copia de cada carta.</p>
+          <p>Al activar intercambios, otros miembros de la familia podrán encontrar tus repetidas y enviarte propuestas. Tú eliges con quién cambiar y siempre decides si aceptas. Conservarás una copia de cada carta.</p>
           <button
             type="button"
             className={s.primary}
@@ -645,7 +645,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                   })}
                 </div>
               ) : (
-                <p className={s.emptyLine}>Todavía no hay otras personas participando en esta prueba.</p>
+                <p className={s.emptyLine}>Todavía no hay otras personas participando en intercambios.</p>
               )}
             </>
           )}
