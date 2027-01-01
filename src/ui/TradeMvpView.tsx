@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Bell, Check, ChevronDown, Inbox, Send, Sparkles } from 'lucide-react';
 import { supabase } from '../data/supabaseClient';
 import type { Card, Trade, TradePartner, User } from '../domain/models';
@@ -62,109 +62,28 @@ function historyDateLabel(t: Trade): string {
   return new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
 }
 
-function ChampagneFlute({ className }: { className: string }) {
+function ToastGlassArt({ className, mirrored = false }: { className: string; mirrored?: boolean }) {
   return (
-    <svg viewBox="0 0 48 80" className={className} fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="flute-glass" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fff8df" stopOpacity="0.92" />
-          <stop offset="55%" stopColor="#f3d689" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#c49540" stopOpacity="0.7" />
-        </linearGradient>
-        <linearGradient id="flute-liquid" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffefb8" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#d19d3e" stopOpacity="0.82" />
-        </linearGradient>
-      </defs>
-      {/* Glass bowl */}
-      <path d="M15 8h18l-2.2 31a6.8 6.8 0 0 1-6.8 6.3A6.8 6.8 0 0 1 17.2 39L15 8Z" fill="url(#flute-glass)" fillOpacity="0.22" stroke="#f7e6b2" strokeWidth="1.8" strokeLinejoin="round" />
-      {/* Champagne liquid */}
-      <path d="M16.6 21h14.8l-1.4 17.6a6 6 0 0 1-6 5.5 6 6 0 0 1-6-5.5L16.6 21Z" fill="url(#flute-liquid)" />
-      {/* Bubbles */}
-      <circle cx="22" cy="30" r="1.2" fill="#fff8df" fillOpacity="0.85" />
-      <circle cx="26.5" cy="25.5" r="0.9" fill="#fff8df" fillOpacity="0.75" />
-      <circle cx="24" cy="36" r="0.8" fill="#fff8df" fillOpacity="0.7" />
-      {/* Rim shine */}
-      <path d="M18.5 11.5l1.2 19" stroke="#ffffff" strokeWidth="1.3" strokeLinecap="round" strokeOpacity="0.55" />
-      {/* Stem & base */}
-      <path d="M24 45.3V70" stroke="#f7e6b2" strokeWidth="2.1" strokeLinecap="round" />
-      <ellipse cx="24" cy="71.5" rx="9.5" ry="2.6" fill="#f7e6b2" fillOpacity="0.28" stroke="#f7e6b2" strokeWidth="1.6" />
-    </svg>
-  );
-}
-
-function HandSilhouette({ className }: { className: string }) {
-  const id = useId().replace(/:/g, '');
-  return (
-    <svg viewBox="0 0 88 96" className={className} fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={`skin-${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#f5dcc9" />
-          <stop offset="52%" stopColor="#dfb79c" />
-          <stop offset="100%" stopColor="#b98a6f" />
-        </linearGradient>
-        <linearGradient id={`cuff-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#3d2b54" />
-          <stop offset="100%" stopColor="#1e152b" />
-        </linearGradient>
-      </defs>
-      {/* Wrist & sleeve cuff */}
-      <path d="M25 68h38l4 28H21l4-28Z" fill={`url(#cuff-${id})`} stroke="#c9b2e2" strokeOpacity="0.35" strokeWidth="1.2" />
-      <path d="M25 71h38" stroke="#f7e6b2" strokeOpacity="0.5" strokeWidth="1.4" />
-      {/* Graceful illustrated palm + anatomical tapered fingers */}
-      <path
-        d="M31 70c-3.5-8-9.5-15.5-12.5-22.5-2-4.6 1.5-8.5 5.4-6.2 3.2 1.9 5.8 6.4 8.2 10.6V24c0-3.2 2.4-5.4 5.2-5.4s5.1 2.2 5.1 5.4v20h1.6V17.2c0-3.2 2.4-5.2 5.1-5.2s5.1 2 5.1 5.2V44h1.6V20.5c0-3.1 2.3-5.1 4.9-5.1s4.9 2 4.9 5.1v25.2h1.4V30.5c0-2.8 2.1-4.7 4.6-4.7s4.5 1.9 4.5 4.7V49c0 8.5-3.4 16.5-8.8 21H31Z"
-        fill={`url(#skin-${id})`}
-        stroke="#7b5542"
-        strokeOpacity="0.45"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      {/* Subtle finger crease highlights */}
-      <path d="M42.4 25v18M52.6 22v21M62.4 25v20" stroke="#9e6f56" strokeOpacity="0.35" strokeWidth="1" strokeLinecap="round" />
-      <path d="M35 28c1.5-.8 3-.8 4.4 0M45 22c1.5-.8 3-.8 4.4 0M55 25c1.5-.8 3-.8 4.2 0" stroke="#fff2e6" strokeOpacity="0.55" strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function ToastHandIllustration({ className, mirrored = false }: { className: string; mirrored?: boolean }) {
-  const id = useId().replace(/:/g, '');
-  return (
-    <svg
-      viewBox="0 0 84 68"
-      className={className}
-      fill="none"
+    <img
+      src="./icons/toast-champagne.jpg"
+      alt=""
       aria-hidden="true"
+      draggable={false}
+      className={className}
       style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
-    >
-      <defs>
-        <linearGradient id={`tskin-${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#f5dcc9" />
-          <stop offset="55%" stopColor="#dfb79c" />
-          <stop offset="100%" stopColor="#b5866b" />
-        </linearGradient>
-        <linearGradient id={`tcuff-${id}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#1f162b" />
-          <stop offset="100%" stopColor="#463160" />
-        </linearGradient>
-      </defs>
-      {/* Sleeve cuff entering from the side */}
-      <path d="M0 32l24-6 4 28-28 8V32Z" fill={`url(#tcuff-${id})`} stroke="#c9b2e2" strokeOpacity="0.38" strokeWidth="1.2" />
-      <path d="M23 26.5l4 27" stroke="#f7e6b2" strokeOpacity="0.6" strokeWidth="1.5" />
-      {/* Fingers gracefully wrapping around the flute stem */}
-      <path
-        d="M24 27c7-4 15-8 23-8.5 5-.3 9 2.2 10 5.5l1.2 1c3.8-.5 7.4 1.6 7.8 5.2.3 2.7-1.1 5.1-3.4 6.2 1.8 1.4 2.8 3.6 2.3 6-.6 2.9-3.1 4.9-6.1 5.1-.4 3.5-3.4 6.1-7.4 6.3-8.2.4-16.5-1.2-23.8 1.2L24 27Z"
-        fill={`url(#tskin-${id})`}
-        stroke="#7b5542"
-        strokeOpacity="0.45"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      {/* Soft knuckle/finger separation curves */}
-      <path d="M47 26.5c4.5 0 8.2.8 11.2 2M46.5 34.5c4.8.2 9.2 1 13.5 2.2M45 43c4.2.5 8.5 1.2 12.2 2.2" stroke="#9e6f56" strokeOpacity="0.4" strokeWidth="1.1" strokeLinecap="round" />
-      {/* Thumb curved across front */}
-      <path d="M35 28c6-4.5 14-5.2 19-2.2 2.8 1.7 2.2 5.4-1.2 6.2-4.8 1.1-10.5.6-15.4 2" fill={`url(#tskin-${id})`} stroke="#7b5542" strokeOpacity="0.45" strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
+    />
+  );
+}
+
+function TradeHandArt({ className }: { className: string }) {
+  return (
+    <img
+      src="./icons/trade-hand.jpg"
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className={className}
+    />
   );
 }
 
@@ -1042,8 +961,8 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                   <span className={`${s.swapCardSlotRight} ${s.cardBackFrame}`} data-rarity={visualRarity(reveal.card.category)}>
                     <CardBack />
                   </span>
-                  <HandSilhouette className={s.swapHandTop} />
-                  <HandSilhouette className={s.swapHandBottom} />
+                  <TradeHandArt className={s.swapHandTop} />
+                  <TradeHandArt className={s.swapHandBottom} />
                 </div>
               </>
             )}
@@ -1053,12 +972,10 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                 <div className={s.toastStage} role="status" aria-label="¡Feliz 2027!">
                   <div className={s.toastPair}>
                     <div className={s.toastActorLeft}>
-                      <ChampagneFlute className={s.toastFlute} />
-                      <ToastHandIllustration className={s.toastHandLeft} />
+                      <ToastGlassArt className={s.toastArt} />
                     </div>
                     <div className={s.toastActorRight}>
-                      <ChampagneFlute className={s.toastFlute} />
-                      <ToastHandIllustration className={s.toastHandRight} mirrored />
+                      <ToastGlassArt className={s.toastArt} mirrored />
                     </div>
                     <Sparkles className={s.toastSpark} aria-hidden="true" />
                   </div>
