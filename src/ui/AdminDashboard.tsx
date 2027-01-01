@@ -16,6 +16,7 @@ interface Report {
   summary: {
     members: number; active: number; regular: number; started: number;
     completed: number; active_week: number; avg_unique: number;
+    trades_enabled?: number;
   };
   birthday?: {
     total_cards: number;
@@ -39,6 +40,8 @@ interface Report {
     next_pack_at?: string | null;
     active_days: number; last_opened: string | null; last_entered: string | null;
     birthday_opened_at?: string | null;
+    trades_enabled?: boolean;
+    trades_updated_at?: string | null;
   }[];
 }
 
@@ -49,8 +52,8 @@ const activityDate = new Intl.DateTimeFormat('es-CL', { dateStyle: 'short', time
 const activityTime = new Intl.DateTimeFormat('es-CL', { timeStyle: 'short', timeZone: 'America/Santiago' });
 const ratio = (value: number, total: number) => total ? percent.format(value / total) : '—';
 
-type ColumnKey = 'position' | 'user' | 'cards' | 'packs' | 'nextPack' | 'lastOpened' | 'lastEntered' | 'birthday' | 'actions';
-const DEFAULT_COL_ORDER: ColumnKey[] = ['position', 'user', 'cards', 'packs', 'nextPack', 'lastOpened', 'lastEntered', 'birthday', 'actions'];
+type ColumnKey = 'position' | 'user' | 'cards' | 'packs' | 'nextPack' | 'lastOpened' | 'lastEntered' | 'trades' | 'birthday' | 'actions';
+const DEFAULT_COL_ORDER: ColumnKey[] = ['position', 'user', 'cards', 'packs', 'nextPack', 'lastOpened', 'lastEntered', 'trades', 'birthday', 'actions'];
 const COL_ORDER_KEY = 'admin-table-col-order-v1';
 
 function loadColOrder(): ColumnKey[] {
@@ -101,6 +104,7 @@ export default function AdminDashboard() {
     nextPack: true,
     lastOpened: true,
     lastEntered: true,
+    trades: true,
   });
   const [birthdayOverride, setBirthdayOverride] = useState<boolean | null>(null);
   const [colOrder, setColOrder] = useState<ColumnKey[]>(loadColOrder);
@@ -177,6 +181,9 @@ export default function AdminDashboard() {
   const onlineUsers = useOnlineMembers(status === 'ready');
   const birthdayActiveToday = Boolean(report?.birthday?.active_today);
   const showBirthdayCol = Boolean(report?.birthday) && (birthdayOverride ?? birthdayActiveToday);
+  const hasTrades = report?.collection === 'familia-2026';
+  const showTradesCol = hasTrades && visibleCols.trades;
+  const tradesEnabledCount = summary?.trades_enabled ?? report?.users.filter(u => u.trades_enabled).length ?? 0;
 
   return (
     <main className={styles.panel}>
@@ -224,6 +231,11 @@ export default function AdminDashboard() {
             <Metric label="Progreso medio actual"
               description="Promedio del porcentaje de cartas distintas que posee cada miembro incluido. Se calcula con el inventario actual, aunque cambies el período."
               example="Si el promedio es 70 %, revisa si la mayoría está cerca de ese avance o si unos pocos coleccionistas completos elevan la cifra." value={ratio(summary.avg_unique, report.cards)} detail={`${summary.completed} colecciones completas · ${summary.started} miembros con cartas`} />
+            {hasTrades && <Metric label="Intercambios activos"
+              description="Cantidad y porcentaje de miembros de la colección que ya activaron su participación en intercambios."
+              example="Permite saber cuántos ya pueden aparecer en Personas y recibir propuestas de intercambio."
+              value={ratio(tradesEnabledCount, summary.members)}
+              detail={`${tradesEnabledCount} de ${summary.members} miembros`} />}
             {report.birthday && <Metric label="Abrieron sobre de cumpleaños"
               description="Cantidad y porcentaje de miembros de la colección que ya abrieron el sobre sorpresa de cumpleaños."
               example="No incluye la cuenta de pruebas. Permite seguir cuántos ya descubrieron el regalo especial."
@@ -308,6 +320,16 @@ export default function AdminDashboard() {
                   />
                   Última entrada
                 </label>
+                {hasTrades && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={visibleCols.trades}
+                      onChange={e => setVisibleCols(c => ({ ...c, trades: e.target.checked }))}
+                    />
+                    Intercambios
+                  </label>
+                )}
                 {report.birthday && (
                   <label>
                     <input
@@ -328,6 +350,7 @@ export default function AdminDashboard() {
               if (key === 'nextPack') return visibleCols.nextPack;
               if (key === 'lastOpened') return visibleCols.lastOpened;
               if (key === 'lastEntered') return visibleCols.lastEntered;
+              if (key === 'trades') return showTradesCol;
               if (key === 'birthday') return showBirthdayCol;
               return true;
             });
@@ -368,6 +391,7 @@ export default function AdminDashboard() {
                 nextPack: 'Próximo sobre',
                 lastOpened: 'Última apertura',
                 lastEntered: 'Última entrada',
+                trades: 'Intercambios',
                 birthday: 'Cumpleaños',
                 actions: 'Acceso',
               }[key];
@@ -413,6 +437,19 @@ export default function AdminDashboard() {
                   return <td key={key}>{user.last_opened ? <ActivityTimestamp value={user.last_opened} now={now} /> : 'Sin aperturas'}</td>;
                 case 'lastEntered':
                   return <td key={key}>{user.last_entered ? <ActivityTimestamp value={user.last_entered} now={now} /> : 'Sin registro'}</td>;
+                case 'trades':
+                  return (
+                    <td key={key} className={user.trades_enabled ? styles.positive : styles.mutedCell}>
+                      {user.trades_enabled
+                        ? (user.trades_updated_at
+                          ? <span className={styles.activityTimestamp} title={`Activado el ${activityDate.format(new Date(user.trades_updated_at))} ${activityTime.format(new Date(user.trades_updated_at))}`}>
+                              <span>Activo</span>
+                              <span>{activityDate.format(new Date(user.trades_updated_at))}</span>
+                            </span>
+                          : 'Activo')
+                        : 'Sin activar'}
+                    </td>
+                  );
                 case 'birthday':
                   return <td key={key}>{user.birthday_opened_at ? <ActivityTimestamp value={user.birthday_opened_at} now={now} /> : 'Pendiente'}</td>;
                 case 'actions':
