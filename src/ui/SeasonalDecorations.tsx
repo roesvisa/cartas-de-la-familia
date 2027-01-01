@@ -50,14 +50,15 @@ function NewYearFireworks() {
 
     const launch = () => {
       if (width <= 0 || height <= 0) return;
-      const x = width * (0.14 + Math.random() * 0.72);
-      const targetY = height * (0.12 + Math.random() * 0.34);
+      const x = width * (0.12 + Math.random() * 0.76);
+      // Burst strictly in the upper header sky above the card grids on all screens.
+      const targetY = Math.min(height * (0.05 + Math.random() * 0.14), 165);
       const color = NY_COLORS[Math.floor(Math.random() * NY_COLORS.length)];
       rockets.push({
         x,
-        y: height * (0.86 + Math.random() * 0.14),
-        vx: (Math.random() - 0.5) * 18,
-        vy: -(height * (0.5 + Math.random() * 0.18)),
+        y: Math.min(height * (0.34 + Math.random() * 0.14), 340),
+        vx: (Math.random() - 0.5) * 14,
+        vy: -(190 + Math.random() * 85),
         targetY,
         color,
         trail: [],
@@ -68,14 +69,14 @@ function NewYearFireworks() {
       const count = 18 + Math.floor(Math.random() * 8);
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.18;
-        const speed = 38 + Math.random() * 68;
+        const speed = 26 + Math.random() * 44;
         sparks.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           life: 0,
-          maxLife: 0.9 + Math.random() * 0.65,
+          maxLife: 0.85 + Math.random() * 0.55,
           color,
         });
       }
