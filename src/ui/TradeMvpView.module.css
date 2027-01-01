@@ -454,21 +454,6 @@
   box-shadow: 0 8px 22px -10px rgba(248, 203, 101, 0.45), inset 0 0 0 2px var(--rim-hi);
 }
 
-.veiledTitle {
-  flex: none;
-  padding: 3px 4px;
-  border-radius: 5px;
-  background: var(--veil-header);
-  color: var(--veil-ink);
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1.18;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-}
-
 .veiledBody {
   position: relative;
   flex: 1;
@@ -1882,12 +1867,6 @@
   .veiledCard {
     padding: 3px;
     border-radius: 8px;
-  }
-
-  .veiledTitle {
-    font-size: 8.5px;
-    height: 25px;
-    padding: 2px 3px;
   }
 
   .veiledFooter {

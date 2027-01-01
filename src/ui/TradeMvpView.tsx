@@ -90,7 +90,6 @@ function VeiledCardFace({
   const visiblePartners = partners ? (hasOverflow ? partners.slice(0, 3) : partners) : [];
   return (
     <span className={s.veiledCard} data-rarity={rarity}>
-      <span className={s.veiledTitle}>{card.title}</span>
       <span className={s.veiledBody}>
         <EyeOff className={s.veiledEye} strokeWidth={1.6} aria-hidden="true" />
         {partners && partners.length > 0 && (
