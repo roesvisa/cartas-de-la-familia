@@ -4,17 +4,46 @@ import s from './SeasonalDecorations.module.css';
 function Snowflake() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true" focusable="false"><path d="M12 2v20M3.34 7l17.32 10M3.34 17L20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M20 14l-4 1 1 4M7 19l1-4-4-1M17 5l-1 4 4 1" /></svg>;
 }
+function Sparkle() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+      <path d="M12 1.5C12.7 7.4 16.6 11.3 22.5 12C16.6 12.7 12.7 16.6 12 22.5C11.3 16.6 7.4 12.7 1.5 12C7.4 11.3 11.3 7.4 12 1.5Z" />
+    </svg>
+  );
+}
 export function SeasonalSnowflakes() {
-  if (useTheme() !== 'navidad') return null;
+  const theme = useTheme();
+  if (theme === 'anio-nuevo') {
+    return (
+      <div className={s.sparkles} aria-hidden="true" data-seasonal="sparkles">
+        {[0, 1, 2, 3, 4, 5, 6].map(n => <span key={n}><Sparkle /></span>)}
+      </div>
+    );
+  }
+  if (theme !== 'navidad') return null;
   return <div className={s.snow} aria-hidden="true" data-seasonal="snow">{[0,1,2,3,4,5].map(n=><span key={n}><Snowflake /></span>)}</div>;
 }
 export function SeasonalBadge() {
-  if (useTheme() !== 'navidad') return null;
+  const theme = useTheme();
+  if (theme === 'anio-nuevo') {
+    return <span className={s.badge} data-seasonal="badge"><Sparkle />2027</span>;
+  }
+  if (theme !== 'navidad') return null;
   return <span className={s.badge} data-seasonal="badge"><Snowflake />Navidad</span>;
 }
 export function SeasonalHolly({ placement = 'summary' }: { placement?: 'summary' | 'crown' }) {
   const id = useId().replace(/:/g, '');
-  if (useTheme() !== 'navidad') return null;
+  const theme = useTheme();
+  if (theme === 'anio-nuevo') {
+    if (placement !== 'summary') return null;
+    return (
+      <svg className={s.nyAccent} data-seasonal="ny-accent" viewBox="0 0 64 16" fill="none" aria-hidden="true" focusable="false">
+        <path d="M2 2H48" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.5" />
+        <path d="M56 1.5C56.4 5 58.6 7.2 62 7.6C58.6 8 56.4 10.2 56 13.7C55.6 10.2 53.4 8 50 7.6C53.4 7.2 55.6 5 56 1.5Z" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (theme !== 'navidad') return null;
   return <svg className={`${s.holly} ${s[placement]}`} data-seasonal="holly" viewBox="0 0 72 64" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id={`${id}-leaf`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#a1b84a"/><stop offset=".45" stopColor="#4c7e25"/><stop offset="1" stopColor="#173d19"/></linearGradient>
@@ -32,7 +61,24 @@ export function SeasonalHolly({ placement = 'summary' }: { placement?: 'summary'
 }
 export function SeasonalRibbon() {
   const id = useId().replace(/:/g, '');
-  if (useTheme() !== 'navidad') return null;
+  const theme = useTheme();
+  if (theme === 'anio-nuevo') {
+    return (
+      <div className={s.nyCorners} data-seasonal="ny-corners" aria-hidden="true">
+        <svg className={s.nyCornerLeft} viewBox="0 0 36 32" fill="none" focusable="false">
+          <path d="M2 24V12C2 6.5 6.5 2 12 2H26" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.65" />
+          <path d="M8 20V12C8 9.8 9.8 8 12 8H20" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" strokeOpacity="0.35" />
+          <path d="M12 10L12.7 11.8L14.5 12.5L12.7 13.2L12 15L11.3 13.2L9.5 12.5L11.3 11.8L12 10Z" fill="currentColor" />
+        </svg>
+        <svg className={s.nyCornerRight} viewBox="0 0 36 32" fill="none" focusable="false">
+          <path d="M2 24V12C2 6.5 6.5 2 12 2H26" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.65" />
+          <path d="M8 20V12C8 9.8 9.8 8 12 8H20" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" strokeOpacity="0.35" />
+          <path d="M12 10L12.7 11.8L14.5 12.5L12.7 13.2L12 15L11.3 13.2L9.5 12.5L11.3 11.8L12 10Z" fill="currentColor" />
+        </svg>
+      </div>
+    );
+  }
+  if (theme !== 'navidad') return null;
   return <div className={s.ribbons} data-seasonal="ribbons" aria-hidden="true">
     <svg className={s.bow} viewBox="0 0 80 94" focusable="false">
       <defs><linearGradient id={`${id}-ribbon`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ff6540"/><stop offset=".3" stopColor="#d32c24"/><stop offset=".62" stopColor="#83101d"/><stop offset="1" stopColor="#eb482b"/></linearGradient></defs>

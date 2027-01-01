@@ -36,6 +36,7 @@ import { CollectionSummary } from "./CollectionSummary";
 import { ProfileMenu } from "./ProfileMenu";
 import type { ProfileAuth } from "../application/profileAuth";
 import { useTheme } from "../theme/ThemeProvider";
+import { ACTIVE_THEME, applyTheme } from "../theme/themeConfig";
 import { SeasonalSnowflakes, SeasonalBadge, SeasonalRibbon } from "./SeasonalDecorations";
 import s from "./App.module.css";
 const SHOW_SEARCH: boolean = false;
@@ -54,7 +55,8 @@ function currentPage(): Page {
 }
 
 export function App({ repository, authenticated = false, onSignOut, profileAuth }: { repository: CollectionRepository; authenticated?: boolean; onSignOut?: () => Promise<void>; profileAuth?: ProfileAuth }) {
-  const festive = useTheme() === "navidad";
+  const theme = useTheme();
+  const festive = theme === "navidad" || theme === "anio-nuevo";
   const [session, setSession] = useState<"welcome" | "signed">(
     authenticated ? "signed" : "welcome",
   );
@@ -142,6 +144,11 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     inv = data?.inventories.find(
       (i) => i.userId === data.user.id && i.collectionId === data.collection.id,
     );
+  useEffect(() => {
+    if (!data) return;
+    applyTheme(data.tradesAccess ? 'anio-nuevo' : ACTIVE_THEME);
+    return () => { applyTheme(ACTIVE_THEME); };
+  }, [data?.tradesAccess]);
   const tradesAccess = authenticated && Boolean(data?.tradesAccess);
   const refreshTrades = useCallback(async () => {
     if (!tradesAccess || !data?.collection.id || !data?.user.id || document.visibilityState === 'hidden') return;
@@ -318,7 +325,7 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                   <ProfileMenu user={data.user} triggerClassName={s.profile} auth={profileAuth}
                     onSignOut={onSignOut ?? (async () => { showLogin(); setSession("welcome"); })} />
                   <img className={s.ghostCards} src="./figma/4b57a.svg" alt="" />
-                  <h1>¡Hola, {data.user.name}!</h1>
+                  <h1>{theme === "anio-nuevo" ? `¡Feliz 2027, ${data.user.name}!` : `¡Hola, ${data.user.name}!`}</h1>
                   {data.collection.id !== COLLECTION_ID && <p>{data.collection.name}</p>}
                 </header>
                 <CollectionSummary

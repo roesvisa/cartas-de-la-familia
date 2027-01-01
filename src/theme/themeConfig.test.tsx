@@ -9,7 +9,7 @@ import indexHtml from '../../index.html?raw';
 import robotsTxt from '../../public/robots.txt?raw';
 it('validates configuration and falls back to Obsidian',()=>{
  for(const value of [null,undefined,'other',{},'NAVIDAD',1]) expect(resolveTheme(value)).toBe('default');
- expect(resolveTheme('navidad')).toBe('navidad');expect(resolveTheme('default')).toBe('default');
+ expect(resolveTheme('navidad')).toBe('navidad');expect(resolveTheme('anio-nuevo')).toBe('anio-nuevo');expect(resolveTheme('default')).toBe('default');
 });
 it('reacts to the root theme and removes all seasonal markup on default',async()=>{
  Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
@@ -22,6 +22,10 @@ it('reacts to the root theme and removes all seasonal markup on default',async()
  expect(host.querySelectorAll('[data-seasonal]')).toHaveLength(4);
  expect(host.querySelectorAll('[data-seasonal="snow"] svg')).toHaveLength(6);
  expect(host.textContent).toBe('Navidad');
+ await act(async()=>{applyTheme('anio-nuevo');});
+ expect(host.querySelectorAll('[data-seasonal]')).toHaveLength(4);
+ expect(host.querySelectorAll('[data-seasonal="sparkles"] svg')).toHaveLength(7);
+ expect(host.textContent).toBe('2027');
  await act(async()=>{document.documentElement.setAttribute('data-theme','default');});
  expect(host.innerHTML).toBe('');
  } finally {act(()=>root.unmount());host.remove();applyTheme('default');}

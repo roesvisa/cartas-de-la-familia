@@ -20,3 +20,66 @@
   .bow { width: 60px; height: 71px; }
   .cornerRibbon { width: 48px; height: 42px; }
 }
+
+/* Año Nuevo — Medianoche Champagne */
+.sparkles {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 230px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  color: #f7e6b2;
+}
+.sparkles span {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  opacity: 0.4;
+  animation: champagneTwinkle 3.8s ease-in-out infinite;
+}
+.sparkles span:nth-child(1) { left: 6%; top: 20px; width: 14px; height: 14px; animation-delay: 0s; }
+.sparkles span:nth-child(2) { right: 26%; top: 14px; width: 22px; height: 22px; opacity: 0.62; animation-delay: 0.8s; }
+.sparkles span:nth-child(3) { left: 46%; top: 32px; width: 11px; height: 11px; animation-delay: 1.4s; }
+.sparkles span:nth-child(4) { right: 8%; top: 86px; width: 18px; height: 18px; opacity: 0.52; animation-delay: 0.4s; }
+.sparkles span:nth-child(5) { left: 4%; top: 132px; width: 16px; height: 16px; opacity: 0.44; animation-delay: 2.1s; }
+.sparkles span:nth-child(6) { right: 34%; top: 118px; width: 10px; height: 10px; animation-delay: 1.8s; }
+.sparkles span:nth-child(7) { left: 24%; top: 64px; width: 12px; height: 12px; opacity: 0.34; animation-delay: 2.7s; }
+.sparkles svg { width: 100%; height: 100%; filter: drop-shadow(0 0 6px rgba(247, 230, 178, 0.35)); }
+@keyframes champagneTwinkle {
+  0%, 100% { opacity: 0.28; transform: scale(0.92); }
+  50% { opacity: 0.72; transform: scale(1.08); }
+}
+
+.nyAccent {
+  position: absolute;
+  top: -1px;
+  right: 16px;
+  width: 58px;
+  height: 16px;
+  pointer-events: none;
+  color: #f7e6b2;
+  opacity: 0.85;
+}
+
+.nyCorners {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 36px;
+  pointer-events: none;
+}
+.nyCornerLeft,
+.nyCornerRight {
+  position: absolute;
+  top: 6px;
+  width: 34px;
+  height: 30px;
+  color: #f7e6b2;
+  opacity: 0.72;
+}
+.nyCornerLeft { left: 6px; }
+.nyCornerRight { right: 6px; transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkles span { animation: none; }
+}
