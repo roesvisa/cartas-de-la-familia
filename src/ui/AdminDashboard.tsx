@@ -181,7 +181,7 @@ export default function AdminDashboard() {
   const onlineUsers = useOnlineMembers(status === 'ready');
   const birthdayActiveToday = Boolean(report?.birthday?.active_today);
   const showBirthdayCol = Boolean(report?.birthday) && (birthdayOverride ?? birthdayActiveToday);
-  const hasTrades = report?.collection === 'familia-2026';
+  const hasTrades = report?.collection === 'familia-2026' || report?.collection === 'naviweed';
   const showTradesCol = hasTrades && visibleCols.trades;
   const tradesEnabledCount = summary?.trades_enabled ?? report?.users.filter(u => u.trades_enabled).length ?? 0;
 
