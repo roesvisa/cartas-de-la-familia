@@ -4,9 +4,9 @@ import { App } from "./ui/App";
 import { ConnectedApp } from "./ui/ConnectedApp";
 import { MockCollectionRepository } from "./data/mockRepository";
 import "./ui/global.css";
-import { ACTIVE_THEME, applyTheme } from './theme/themeConfig';
+import { ACTIVE_THEME, applyTheme, readCachedTheme } from './theme/themeConfig';
 import { ThemeProvider } from './theme/ThemeProvider';
-applyTheme(ACTIVE_THEME);
+applyTheme(readCachedTheme() ?? ACTIVE_THEME);
 const params = new URLSearchParams(location.search),
   scenario = params.get("demo");
 const count = params.has("packs") ? Number(params.get("packs")) : 3;

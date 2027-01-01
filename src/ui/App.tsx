@@ -36,7 +36,7 @@ import { CollectionSummary } from "./CollectionSummary";
 import { ProfileMenu } from "./ProfileMenu";
 import type { ProfileAuth } from "../application/profileAuth";
 import { useTheme } from "../theme/ThemeProvider";
-import { ACTIVE_THEME, applyTheme } from "../theme/themeConfig";
+import { ACTIVE_THEME, applyTheme, clearCachedTheme, writeCachedTheme } from "../theme/themeConfig";
 import { SeasonalSnowflakes, SeasonalBadge, SeasonalRibbon } from "./SeasonalDecorations";
 import s from "./App.module.css";
 const SHOW_SEARCH: boolean = false;
@@ -146,8 +146,9 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
     );
   useEffect(() => {
     if (!data) return;
-    applyTheme(data.tradesAccess ? 'anio-nuevo' : ACTIVE_THEME);
-    return () => { applyTheme(ACTIVE_THEME); };
+    const nextTheme = data.tradesAccess ? 'anio-nuevo' : ACTIVE_THEME;
+    applyTheme(nextTheme);
+    writeCachedTheme(nextTheme);
   }, [data?.tradesAccess]);
   const tradesAccess = authenticated && Boolean(data?.tradesAccess);
   const refreshTrades = useCallback(async () => {
@@ -323,7 +324,12 @@ export function App({ repository, authenticated = false, onSignOut, profileAuth 
                 <header className={s.homeHeader}>
                   <Logo />
                   <ProfileMenu user={data.user} triggerClassName={s.profile} auth={profileAuth}
-                    onSignOut={onSignOut ?? (async () => { showLogin(); setSession("welcome"); })} />
+                    onSignOut={async () => {
+                      clearCachedTheme();
+                      applyTheme(ACTIVE_THEME);
+                      if (onSignOut) await onSignOut();
+                      else { showLogin(); setSession("welcome"); }
+                    }} />
                   <img className={s.ghostCards} src="./figma/4b57a.svg" alt="" />
                   <h1>{theme === "anio-nuevo" ? `¡Feliz 2027, ${data.user.name}!` : `¡Hola, ${data.user.name}!`}</h1>
                   {data.collection.id !== COLLECTION_ID && <p>{data.collection.name}</p>}
