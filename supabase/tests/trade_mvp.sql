@@ -21,10 +21,16 @@ insert into private.test_trade_inventories(user_id,collection_id,card_id,quantit
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000904',true);
 do $$ begin
-  begin perform public.trade_mvp_state('familia-2026'); raise exception 'Normal player accessed MVP';
+  if public.collection_snapshot('familia-2026')->>'tradesAccess' <> 'true' then
+    raise exception 'Normal Familia member lacks trade access';
+  end if;
+  if public.trade_mvp_state('familia-2026')->>'enabled' <> 'false' then
+    raise exception 'Normal Familia member should start opted out';
+  end if;
+  begin perform public.trade_mvp_state('naviweed'); raise exception 'Familia member accessed Naviweed trades';
   exception when insufficient_privilege then null; end;
-  begin perform public.create_trade('familia-2026','00000000-0000-4000-8000-000000000901',array['moment-1'],array['moment-2']); raise exception 'Normal player created trade';
-  exception when insufficient_privilege then null; end;
+  begin perform public.create_trade('familia-2026','00000000-0000-4000-8000-000000000901',array['moment-1'],array['moment-2']); raise exception 'Normal player traded with isolated test account';
+  exception when invalid_parameter_value then null; end;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000903',true);
 do $$ begin
