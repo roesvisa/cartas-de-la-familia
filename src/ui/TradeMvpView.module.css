@@ -1566,10 +1566,16 @@
 }
 
 .sheetFooter {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
   display: grid;
   gap: 10px;
-  padding-top: 12px;
+  margin: 0 -16px calc(-20px - env(safe-area-inset-bottom));
+  padding: 12px 16px calc(18px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--m-hairline);
+  background: linear-gradient(180deg, rgba(20, 15, 27, 0.94) 0%, #140f1b 24%);
+  backdrop-filter: blur(8px);
 }
 
 .sheetFootnote {

@@ -154,6 +154,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const sheetDialogRef = useRef<HTMLDialogElement>(null);
+  const sheetFooterRef = useRef<HTMLDivElement>(null);
   const revealDialogRef = useRef<HTMLDialogElement>(null);
 
   const byId = useMemo(() => new Map(cards.map(c => [c.id, c])), [cards]);
@@ -864,7 +865,16 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                       key={card.id}
                       type="button"
                       className={`${s.giveOption} ${selected ? s.giveOptionActive : ''}`}
-                      onClick={() => setSheet({ cardId: sheetCard.id, partnerId: activeMatch.partner.id, giveId: card.id })}
+                      onClick={() => {
+                        setSheet({ cardId: sheetCard.id, partnerId: activeMatch.partner.id, giveId: card.id });
+                        const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                        window.requestAnimationFrame(() => {
+                          sheetFooterRef.current?.scrollIntoView?.({
+                            behavior: reduced ? 'auto' : 'smooth',
+                            block: 'end',
+                          });
+                        });
+                      }}
                     >
                       <span className={s.giveArtWrap}>
                         {card.realisticThumbnailUrl || card.imageUrl
@@ -883,7 +893,7 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
               </div>
             </div>
 
-            <div className={s.sheetFooter}>
+            <div className={s.sheetFooter} ref={sheetFooterRef}>
               <p className={s.sheetFootnote}>
                 {duplicatePending
                   ? `Ya le enviaste esta misma propuesta a ${shortName(activeMatch.partner.name)}. Espera su respuesta o cancélala en Propuestas.`
