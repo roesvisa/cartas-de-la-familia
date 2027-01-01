@@ -6,6 +6,7 @@ import { CardBack } from './CardBack';
 import { PhysicalCard } from './PhysicalCard';
 import { ResourceImage } from './ResourceImage';
 import { visualRarity } from './cardVisualConfig';
+import { useTheme } from '../theme/ThemeProvider';
 import { notifyMetricsChanged, useMetricsUpdates } from './useMemberPresence';
 import s from './TradeMvpView.module.css';
 
@@ -13,7 +14,7 @@ type Partner = TradePartner & { needs: string[] };
 type State = { enabled: boolean; watchIds: string[]; availableCardIds: string[] };
 type Tab = 'missing' | 'people' | 'requests';
 type SheetState = { cardId: string; partnerId: string | null; giveId: string | null };
-type RevealPhase = 'exchange' | 'faceDown' | 'flipping' | 'revealed';
+type RevealPhase = 'exchange' | 'toast' | 'faceDown' | 'flipping' | 'revealed';
 type RevealState = { card: Card; partnerName: string; ackTradeId?: string; phase: RevealPhase };
 
 interface Props {
@@ -59,6 +60,16 @@ function historyDateLabel(t: Trade): string {
   const iso = t.resolvedAt || t.createdAt;
   if (!iso) return '';
   return new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
+}
+
+function ChampagneFlute({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 40 68" className={className} fill="none" aria-hidden="true">
+      <path d="M13 6h14l-2 26a5 5 0 0 1-5 4.5A5 5 0 0 1 15 32L13 6Z" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
+      <path d="M14.4 17h11.2l-1.2 14.2a4.4 4.4 0 0 1-4.4 4 4.4 4.4 0 0 1-4.4-4L14.4 17Z" fill="currentColor" fillOpacity="0.45" />
+      <path d="M20 36.5V58M12 60h16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 function HandSilhouette({ className }: { className: string }) {
@@ -136,6 +147,8 @@ function Avatar({ user, className }: { user: User; className: string }) {
 }
 
 export function TradeMvpView({ collectionId, currentUser, cards, quantities, authenticated, onChanged, onPendingCount }: Props) {
+  const theme = useTheme();
+  const isNewYear = theme === 'anio-nuevo';
   const [state, setState] = useState<State | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [trades, setTrades] = useState<Trade[]>([]);
@@ -216,16 +229,21 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
   }, [reveal?.card.id]);
 
   useEffect(() => {
-    if (!reveal || (reveal.phase !== 'exchange' && reveal.phase !== 'flipping')) return;
+    if (!reveal || (reveal.phase !== 'exchange' && reveal.phase !== 'toast' && reveal.phase !== 'flipping')) return;
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const nextPhase: RevealPhase = reveal.phase === 'exchange' ? 'faceDown' : 'revealed';
-    const delay = reduced ? 0 : reveal.phase === 'exchange' ? 2600 : 880;
+    const nextPhase: RevealPhase =
+      reveal.phase === 'exchange'
+        ? (isNewYear && !reduced ? 'toast' : 'faceDown')
+        : reveal.phase === 'toast'
+          ? 'faceDown'
+          : 'revealed';
+    const delay = reduced ? 0 : reveal.phase === 'exchange' ? 2600 : reveal.phase === 'toast' ? 2200 : 880;
     const timer = window.setTimeout(
       () => setReveal(prev => (prev && prev.phase === reveal.phase ? { ...prev, phase: nextPhase } : prev)),
       delay,
     );
     return () => window.clearTimeout(timer);
-  }, [reveal]);
+  }, [reveal, isNewYear]);
 
   function startReveal(card: Card, partnerName: string, ackTradeId?: string) {
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -938,6 +956,32 @@ export function TradeMvpView({ collectionId, currentUser, cards, quantities, aut
                   </span>
                   <HandSilhouette className={s.swapHandTop} />
                   <HandSilhouette className={s.swapHandBottom} />
+                </div>
+                <button
+                  type="button"
+                  className={s.textButton}
+                  onClick={() => setReveal(prev => (prev ? { ...prev, phase: 'faceDown' } : prev))}
+                >
+                  Saltar animación
+                </button>
+              </>
+            )}
+
+            {reveal.phase === 'toast' && (
+              <>
+                <div className={s.toastStage} role="status" aria-label="¡Feliz 2027!">
+                  <div className={s.toastPair}>
+                    <div className={s.toastActorLeft}>
+                      <ChampagneFlute className={s.toastFlute} />
+                      <HandSilhouette className={s.toastHand} />
+                    </div>
+                    <div className={s.toastActorRight}>
+                      <ChampagneFlute className={s.toastFlute} />
+                      <HandSilhouette className={s.toastHand} />
+                    </div>
+                    <Sparkles className={s.toastSpark} aria-hidden="true" />
+                  </div>
+                  <p className={s.toastMessage}>¡Feliz 2027!</p>
                 </div>
                 <button
                   type="button"
