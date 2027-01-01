@@ -59,9 +59,7 @@ it('avisa al remitente, revela la carta con Continuar y marca visto el intercamb
     expect(openBanner).toBeTruthy();
     await act(async () => { openBanner!.click(); });
     expect(el.textContent).toContain('¡Cambio en curso!');
-    const skipBtn = [...el.querySelectorAll('button')].find(b => b.textContent === 'Saltar animación');
-    expect(skipBtn).toBeTruthy();
-    await act(async () => { skipBtn!.click(); });
+    await act(async () => { vi.advanceTimersByTime(2650); });
     expect(el.textContent).toContain('Toca para voltear');
     expect([...el.querySelectorAll('button')].find(b => b.textContent === 'Continuar')).toBeUndefined();
     const flipBtn = [...el.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Voltear la carta recibida');

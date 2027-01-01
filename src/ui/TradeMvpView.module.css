@@ -1662,13 +1662,11 @@
   top: 50%;
   left: 50%;
   z-index: 4;
-  width: 58px;
-  height: 40px;
-  margin-left: -29px;
-  margin-top: -20px;
-  color: #e6d6f2;
-  opacity: 0.96;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.52));
+  width: 68px;
+  height: 74px;
+  margin-left: -34px;
+  margin-top: -37px;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.52));
   will-change: transform, opacity;
   pointer-events: none;
 }
@@ -1761,18 +1759,28 @@
 }
 
 .toastFlute {
-  width: 44px;
-  height: 66px;
+  width: 50px;
+  height: 82px;
   color: #f7e6b2;
-  filter: drop-shadow(0 0 10px rgba(247, 230, 178, 0.35));
+  filter: drop-shadow(0 4px 14px rgba(247, 230, 178, 0.38));
 }
 
-.toastHand {
-  width: 48px;
-  height: 34px;
-  margin-top: -12px;
-  color: #e6d6f2;
-  opacity: 0.94;
+.toastHandLeft,
+.toastHandRight {
+  position: relative;
+  z-index: 2;
+  width: 66px;
+  height: 54px;
+  margin-top: -38px;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.48));
+}
+
+.toastHandLeft {
+  margin-left: -34px;
+}
+
+.toastHandRight {
+  margin-left: 34px;
 }
 
 .toastSpark {
