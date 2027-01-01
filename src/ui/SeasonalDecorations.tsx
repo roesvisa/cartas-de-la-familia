@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useTheme } from '../theme/ThemeProvider';
 import s from './SeasonalDecorations.module.css';
 function Snowflake() {
@@ -11,13 +11,178 @@ function Sparkle() {
     </svg>
   );
 }
+const NY_COLORS = ['#f7e6b2', '#e6c26e', '#fff4d4', '#b9d0f2'];
+
+type Rocket = { x: number; y: number; vx: number; vy: number; targetY: number; color: string; trail: Array<{ x: number; y: number }> };
+type Spark = { x: number; y: number; vx: number; vy: number; life: number; maxLife: number; color: string };
+
+function NewYearFireworks() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let ctx: CanvasRenderingContext2D | null = null;
+    try {
+      ctx = canvas.getContext('2d');
+    } catch {
+      return;
+    }
+    if (!ctx) return;
+
+    let raf = 0;
+    let width = 0;
+    let height = 0;
+    let lastTime = performance.now();
+    let nextLaunchIn = 650;
+    const rockets: Rocket[] = [];
+    const sparks: Spark[] = [];
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const launch = () => {
+      if (width <= 0 || height <= 0) return;
+      const x = width * (0.14 + Math.random() * 0.72);
+      const targetY = height * (0.12 + Math.random() * 0.34);
+      const color = NY_COLORS[Math.floor(Math.random() * NY_COLORS.length)];
+      rockets.push({
+        x,
+        y: height * (0.86 + Math.random() * 0.14),
+        vx: (Math.random() - 0.5) * 18,
+        vy: -(height * (0.5 + Math.random() * 0.18)),
+        targetY,
+        color,
+        trail: [],
+      });
+    };
+
+    const burst = (x: number, y: number, color: string) => {
+      const count = 18 + Math.floor(Math.random() * 8);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.18;
+        const speed = 38 + Math.random() * 68;
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0,
+          maxLife: 0.9 + Math.random() * 0.65,
+          color,
+        });
+      }
+    };
+
+    const frame = (now: number) => {
+      raf = 0;
+      if (document.hidden) return;
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      ctx!.clearRect(0, 0, width, height);
+
+      nextLaunchIn -= dt * 1000;
+      if (nextLaunchIn <= 0 && rockets.length + (sparks.length > 26 ? 1 : 0) < 2) {
+        launch();
+        nextLaunchIn = 2300 + Math.random() * 2400;
+      }
+
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.trail.push({ x: r.x, y: r.y });
+        if (r.trail.length > 8) r.trail.shift();
+        r.x += r.vx * dt;
+        r.y += r.vy * dt;
+        r.vy *= 0.992;
+
+        if (r.trail.length > 1) {
+          ctx!.beginPath();
+          ctx!.moveTo(r.trail[0].x, r.trail[0].y);
+          for (let j = 1; j < r.trail.length; j++) ctx!.lineTo(r.trail[j].x, r.trail[j].y);
+          ctx!.strokeStyle = r.color;
+          ctx!.globalAlpha = 0.34;
+          ctx!.lineWidth = 1.4;
+          ctx!.stroke();
+        }
+        ctx!.globalAlpha = 0.85;
+        ctx!.fillStyle = r.color;
+        ctx!.beginPath();
+        ctx!.arc(r.x, r.y, 1.8, 0, Math.PI * 2);
+        ctx!.fill();
+
+        if (r.y <= r.targetY || r.vy >= -24) {
+          burst(r.x, r.y, r.color);
+          rockets.splice(i, 1);
+        }
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        p.vx *= 0.975;
+        p.vy = p.vy * 0.975 + 28 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        const alpha = (1 - p.life / p.maxLife) ** 1.4;
+        ctx!.globalAlpha = alpha * 0.78;
+        ctx!.fillStyle = p.color;
+        ctx!.beginPath();
+        ctx!.arc(p.x, p.y, 1.15 + (1 - p.life / p.maxLife) * 0.65, 0, Math.PI * 2);
+        ctx!.fill();
+      }
+      ctx!.globalAlpha = 1;
+      raf = window.requestAnimationFrame(frame);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (raf) {
+          window.cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      } else if (!raf) {
+        lastTime = performance.now();
+        raf = window.requestAnimationFrame(frame);
+      }
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', onVisibility);
+    raf = window.requestAnimationFrame(frame);
+
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className={s.fireworks} aria-hidden="true" />;
+}
+
 export function SeasonalSnowflakes() {
   const theme = useTheme();
   if (theme === 'anio-nuevo') {
     return (
-      <div className={s.sparkles} aria-hidden="true" data-seasonal="sparkles">
-        {[0, 1, 2, 3, 4, 5, 6].map(n => <span key={n}><Sparkle /></span>)}
-      </div>
+      <>
+        <NewYearFireworks />
+        <div className={s.sparkles} aria-hidden="true" data-seasonal="sparkles">
+          {[0, 1, 2, 3, 4, 5, 6].map(n => <span key={n}><Sparkle /></span>)}
+        </div>
+      </>
     );
   }
   if (theme !== 'navidad') return null;
