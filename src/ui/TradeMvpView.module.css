@@ -471,17 +471,35 @@
     linear-gradient(180deg, rgba(24, 16, 36, 0.86) 0%, rgba(18, 12, 28, 0.94) 100%);
 }
 
-.veiledEye {
+.veiledCenter {
   position: absolute;
-  top: 46%;
-  left: 50%;
-  width: 42%;
-  max-width: 42px;
-  height: auto;
-  transform: translate(-50%, -50%);
-  color: var(--rim-hi);
-  opacity: 0.24;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
   pointer-events: none;
+  padding-bottom: 10px;
+}
+
+.veiledNumber {
+  font-size: clamp(28px, 8.5vw, 34px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--rim-hi);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+.veiledRarityCenter {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--rim-hi);
+  opacity: 0.78;
 }
 
 .cardAvatars {
@@ -490,7 +508,7 @@
   display: inline-flex;
   align-items: center;
   align-self: flex-end;
-  margin-bottom: 3px;
+  margin-bottom: 1px;
 }
 
 .cardAvatar {
@@ -523,26 +541,6 @@
   border-color: var(--m-gold-border);
   color: var(--m-gold);
   font-size: 8.5px;
-}
-
-.veiledFooter {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 3px;
-  padding: 0 2px;
-  font-size: 8.5px;
-  font-weight: 800;
-  color: var(--rim-hi);
-  letter-spacing: 0.01em;
-}
-
-.veiledRarity {
-  opacity: 0.82;
-  font-weight: 700;
-  text-transform: uppercase;
-  font-size: 7.5px;
 }
 
 .vitrinaMetaRow {
@@ -1869,12 +1867,12 @@
     border-radius: 8px;
   }
 
-  .veiledFooter {
-    font-size: 8px;
+  .veiledNumber {
+    font-size: 24px;
   }
 
-  .veiledRarity {
-    display: none;
+  .veiledRarityCenter {
+    font-size: 8px;
   }
 
   .tab {

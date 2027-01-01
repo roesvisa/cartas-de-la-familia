@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, Bell, Check, ChevronDown, EyeOff, Inbox, Send, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, Bell, Check, ChevronDown, Inbox, Send, Sparkles } from 'lucide-react';
 import { supabase } from '../data/supabaseClient';
 import type { Card, Trade, TradePartner, User } from '../domain/models';
 import { CardBack } from './CardBack';
@@ -91,7 +91,10 @@ function VeiledCardFace({
   return (
     <span className={s.veiledCard} data-rarity={rarity}>
       <span className={s.veiledBody}>
-        <EyeOff className={s.veiledEye} strokeWidth={1.6} aria-hidden="true" />
+        <span className={s.veiledCenter}>
+          <strong className={s.veiledNumber}>{card.number}</strong>
+          <span className={s.veiledRarityCenter}>{card.category}</span>
+        </span>
         {partners && partners.length > 0 && (
           <span className={s.cardAvatars} aria-hidden="true">
             {visiblePartners.map(partner => (
@@ -100,10 +103,6 @@ function VeiledCardFace({
             {hasOverflow && <span className={`${s.cardAvatar} ${s.cardAvatarMore}`}>+4</span>}
           </span>
         )}
-      </span>
-      <span className={s.veiledFooter}>
-        <span>N.º {card.number}</span>
-        <span className={s.veiledRarity}>{card.category}</span>
       </span>
     </span>
   );
