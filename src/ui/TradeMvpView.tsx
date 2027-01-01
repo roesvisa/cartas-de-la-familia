@@ -65,7 +65,7 @@ function historyDateLabel(t: Trade): string {
 function ToastGlassArt({ className, mirrored = false }: { className: string; mirrored?: boolean }) {
   return (
     <img
-      src="./icons/toast-champagne.jpg"
+      src="./icons/toast-champagne.png"
       alt=""
       aria-hidden="true"
       draggable={false}
@@ -78,7 +78,7 @@ function ToastGlassArt({ className, mirrored = false }: { className: string; mir
 function TradeHandArt({ className }: { className: string }) {
   return (
     <img
-      src="./icons/trade-hand.jpg"
+      src="./icons/trade-hand.png"
       alt=""
       aria-hidden="true"
       draggable={false}
