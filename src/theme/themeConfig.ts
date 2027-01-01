@@ -2,7 +2,7 @@ export const THEMES = ['default', 'navidad', 'anio-nuevo'] as const;
 export type Theme = typeof THEMES[number];
 
 // Change only this value to restore the original Obsidian appearance.
-export const ACTIVE_THEME: Theme = 'navidad';
+export const ACTIVE_THEME: Theme = 'anio-nuevo';
 
 // Future remote configuration must pass through this boundary.
 export function resolveTheme(value: unknown): Theme {
